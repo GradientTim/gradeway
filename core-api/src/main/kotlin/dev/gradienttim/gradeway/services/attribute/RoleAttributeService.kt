@@ -253,4 +253,85 @@ interface RoleAttributeService {
      * @return The matching RoleAttributeEntity if found, or null if no match is found.
      */
     fun getRoleAttribute(idOrName: String, key: Key): RoleAttributeEntity?
+
+    /**
+     * Resolves the attribute that effectively applies to a role identified by its unique ID.
+     *
+     * Sources are checked in order and the first one that defines [key] wins:
+     * 1. The role's own attributes.
+     * 2. Its parents, level by level, each level highest effective weight first.
+     *
+     * @param id The unique identifier of the role.
+     * @param key The key identifying the attribute to resolve.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or the winning [RoleAttributeEntity], or `null` if no source defines it.
+     */
+    fun getEffectiveRoleAttribute(
+        id: UUID,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, RoleAttributeEntity?>
+
+    /**
+     * Resolves the attribute that effectively applies to the given role entity.
+     * See [getEffectiveRoleAttribute] for the resolution order.
+     *
+     * @param entity The role entity.
+     * @param key The key identifying the attribute to resolve.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or the winning [RoleAttributeEntity], or `null` if no source defines it.
+     */
+    fun getEffectiveRoleAttribute(
+        entity: RoleEntity,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, RoleAttributeEntity?>
+
+    /**
+     * Resolves the attribute that effectively applies to a role identified by its unique ID or name.
+     * See [getEffectiveRoleAttribute] for the resolution order.
+     *
+     * @param idOrName The unique identifier or name of the role.
+     * @param key The key identifying the attribute to resolve.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or the winning [RoleAttributeEntity], or `null` if no source defines it.
+     */
+    fun getEffectiveRoleAttribute(
+        idOrName: String,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, RoleAttributeEntity?>
+
+    /**
+     * Resolves every attribute that effectively applies to a role identified by its unique ID.
+     * For each key, the winning source is chosen as described in [getEffectiveRoleAttribute].
+     *
+     * @param id The unique identifier of the role.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or a map of each attribute key to its winning [RoleAttributeEntity].
+     */
+    fun getEffectiveRoleAttributes(
+        id: UUID,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, RoleAttributeEntity>>
+
+    /**
+     * Resolves every attribute that effectively applies to the given role entity.
+     * For each key, the winning source is chosen as described in [getEffectiveRoleAttribute].
+     *
+     * @param entity The role entity.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or a map of each attribute key to its winning [RoleAttributeEntity].
+     */
+    fun getEffectiveRoleAttributes(
+        entity: RoleEntity,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, RoleAttributeEntity>>
+
+    /**
+     * Resolves every attribute that effectively applies to a role identified by its unique ID or name.
+     * For each key, the winning source is chosen as described in [getEffectiveRoleAttribute].
+     *
+     * @param idOrName The unique identifier or name of the role.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or a map of each attribute key to its winning [RoleAttributeEntity].
+     */
+    fun getEffectiveRoleAttributes(
+        idOrName: String,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, RoleAttributeEntity>>
 }

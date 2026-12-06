@@ -45,4 +45,9 @@ interface AttributeService : RoleAttributeService, PlayerAttributeService {
         object NoAttributesFound : ClearAttributesError
         data class Unexpected(val throwable: Throwable) : ClearAttributesError
     }
+
+    sealed interface ResolveAttributeError {
+        object EntityNotFound : ResolveAttributeError
+        data class Unexpected(val throwable: Throwable) : ResolveAttributeError
+    }
 }

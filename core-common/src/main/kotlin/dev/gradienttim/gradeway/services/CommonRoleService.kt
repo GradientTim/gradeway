@@ -636,6 +636,24 @@ class CommonRoleService(
     override fun getAttribute(idOrName: String, key: Key) =
         gradeway.attributes.getRoleAttribute(idOrName, key)
 
+    override fun getEffectiveAttribute(id: UUID, key: Key) =
+        gradeway.attributes.getEffectiveRoleAttribute(id, key)
+
+    override fun getEffectiveAttribute(entity: RoleEntity, key: Key) =
+        gradeway.attributes.getEffectiveRoleAttribute(entity, key)
+
+    override fun getEffectiveAttribute(idOrName: String, key: Key) =
+        gradeway.attributes.getEffectiveRoleAttribute(idOrName, key)
+
+    override fun getEffectiveAttributes(id: UUID) =
+        gradeway.attributes.getEffectiveRoleAttributes(id)
+
+    override fun getEffectiveAttributes(entity: RoleEntity) =
+        gradeway.attributes.getEffectiveRoleAttributes(entity)
+
+    override fun getEffectiveAttributes(idOrName: String) =
+        gradeway.attributes.getEffectiveRoleAttributes(idOrName)
+
     override fun setPermission(
         actor: Actor,
         id: UUID,
