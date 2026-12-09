@@ -15,7 +15,7 @@ dependencies {
 
     implementation("net.kyori:adventure-text-serializer-legacy:5.2.0")
 
-    compileOnly("org.spigotmc:spigot-api:26.2-R0.1-SNAPSHOT")
+    compileOnly("org.spigotmc:spigot-api:26.4-R0.1-SNAPSHOT")
 }
 
 gradewayArtifactMetadata {
