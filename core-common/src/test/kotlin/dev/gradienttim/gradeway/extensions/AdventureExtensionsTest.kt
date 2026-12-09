@@ -183,7 +183,7 @@ class AdventureExtensionsTest {
             Locale.US
         )
 
-        assertEquals("Alex, \u2026 and 450 more", rendered.plainText())
+        assertEquals("Alex, ... and 450 more", rendered.plainText())
         assertEquals(
             ClickEvent.runCommand("/gw whocan essentials.fly 2"),
             rendered.descendants().mapNotNull { it.clickEvent() }.last()

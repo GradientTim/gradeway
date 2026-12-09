@@ -32,7 +32,9 @@ data class GradewayConfig(
 
     @TomlComments(
         "Defines the default locale used throughout Gradeway messages.",
-        "Must be a valid locale string."
+        "Used when a player's own locale has no language file.",
+        "Must be a valid locale string, e.g. en, de or pt_BR.",
+        "A matching language file (e.g. de.properties) must exist in the languages folder."
     )
     val defaultLocale: String = DEFAULT_LOCALE.toString(),
 
@@ -112,7 +114,7 @@ data class GradewayConfig(
     )
 
     companion object {
-        const val LATEST_VERSION: Int = 5
+        const val LATEST_VERSION: Int = 6
         val DEFAULT_LOCALE: Locale = Locale.ENGLISH
     }
 }

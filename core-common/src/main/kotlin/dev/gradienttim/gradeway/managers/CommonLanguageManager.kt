@@ -15,7 +15,6 @@ import dev.gradienttim.gradeway.extensions.replacePositionalArguments
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.minimessage.translation.MiniMessageTranslationStore
 import net.kyori.adventure.translation.GlobalTranslator
-import java.io.InputStreamReader
 import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.*
@@ -35,30 +34,33 @@ class CommonLanguageManager(val gradeway: CommonGradeway<*>) : LanguageManager {
 
             translator = MiniMessageTranslationStore.create(Key.key("gradeway", "languages"), gradeway.miniMessage)
             val defaultLocale = gradeway.configs.gradewayEntry.config.defaultLocale
-            if (defaultLocale.isNotBlank()) {
-                translator.defaultLocale(Locale.of(defaultLocale))
-            } else {
-                translator.defaultLocale(GradewayConfig.DEFAULT_LOCALE)
-            }
+            translator.defaultLocale(
+                defaultLocale.takeIf { it.isNotBlank() }?.let(::localeOf) ?: GradewayConfig.DEFAULT_LOCALE
+            )
 
-            val availableLocales = Locale.availableLocales().toList()
-            directory.listDirectoryEntries("*.properties").forEach { filePath ->
+            val availableLocales = Locale.availableLocales().toList().toSet()
+            val translations = directory.listDirectoryEntries("*.properties").mapNotNull { filePath ->
                 val name = filePath.name.removeSuffix(".properties")
-                val locale = Locale.of(name)
+                val locale = localeOf(name)
 
-                if (!availableLocales.contains(locale)) {
+                if (locale !in availableLocales) {
                     gradeway.logger.warn("Skipping registering locale '$name'. Locale is not available.")
-                    return@forEach
+                    return@mapNotNull null
                 }
 
-                val properties = Properties()
-                filePath.inputStream().use { properties.load(it) }
+                locale to readTranslations(filePath)
+            }.toMap()
 
-                val entries = properties.entries
-                    .associate { (key, value) -> key.toString() to value.toString() }
+            val fallbackEntries = translations[FALLBACK_LOCALE].orEmpty()
+            translations.forEach { (locale, entries) ->
+                val languageEntries = if (locale.country.isNotEmpty()) {
+                    translations[Locale.of(locale.language)].orEmpty()
+                } else {
+                    emptyMap()
+                }
 
                 runCatching {
-                    translator.registerAll(locale, entries)
+                    translator.registerAll(locale, fallbackEntries + languageEntries + entries)
                 }
             }
 
@@ -124,8 +126,8 @@ class CommonLanguageManager(val gradeway: CommonGradeway<*>) : LanguageManager {
         val templateProperties = Properties()
         val destinationProperties = Properties()
 
-        source.inputStream().use { templateProperties.load(InputStreamReader(it)) }
-        destination.inputStream().use { destinationProperties.load(InputStreamReader(it)) }
+        source.bufferedReader(Charsets.UTF_8).use { templateProperties.load(it) }
+        destination.bufferedReader(Charsets.UTF_8).use { destinationProperties.load(it) }
 
         val unusedKeysCount = destinationProperties.cleanUnusedKeys(templateProperties)
         val missingKeysCount = destinationProperties.fillMissingKeys(templateProperties)
@@ -138,7 +140,28 @@ class CommonLanguageManager(val gradeway: CommonGradeway<*>) : LanguageManager {
                         "outdated keys: $outdatedKeysCount"
             )
 
-            destination.outputStream().use { destinationProperties.store(it, "Updated unused/missing/outdated keys") }
+            destination.bufferedWriter(Charsets.UTF_8).use {
+                destinationProperties.store(it, "Updated unused/missing/outdated keys")
+            }
         }
+    }
+
+    private fun readTranslations(filePath: Path): Map<String, String> {
+        val properties = Properties()
+        filePath.bufferedReader(Charsets.UTF_8).use { properties.load(it) }
+        return properties.entries.associate { (key, value) -> key.toString() to value.toString() }
+    }
+
+    companion object {
+        /**
+         * Locale whose shipped translation file is complete by definition; every other locale
+         * falls back to it for keys it does not define.
+         */
+        val FALLBACK_LOCALE: Locale = Locale.ENGLISH
+
+        /**
+         * Parses a language file name or configured locale such as `de`, `pt_BR` or `pt-BR`.
+         */
+        fun localeOf(name: String): Locale = Locale.forLanguageTag(name.replace('_', '-'))
     }
 }

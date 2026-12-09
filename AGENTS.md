@@ -141,6 +141,13 @@ message, use the **sync-translation-keys** skill (`.claude/skills/sync-translati
 skill support can follow its steps manually) to reconcile added/removed translation keys against `en.properties`,
 including the `$entityType`/`$relationKey`-templated keys used by the generic helpers in `BrigadierCommandHelpers.kt`.
 
+`en.properties` is the reference language file; other shipped locales (currently `de.properties`) must have exactly
+the same keys and the same MiniMessage tags/placeholders per key, which `ShippedLanguageFilesTest` enforces. Any key
+added to, renamed in or removed from `en.properties` must be mirrored in every other shipped language file in the same
+change (translated, not copied in English, where possible). At runtime `CommonLanguageManager` registers each locale on
+top of its base language (for `xx_YY` files) and English, so missing keys fall back to English; language files are
+read as UTF-8. See "Translations" in `CONTRIBUTING.md` for the contributor-facing steps.
+
 ### Multi-platform config
 
 Configuration is split into three TOML files in the plugin data folder, managed by `CommonConfigManager`:

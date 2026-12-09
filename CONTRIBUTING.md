@@ -67,8 +67,43 @@ Additional checks depending on what you touched:
   `sync-translation-keys` check/skill to reconcile `Component.translatable(...)` keys against
   `core-common/src/main/resources/languages/en.properties`, including the `$entityType`-templated keys used by the
   generic entity-permission/attribute helpers. User-facing text must never be hardcoded.
+- **Any change to `en.properties`** needs the same keys in every other shipped language file (see
+  [Translations](#translations)); `ShippedLanguageFilesTest` checks this.
 - **Manager/service methods that can fail** should return Arrow's `Either<Throwable, T>`
   (`either { ... }` / `raise(...)`), not throw exceptions or return null - follow the existing convention.
+
+## Translations
+
+User-facing messages live in `core-common/src/main/resources/languages/`, one
+[MiniMessage](https://docs.advntr.dev/minimessage/format.html) `.properties` file per locale. `en.properties` is the
+reference: it defines which keys exist, and every other locale falls back to it for keys it does not define.
+
+### Adding a language
+
+1. Copy `en.properties` to `<locale>.properties` in the same folder. Name it after the language (`fr.properties`) or a
+   language and region (`pt_BR.properties`); the name must be a locale the JVM knows.
+2. Translate the text of each value. Keep everything else as it is:
+    - the keys,
+    - every tag: colors and styles (`<red>`, `<primary>`), `<prefix>`, `<br>`, `<hover:...>`, `<copy_id>`,
+    - every placeholder (`<player>`, `<role>`, `<error>`, ...), though you may move them within the sentence,
+    - escapes such as `\u2192` and `\u0020`.
+3. Save the file as UTF-8; accented characters can be written directly. Don't use `'` inside a `<hover:show_text:'...'>`
+   text: it ends the hover early.
+4. Run `./gradlew :core-common:test --tests "*.ShippedLanguageFilesTest"`. It fails and lists the problem if a shipped
+   file has a missing or extra key, a changed tag or placeholder, a duplicate key or a file name that isn't a locale.
+
+A regional file (`de_AT.properties`) only needs the keys that differ from its language (`de.properties`): missing keys
+come from the language file first, then from English.
+
+Server owners can do the same without a rebuild: drop a `<locale>.properties` file into the plugin's `languages/`
+folder and run `/gradeway reload`. The shipped files there are updated on startup, and edits to their existing keys are
+kept.
+
+### Changing messages
+
+When you add, rename or remove a key in `en.properties`, make the same change in every other shipped language file.
+If you can't translate a new message, add it in English and say so in the pull request, so the test keeps passing and a
+translator can pick it up.
 
 ## Code style
 
