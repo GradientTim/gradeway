@@ -1,32 +1,48 @@
 #!/usr/bin/env python3
-"""Diff translation keys referenced in Gradeway's command builders against en.properties.
+"""Diff translation keys referenced in Gradeway's sources against en.properties.
 
 Usage: diff_keys.py <repo_root>
 
 Prints two sections:
-  REMOVE - keys present in en.properties but not referenced by any Component.translatable(...) call
+  REMOVE - keys present in en.properties but not referenced anywhere in code
   ADD    - keys referenced in code but missing from en.properties
 
-Any top-level function in the commands directory that takes an `entityType: String`
-parameter and emits "...$entityType..." translation keys in its body (e.g.
-createEntityPermissionHandler / createEntityAttributeHandler in CommandHelpers.kt) is
-discovered automatically, along with every entityType value actually passed to it at
-its call sites. Nothing here needs to be updated by hand when commands change - new
-sub-commands, new entity types, or entirely new $entityType-templated helpers are all
-picked up on the next run.
+A translation key is any "gradeway.*" string literal in a module's src/main (Kotlin or
+Java), wherever it appears: inside Component.translatable(...), in a `when` branch, an
+`if` expression, a `val key = ...`, etc. Literals in a permission context
+(hasPermission(...), `permission = "..."`, `PERMISSION = "..."`) are permission nodes and
+are ignored.
+
+Keys templated with a String parameter of the enclosing top-level function (e.g.
+"gradeway.command.$entityType.setPermission.success" or
+"gradeway.command.role.add$relationKey.success") are expanded with every value passed
+for that parameter at the function's call sites: named literal arguments
+(`entityType = "group"`), and arguments forwarding the caller's own parameter of the same
+name (`renderSetPermissionError(source, context, entityType, ...)`), resolved
+transitively. Nothing here needs updating by hand when commands, entity types or
+templated helpers change.
 """
 import re
 import sys
 from pathlib import Path
 
-TOP_LEVEL_FUN_RE = re.compile(r"^(?:internal\s+|private\s+|public\s+)?fun\b", re.MULTILINE)
-TRANSLATABLE_KEY_RE = re.compile(r'Component\.translatable\(\s*"([^"]*)"')
+TOP_LEVEL_FUN_RE = re.compile(r"^(?:(?:internal|private|public|inline|suspend)\s+)*fun\b", re.MULTILINE)
+KEY_LITERAL_RE = re.compile(r'"(gradeway\.[a-z$][A-Za-z0-9_.${}]*)"')
+PLACEHOLDER_RE = re.compile(r"\$\{?(\w+)\}?")
+STRING_PARAM_RE = re.compile(r"\b(\w+)\s*:\s*String\b")
+PERMISSION_CONTEXT_RE = re.compile(r"hasPermission\s*\(|\bpermission\s*=|\bPERMISSION\b")
 
-def find_commands_dir(repo_root: Path) -> Path:
-    candidates = list(repo_root.glob("*/src/main/kotlin/**/commands"))
-    if not candidates:
-        sys.exit(f"no commands/ directory found under {repo_root}")
-    return candidates[0]
+
+class Function:
+    def __init__(self, name: str, source: str, start: int, file_text: str):
+        self.name = name
+        self.source = source
+        self.start = start
+        self.end = start + len(source)
+        self.file_text = file_text
+        signature = source.split("{", 1)[0]
+        self.string_params = set(STRING_PARAM_RE.findall(signature))
+
 
 def find_properties_file(repo_root: Path) -> Path:
     candidates = list(repo_root.glob("*/src/main/resources/languages/en.properties"))
@@ -34,85 +50,138 @@ def find_properties_file(repo_root: Path) -> Path:
         sys.exit(f"no languages/en.properties found under {repo_root}")
     return candidates[0]
 
-def split_top_level_functions(text: str) -> list[tuple[str, str]]:
-    """Split a file into (function_name, full_source_incl_signature) chunks.
 
-    Relies on this codebase's convention that top-level functions start at column 0
-    (no leading whitespace) while everything nested inside them is indented - so the
-    next column-0 `fun` reliably marks the end of the previous function's body.
-    """
+def source_files(repo_root: Path) -> list[Path]:
+    files = []
+    for pattern in ("*/src/main/**/*.kt", "*/src/main/**/*.java"):
+        files.extend(p for p in repo_root.glob(pattern) if "/build/" not in p.as_posix())
+    return sorted(files)
+
+
+def split_top_level_functions(text: str) -> list[Function]:
+    """Relies on top-level functions starting at column 0 while their bodies are indented."""
     starts = list(TOP_LEVEL_FUN_RE.finditer(text))
-    chunks = []
+    functions = []
     for i, m in enumerate(starts):
         end = starts[i + 1].start() if i + 1 < len(starts) else len(text)
-        body = text[m.start():end]
-        paren_idx = body.find("(")
+        source = text[m.start():end]
+        paren_idx = source.find("(")
         if paren_idx == -1:
             continue
-        name_match = re.search(r"(\w+)\s*$", body[:paren_idx])
-        if not name_match:
-            continue
-        chunks.append((name_match.group(1), body))
-    return chunks
+        name_match = re.search(r"(\w+)\s*(?:<[^>]*>)?\s*$", source[:paren_idx])
+        if name_match:
+            functions.append(Function(name_match.group(1), source, m.start(), text))
+    return functions
 
-def call_site_entity_types(all_text: str, func_name: str) -> set[str]:
-    """Every entityType = "..." value passed at any call site of func_name."""
-    entities = set()
-    for call_match in re.finditer(re.escape(func_name) + r"\(", all_text):
-        window = all_text[call_match.end():call_match.end() + 500]
-        m = re.search(r'entityType\s*=\s*"(\w+)"', window)
-        if m:
-            entities.add(m.group(1))
-    return entities
+
+def call_arguments(text: str, open_paren: int) -> str:
+    """Text between the parenthesis at open_paren and its matching close, skipping string contents."""
+    depth = 0
+    i = open_paren
+    in_string = False
+    while i < len(text):
+        c = text[i]
+        if in_string:
+            if c == "\\":
+                i += 1
+            elif c == '"':
+                in_string = False
+        elif c == '"':
+            in_string = True
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return text[open_paren + 1:i]
+        i += 1
+    return text[open_paren + 1:]
+
+
+def key_literals(text: str) -> list[tuple[str, int]]:
+    """(key, offset) for every gradeway.* literal that isn't a permission node."""
+    keys = []
+    for m in KEY_LITERAL_RE.finditer(text):
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        if PERMISSION_CONTEXT_RE.search(text[line_start:m.start()]):
+            continue
+        keys.append((m.group(1), m.start()))
+    return keys
+
 
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     repo_root = Path(sys.argv[1]).resolve()
-    commands_dir = find_commands_dir(repo_root)
     properties_file = find_properties_file(repo_root)
 
-    all_text = ""
-    templated_keys_by_func: dict[str, set[str]] = {}
-    for kt_file in commands_dir.rglob("*.kt"):
-        text = kt_file.read_text()
-        all_text += text
-        for func_name, body in split_top_level_functions(text):
-            signature = body.split("{", 1)[0]
-            if "entityType" not in signature:
+    functions: list[Function] = []
+    needed: set[str] = set()
+    templated: list[tuple[str, Function | None, Path]] = []
+
+    for path in source_files(repo_root):
+        text = path.read_text()
+        file_functions = split_top_level_functions(text)
+        functions.extend(file_functions)
+        for key, offset in key_literals(text):
+            if "$" not in key:
+                needed.add(key)
                 continue
-            keys = {k for k in TRANSLATABLE_KEY_RE.findall(body) if "$entityType" in k}
-            if keys:
-                templated_keys_by_func.setdefault(func_name, set()).update(keys)
+            owner = next((f for f in file_functions if f.start <= offset < f.end), None)
+            templated.append((key, owner, path))
 
-    literal_keys = {k for k in TRANSLATABLE_KEY_RE.findall(all_text) if "$entityType" not in k}
-    needed: set[str] = set(literal_keys)
+    by_name: dict[str, list[Function]] = {}
+    for f in functions:
+        by_name.setdefault(f.name, []).append(f)
 
-    for func_name, keys in templated_keys_by_func.items():
-        entities = call_site_entity_types(all_text, func_name)
-        if not entities:
-            print(f"warning: {func_name} takes entityType but no call site found - "
-                  f"its keys ({sorted(keys)}) can't be expanded", file=sys.stderr)
-        for key in keys:
-            for entity in entities:
-                needed.add(key.replace("$entityType", entity))
+    # values[(function name, param)] -> every literal passed for it, resolved to a fixpoint
+    values: dict[tuple[str, str], set[str]] = {}
+    wanted = {(f.name, p) for f in functions for p in f.string_params}
+    changed = True
+    while changed:
+        changed = False
+        for name, param in wanted:
+            for caller in functions:
+                for call in re.finditer(r"(?<![\w@])" + re.escape(name) + r"\s*\(", caller.source):
+                    line_start = caller.source.rfind("\n", 0, call.start()) + 1
+                    if re.search(r"\bfun\b", caller.source[line_start:call.start()]):
+                        continue
+                    args = call_arguments(caller.source, call.end() - 1)
+                    found = set(re.findall(r"\b" + re.escape(param) + r'\s*=\s*"(\w+)"', args))
+                    if param in caller.string_params and re.search(r"(?<![\w.\"$])" + re.escape(param) + r"\b(?!\s*=)", args):
+                        found |= values.get((caller.name, param), set())
+                    current = values.setdefault((name, param), set())
+                    if not found <= current:
+                        current |= found
+                        changed = True
 
-    # Sanity check: every $entityType key in the source should have been attributed to
-    # some function above. If not, the column-0 function-splitting heuristic missed it.
-    all_templated_keys = {k for k in TRANSLATABLE_KEY_RE.findall(all_text) if "$entityType" in k}
-    attributed_keys = {k for keys in templated_keys_by_func.values() for k in keys}
-    missed = all_templated_keys - attributed_keys
-    if missed:
-        print(f"warning: could not attribute these $entityType keys to any function: "
-              f"{sorted(missed)}", file=sys.stderr)
+    for key, owner, path in templated:
+        placeholders = set(PLACEHOLDER_RE.findall(key))
+        rel = path.relative_to(repo_root)
+        if owner is None or not placeholders <= owner.string_params:
+            print(f"warning: {rel}: can't resolve placeholders in {key} "
+                  f"(not String parameters of the enclosing top-level function)", file=sys.stderr)
+            continue
+        expansions = [key]
+        for placeholder in placeholders:
+            options = values.get((owner.name, placeholder), set())
+            if not options:
+                print(f"warning: {rel}: {owner.name}({placeholder}) has no resolvable call-site value - "
+                      f"{key} can't be expanded", file=sys.stderr)
+                expansions = []
+                break
+            expansions = [
+                re.sub(r"\$\{?" + placeholder + r"\}?(?!\w)", option, k)
+                for k in expansions for option in options
+            ]
+        needed.update(expansions)
 
-    existing = set(re.findall(r'^(gradeway\.[a-zA-Z0-9._]+)=', properties_file.read_text(), re.MULTILINE))
+    existing = set(re.findall(r"^(gradeway\.[a-zA-Z0-9._]+)=", properties_file.read_text(), re.MULTILINE))
 
     to_remove = sorted(existing - needed)
     to_add = sorted(needed - existing)
 
     print(f"# en.properties: {properties_file.relative_to(repo_root)}")
-    print(f"# commands dir:  {commands_dir.relative_to(repo_root)}")
     print()
     print(f"REMOVE ({len(to_remove)} keys unused in code):")
     for key in to_remove:
@@ -121,6 +190,7 @@ def main() -> None:
     print(f"ADD ({len(to_add)} keys missing from properties):")
     for key in to_add:
         print(f"  {key}")
+
 
 if __name__ == "__main__":
     main()

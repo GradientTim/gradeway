@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+
 plugins {
     id("gradeway-base")
     id("gradeway-dokka")
@@ -18,4 +20,9 @@ dependencies {
     api(libs.kyori.adventure)
     api(libs.bundles.exposed)
     api(libs.mojang.brigadier)
+}
+
+kotlin {
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
 }

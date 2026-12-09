@@ -1,6 +1,6 @@
 ---
 name: sync-translation-keys
-description: Reconcile core-common/src/main/resources/languages/en.properties against the Component.translatable(...) keys actually referenced in the Kotlin command builders under core-common/src/main/kotlin/dev/gradienttim/gradeway/commands/, including the $entityType-templated keys used by the generic createEntityPermissionHandler/createEntityAttributeHandler helpers in CommandHelpers.kt. Use when asked to check for missing/unused/orphaned translation keys, audit en.properties after touching a command builder, or add new command messages and need the matching properties entries.
+description: Reconcile core-common/src/main/resources/languages/en.properties against the translation keys actually referenced in code (Brigadier command builders under core-common/.../commands/, notifications, update messages, and platform modules such as the plugin-* syntax-error handlers), including keys templated with helper parameters like $entityType/$relationKey in registerEntityPermissionCommands/registerEntityAttributeCommands/registerRoleRelationCommands in BrigadierCommandHelpers.kt. Use when asked to check for missing/unused/orphaned translation keys, audit en.properties after touching a command builder, or add new command messages and need the matching properties entries.
 ---
 
 # Sync translation keys
@@ -11,21 +11,29 @@ Run the bundled script to get the exact add/remove diff instead of grepping by h
 python3 .claude/skills/sync-translation-keys/scripts/diff_keys.py <repo_root>
 ```
 
-It extracts every literal string passed to `Component.translatable(...)` across all
-`.kt` files in the commands directory, and diffs that set against the keys in
-`en.properties`. Output is two lists: `REMOVE` (stale keys, safe to delete outright)
+It collects every `"gradeway.*"` string literal from every module's `src/main` (Kotlin
+and Java) - not just ones written inline in `Component.translatable(...)`, but also keys
+picked in `when`/`if` branches or stored in a `val key` first (e.g. `InspectCommand`,
+`PlayerCommand` pause/resume errors, `NotificationCommand`, `UpdateMessages`,
+`IngameNotificationNotifier`, the `*BrigadierCommand` syntax error in `plugin-bukkit`/
+`plugin-bungeecord`). Literals in a permission context (`hasPermission(...)`,
+`permission = "..."`, `PERMISSION = "..."`) are permission nodes and are skipped, as are
+literals whose first segment isn't lowercase (serial descriptor names like
+`gradeway.UUID`). That set is diffed against the keys in `en.properties`. Output is two lists: `REMOVE` (stale keys, safe to delete outright)
 and `ADD` (keys referenced in code but missing from the properties file).
 
-`$entityType`-templated keys (used by generic helpers like
-`createEntityPermissionHandler`/`createEntityAttributeHandler` in `CommandHelpers.kt`)
-are expanded fully automatically: the script finds every top-level function that takes
-an `entityType: String` parameter, reads the `$entityType` keys in its body, finds
-every call site of that function anywhere in the commands directory, and expands using
-whatever entity strings are actually passed there. Nothing needs to be told to the
-script by hand when commands change - new sub-commands, new entity types, and brand
-new `$entityType`-templated helper functions are all picked up on the next run. If it
-ever can't attribute a `$entityType` key to a function (e.g. a helper stops using a
-block body), it prints a warning to stderr rather than silently misreporting.
+Templated keys are expanded automatically. Any `$placeholder` that is a `String`
+parameter of the enclosing top-level function works - currently `$entityType` in
+`registerEntityPermissionCommands`/`registerEntityAttributeCommands`/
+`renderSetPermissionError` and `$relationKey` in `registerRoleRelationCommands` (all in
+`BrigadierCommandHelpers.kt`). The script finds every call site and collects the values
+passed for that parameter: named literals (`entityType = "group"`) and, transitively,
+arguments that forward the caller's own same-named parameter (positional
+`renderSetPermissionError(source, context, entityType, ...)`). Nothing needs to be told
+to the script by hand when commands change - new sub-commands, entity types and
+templated helpers are picked up on the next run. If it can't resolve a placeholder
+(it isn't a `String` parameter of the enclosing column-0 function, or no call site
+passes a value), it prints a warning to stderr rather than silently misreporting.
 
 ## Applying the diff
 
@@ -49,7 +57,8 @@ Watch for two recurring patterns in this codebase:
 - The generic-helper keys (`setPermission`, `clearAttributes`, etc.) are shared across
   `group`/`player`/`role` - when one is missing for one entity type, check whether
   the identical suffix already exists for a sibling entity type and mirror its wording
-  exactly, only swapping the entity noun (player/role/group).
+  exactly, only swapping the entity noun (player/role/group). The same goes for the
+  role relation keys (`addParent`/`addChild`, `removeParent`/`removeChild`).
 
 ## After editing
 
