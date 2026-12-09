@@ -5,52 +5,66 @@ This file provides guidance to AI coding agents when working with code in this r
 ## Project
 
 Gradeway is a work-in-progress Minecraft permission gateway ("gateway" – a LuckPerms-style permission/role/group system)
-written in Kotlin, designed to run across multiple Minecraft server platforms (Bukkit, Paper, BungeeCord, Velocity)
-sharing one database-backed permission model.
+written in Kotlin, designed to run across multiple Minecraft server platforms (Bukkit/Spigot, Paper/Folia, BungeeCord,
+Velocity) sharing one database-backed permission model.
 
 ## Common commands
 
 ```bash
 ./gradlew build                      # build all modules
 ./gradlew :core-common:build         # build a single module
-./gradlew detekt                     # static analysis (config: .config/detekt.yml)
+./gradlew detekt                     # static analysis (config: .data/configs/detekt.yml)
 ./gradlew spotlessCheck              # check formatting/license headers
 ./gradlew spotlessApply              # fix formatting/license headers
+./gradlew checkKotlinAbi             # verify core-api public ABI against core-api/api/core-api.api
+./gradlew updateKotlinAbi            # regenerate the ABI dump after intentional API changes
 ./gradlew :core-common:test          # run all core-common tests (the only module with tests)
 ./gradlew :core-common:test --tests "dev.gradienttim.gradeway.extensions.JavaExtensionsTest"
 ./gradlew :core-common:test --tests "*.JavaExtensionsTest.isUuid accepts valid uuids*"
 ```
 
-CI (`.github/workflows/`) runs `detekt`, `spotlessCheck`, `:core-common:test`, then `:core-common:build`, in that order,
-against JDK 25 -
-mirror that sequence locally before considering work done.
+CI (`.github/workflows/core-common-ci.yml`) runs `detekt`, `spotlessCheck`, `checkKotlinAbi`, `:core-common:test`, then
+`:core-common:build`, in that order, against JDK 25 - mirror that sequence locally before considering work done.
+`release.yml` builds `:core-api:jar shadowJar` on `v*.*.*` tags and attaches the jars to a GitHub release.
+
+`core-api` has Kotlin ABI validation enabled; its public API is pinned in `core-api/api/core-api.api`. Any change to
+`core-api`'s public surface needs `./gradlew updateKotlinAbi` and the updated dump committed alongside it.
 
 Tests use `kotlin.test` on JUnit Platform with backtick-quoted test names (`` fun `isUuid accepts valid uuids`() ``).
-New tests belong under `core-common/src/test`; other modules have no test sources yet.
+New tests belong under `core-common/src/test`; other modules have no test sources yet. Tests run against in-memory
+H2/SQLite (`testImplementation` deps of `core-common`) and use the `TestGradeway`/`TestDatabaseDriver`/
+`TestPlatformConfig` fixtures in the test root package.
 
-Spotless enforces the license header from `.data/assets` on every `.kt` file - new files need it,
+Spotless enforces the license header from `.data/assets/LICENSE_HEADER` on every `.kt` file - new files need it,
 `spotlessApply` will add it automatically.
 
 ## Module layout
 
-- `core-api` - pure interfaces/data model, no implementation logic. Defines `Driver`,
-  `*Manager`/`*Service` interfaces, entities (`PlayerEntity`, `RoleEntity`, `GroupEntity`,
-  `PermissionEntity`, attribute types, etc.), the KSP processor, and config data classes. Almost everything here is
-  meant to be implemented elsewhere.
+- `core-api` - pure interfaces/data model, no implementation logic. Defines `Gradeway`/`GradewayLifecycle`, `Driver`
+  and its adapters, `*Manager`/`*Service` interfaces, entities (player, role, group, track, permission, attribute, log),
+  `*Reference` identity types, events, `CommandContext`, the KSP processor, and config data classes. Published as a
+  library (`gradeway-publish`) and ABI-checked (see above). Almost everything here is meant to be implemented elsewhere.
 - `core-common` - the actual engine: `Common`-prefixed implementations of every `core-api`
   interface (e.g. `CommonPermissionService` implements `PermissionService`,
-  `CommonDriverManager` implements `DriverManager`), Exposed table definitions (`database/models/**`), Cloud command
-  builders (`commands/**`), and the migration strategy for importing from LuckPerms. This is the module platform plugins
-  depend on and the only one with meaningful test coverage.
-- `driver-database-*` / `driver-messaging-redis` - standalone driver plugins for a single backend (Postgres, MySQL,
-  MariaDB, SQLite, SQL Server, Oracle, H2, Redis). Each driver module compiles against `core-api` only (`compileOnly`),
-  not `core-common`, and is shaded into its own fat jar via the Shadow plugin, dropped into a `drivers/` folder the
-  running plugin scans.
-- `plugin-bukkit-shared` - code shared between `plugin-bukkit` and `plugin-paper` (plugin messaging driver/broker,
-  connection listener, custom `PermissibleBase`).
-- `plugin-bukkit`, `plugin-paper`, `plugin-bungeecord`, `plugin-velocity` - the actual platform entry points
-  (`GradewayPlugin`/`GradewayVelocity`), each wiring a `CommonGradeway<TheirPlatformConfig>`
-  to platform APIs (command manager, audiences, permission providers, connection listeners).
+  `CommonDriverManager` implements `DriverManager`), Exposed table definitions (`database/models/**`), Brigadier
+  command builders (`commands/**`), built-in notification drivers (console, webhook, Discord, Slack), the LuckPerms
+  migration strategy, and the Java `artifact/` runtime dependency resolver used by the platform bootstraps. This is the
+  module platform plugins depend on and the only one with test coverage.
+- `driver-database-*` / `driver-messaging-*` - standalone driver plugins for a single backend (database: Postgres,
+  MySQL, MariaDB, SQLite, SQL Server, Oracle, H2; messaging: Redis, Postgres). Each driver module compiles against
+  `core-api` only (`compileOnly`), not `core-common`, and is shaded into its own fat jar via the `gradeway-shadow`
+  convention plugin, dropped into a `drivers/` folder the running plugin scans.
+- `plugin-bukkit-shared` - code shared between `plugin-bukkit` and `plugin-paper` (`BukkitPlatformConfig`, plugin
+  messaging driver/broker, connection/lifecycle listeners, `GradewayPermissibleBase`, scheduler, stores).
+- `plugin-bukkit`, `plugin-bungeecord`, `plugin-velocity` - platform entry points. Each has a small Java
+  `GradewayPlugin` bootstrap that resolves runtime dependencies (listed in `_GRADEWAY/dependencies.txt`, generated by
+  the `gradeway-artifact-metadata` convention plugin) via `CommonArtifactResolver` and a platform `*ArtifactInjector`,
+  then hands off to a Kotlin `Gradeway*Instance` (`GradewayBukkitInstance`, `GradewayBungeeCordInstance`,
+  `GradewayVelocityInstance`) that wires a `CommonGradeway<TheirPlatformConfig>` to platform APIs (command
+  registration, `CommandContext`, permission providers, listeners, messaging, notifications).
+- `plugin-paper` - Paper/Folia entry point; its Java `GradewayPluginLoader` feeds the same `_GRADEWAY` metadata to
+  Paper's `MavenLibraryResolver` instead of `CommonArtifactResolver`, and a Kotlin `GradewayPlugin` does the wiring
+  directly.
 
 ## Architecture
 
@@ -59,21 +73,22 @@ Spotless enforces the license header from `.data/assets` on every `.kt` file - n
 Drivers are the mechanism by which database/messaging backends are added without `core-common`
 depending on their client libraries. The full loop:
 
-1. A driver class extends `Driver` (`core-api/.../driver/Driver.kt`) and implements an adapter interface such as
-   `DatabaseAdapter` or `MessagingAdapter`, annotated `@CreateDriver(id, type)`
-   (see `driver-database-postgres/.../PostgresDriver.kt`).
+1. A driver class extends `Driver` (`core-api/.../driver/Driver.kt`) and implements an adapter interface
+   (`DatabaseAdapter`, `MessagingAdapter` or `NotificationAdapter` in `driver/adapters/`), annotated
+   `@CreateDriver(id, type)` (see `driver-database-postgres/.../PostgresDriver.kt`).
 2. `GradewayProcessor` (KSP, in `core-api/.../ksp/`) scans for `@CreateDriver` at compile time and writes a
    `driver.json` (`{id, type, entry}`) into the driver module's jar.
 3. At runtime, `CommonDriverManager` (`core-common/.../managers/CommonDriverManager.kt`) scans a
    `drivers/` directory next to the plugin data folder, opens each jar as a `ZipFile`, reads
    `driver.json`, loads the class via a dedicated `URLClassLoader`, and instantiates it.
-4. Platform-specific drivers that need direct access to a platform object (e.g., a Bukkit
-   `JavaPlugin` for plugin-messaging) skip the jar-scanning path and are registered directly via
-   `DriverManager.registerDriver(...)` (see `GradewayPlugin.onEnable()`).
+4. Drivers that live in-process skip the jar-scanning path and are registered directly via
+   `DriverManager.registerDriver(...)`: the built-in notification drivers (in `CommonGradeway.load()`) and
+   platform plugin-messaging drivers that need a platform object (see e.g. `GradewayBukkitInstance`).
 
 When adding a new database/messaging backend, follow the pattern of an existing
 `driver-database-*` module: `ksp(project(":core-api"))` + `compileOnly(project(":core-api"))`, implement the adapter,
-shade third-party client deps via the Shadow plugin, and disable the plain `jar` task in favor of `shadowJar`.
+and apply the `gradeway-shadow` convention plugin (it shades the `shadow`/runtime configurations and disables the plain
+`jar` task in favor of `shadowJar`).
 
 ### Dependency injection and lifecycle
 
@@ -81,13 +96,16 @@ shade third-party client deps via the Shadow plugin, and disable the plain `jar`
 constructs and owns. It uses Koin (`startKoin`/`stopKoin`) to wire every
 `Common*` implementation to its `core-api` interface, generic over the platform's own config type
 (`BukkitPlatformConfig`, `VelocityPlatformConfig`, etc. - see `ConfigManager<TPlatformConfig>`). Lifecycle is explicit
-and ordered: `load()` starts Koin and loads configs → drivers → languages → messaging → confirmations; `enable()`/
-`disable()` toggle databases and messaging without tearing down Koin; `unload()` reverses `load()` and calls
+and ordered: `load()` starts Koin and loads configs → drivers → languages → messaging, then registers the built-in
+notification drivers; `enable()`/`disable()` toggle databases, messaging, notifications and updates (plus the
+expired-role sweep task) without tearing down Koin; `reload()` re-reads configs and reloads messaging, languages,
+notifications and updates; `unload()` clears stores and caches, reverses `load()` and calls
 `stopKoin()` (not `koin.close()` - `stopKoin()`
 also deregisters from Koin's global context, which a plain `close()` doesn't, so a second
 `load()` in the same JVM - e.g., a plugin disable/enable cycle - would otherwise fail with
 `KoinApplicationAlreadyStartedException`). `GradewayState` gates re-entrant calls (`allowLoad`/
-`allowUnload`).
+`allowUnload`). Managers that must register things eagerly (e.g. `MigrationManager`) use
+`single(createdAtStart = true)`.
 
 ### Error handling
 
@@ -99,43 +117,48 @@ code instead of introducing exceptions or nullable-return error signaling.
 
 Exposed (`org.jetbrains.exposed`) DAO/DSL over JDBC. Tables live in
 `core-common/.../database/models/**`, one file per entity, generally paired with a "reference"
-type in `core-api` (e.g. `RoleEntity`/`RoleReference`) used to pass around an identity without pulling in the full row.
-Migrations are handled by `MigrationManager`/`MigrationStrategy` - the existing `LuckPermsMigrationStrategy` is the
-reference implementation for importing another plugin's data.
+type in `core-api/.../reference/` (e.g. `RoleReference`) used to pass around an identity without pulling in the full
+row. Table names are prefixed with `TableConstants.TABLE_PREFIX` from `drivers.toml`. Importing another plugin's data
+is handled by `MigrationManager`/`MigrationStrategy` (registered in `MigrationStrategyRegistry`) - the existing
+`LuckPermsMigrationStrategy` is the reference implementation.
 
 ### Commands
 
-Built with the Cloud command framework (`org.incendo.cloud`), platform-agnostic via
-`CommandManager<C>` and `AudienceProvider<C>`. `createGradewayCommand` in
-`core-common/.../commands/GradewayCommand.kt` is the single shared entry point every platform plugin calls, registering
-per-entity subcommands from `commands/gradeway/*Command.kt`
-(`RoleCommand`, `GroupCommand`, `PlayerCommand`, `PermissionCommand`, `BackupCommand`,
-`MigrationCommand`, `ConfirmationCommand`). Generic, reusable subcommand builders (list/set/clear for permissions and
-attributes, shared across role/group/player) live in
-`commands/extensions/CloudCommandHelpers.kt`; dynamic argument suggestions live in
-`CloudCommandSuggestions.kt`. Cloud's default suggestion processor is replaced with
-`SuggestionProcessor.passThrough()` because id suggestions are UUIDs, not the name text the user typed, which the
-default filtering processor would incorrectly exclude.
+Built with Mojang Brigadier, platform-agnostic via `CommandContext<TCommandSource>` (`core-api/.../command/context/`),
+which each platform implements (`BukkitCommandContext`, `PaperCommandContext`, `BungeeCommandContext`,
+`VelocityCommandContext`) for permission checks, actor/UUID mapping and message sending. The single shared entry point
+in `core-common/.../commands/GradewayCommand.kt` builds the root `LiteralArgumentBuilder` (plus `reload` and the about
+output) and registers subcommands from `commands/gradeway/*Command.kt` (role, group, track, player, permission, cache,
+backup, migration, confirmation, notification, and the `why`/`whoCan` inspect commands). Generic, reusable subcommand
+builders (role relations, entity permissions and attributes, shared across role/group/player) live in
+`commands/extensions/BrigadierCommandHelpers.kt` (`registerEntityPermissionCommands`,
+`registerEntityAttributeCommands`, `registerRoleRelationCommands`, `requestConfirmation`); argument suggestions, served
+from the suggestion index in `caches.suggestions`, live in `BrigadierCommandSuggestions.kt`.
 
 User-facing text is never hardcoded - commands send `Component.translatable("gradeway...")` keys resolved against
-`core-common/src/main/resources/languages/en.properties`. After touching any command builder, use the
-**sync-translation-keys** skill (`.claude/skills/sync-translation-keys/SKILL.md` - agents without skill support can
-follow its steps manually) to reconcile added/removed
-`Component.translatable` keys against `en.properties`, including the `$entityType`-templated keys used by the generic
-entity-permission/attribute helpers.
+`core-common/src/main/resources/languages/en.properties`. After touching any command builder or other user-facing
+message, use the **sync-translation-keys** skill (`.claude/skills/sync-translation-keys/SKILL.md` - agents without
+skill support can follow its steps manually) to reconcile added/removed translation keys against `en.properties`,
+including the `$entityType`/`$relationKey`-templated keys used by the generic helpers in `BrigadierCommandHelpers.kt`.
 
 ### Multi-platform config
 
-Each platform module defines its own `@Serializable` platform config class (e.g.
-`BukkitPlatformConfig`, `VelocityPlatformConfig`) and passes it plus its `KSerializer` into
-`CommonGradeway`'s constructor; `GradewayConfig<TPlatformConfig>` embeds it into the shared TOML config alongside
-database/messaging/appearance settings. New platform-specific settings go in that platform's own config class, not into
-shared config types in `core-api`/`core-common`.
+Configuration is split into three TOML files in the plugin data folder, managed by `CommonConfigManager`:
+`config.toml` (`GradewayConfig` - prefix, colors and other shared settings), `drivers.toml` (`DriversConfig` -
+database/messaging/notification driver selection and settings) and `platform.toml` (the platform's own config). Each
+platform module defines its own `@Serializable` platform config class (`BukkitPlatformConfig`,
+`BungeeCordPlatformConfig`, `VelocityPlatformConfig`) and passes a default instance plus its `KSerializer` into
+`CommonGradeway`'s constructor. New platform-specific settings go in that platform's own config class, not into shared
+config types in `core-api`/`core-common`.
 
 ## Code style
 
-- Kotlin 2.4.10, JDK 25, `-Xexplicit-backing-fields` enabled in `core-api` (used for the encapsulated-mutable-field
-  pattern, e.g. `KeyedRegistry.items`).
+- Kotlin 2.4.21 (version in `gradle/gradle-plugins.versions.toml`), JDK 25 toolchain via the `gradeway-base`
+  convention plugin. Explicit backing fields (`field = ...`) are used for the encapsulated-mutable-field pattern, e.g.
+  `KeyedRegistry.items`.
+- Build logic lives in `buildSrc` as precompiled convention plugins (`gradeway-base`, `gradeway-shadow`,
+  `gradeway-publish`, `gradeway-dokka`, `gradeway-release`, `gradeway-artifact-metadata`); library versions are in
+  `gradle/libs.versions.toml`.
 - Every `.kt` file requires the MIT license header (enforced by Spotless, see above).
-- `warningsAsErrors` is enabled for Kotlin compiler warnings at the root build; keep new code warning-free rather than
-  suppressing.
+- `org.gradle.kotlin.dsl.allWarningsAsErrors` is enabled for build scripts; keep new code (scripts and sources)
+  warning-free rather than suppressing.
