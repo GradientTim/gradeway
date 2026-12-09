@@ -9,7 +9,7 @@
               <option name="generatedName" value="New Schema" />
               <option name="name" value="AI Declaration Format Schema (aidecl)" />
               <option name="relativePathToSchema" value="https://raw.githubusercontent.com/ai-declaration/schema/refs/heads/main/schema.json" />
-              <option name="schemaVersion" value="JSON Schema 202,012" />
+              <option name="schemaVersion" value="JSON Schema 2020.12" />
               <option name="patterns">
                 <list>
                   <Item>
@@ -62,6 +62,22 @@
                 <list>
                   <Item>
                     <option name="path" value=".github/ISSUE_TEMPLATE/config.yml" />
+                  </Item>
+                </list>
+              </option>
+            </SchemaInfo>
+          </value>
+        </entry>
+        <entry key="GitHub automatically generated release notes configuration">
+          <value>
+            <SchemaInfo>
+              <option name="name" value="GitHub automatically generated release notes configuration" />
+              <option name="relativePathToSchema" value="https://www.schemastore.org/github-release-config.json" />
+              <option name="applicationDefined" value="true" />
+              <option name="patterns">
+                <list>
+                  <Item>
+                    <option name="path" value=".github/release.yml" />
                   </Item>
                 </list>
               </option>

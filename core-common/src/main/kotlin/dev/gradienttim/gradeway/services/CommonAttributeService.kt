@@ -34,6 +34,10 @@ import java.util.*
 class CommonAttributeService(
     val gradeway: CommonGradeway<*>
 ) : AttributeService {
+    init {
+        gradeway.messaging.subscribe { payload -> invalidateFor(payload) }
+    }
+
     override fun <TValue : Any> addRoleAttribute(
         actor: Actor,
         id: UUID,
@@ -311,6 +315,145 @@ class CommonAttributeService(
     override fun getPlayerAttribute(idOrName: String, key: Key): PlayerAttributeEntity? {
         val entity = gradeway.players.findByIdOrName(idOrName) ?: return null
         return getPlayerAttribute(entity, key)
+    }
+
+    override fun getEffectiveRoleAttribute(
+        id: UUID,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, RoleAttributeEntity?> = either {
+        val entity = gradeway.roles.findById(id) ?: raise(AttributeService.ResolveAttributeError.EntityNotFound)
+        return getEffectiveRoleAttribute(entity, key)
+    }
+
+    override fun getEffectiveRoleAttribute(
+        entity: RoleEntity,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, RoleAttributeEntity?> =
+        getEffectiveRoleAttributes(entity).map { it[key] }
+
+    override fun getEffectiveRoleAttribute(
+        idOrName: String,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, RoleAttributeEntity?> = either {
+        val entity = gradeway.roles.findByIdOrName(idOrName)
+            ?: raise(AttributeService.ResolveAttributeError.EntityNotFound)
+        return getEffectiveRoleAttribute(entity, key)
+    }
+
+    override fun getEffectiveRoleAttributes(
+        id: UUID,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, RoleAttributeEntity>> = either {
+        val entity = gradeway.roles.findById(id) ?: raise(AttributeService.ResolveAttributeError.EntityNotFound)
+        return getEffectiveRoleAttributes(entity)
+    }
+
+    override fun getEffectiveRoleAttributes(
+        entity: RoleEntity,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, RoleAttributeEntity>> =
+        resolveCached { gradeway.caches.roleEffectiveAttributes.get(entity.id.value) }
+
+    override fun getEffectiveRoleAttributes(
+        idOrName: String,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, RoleAttributeEntity>> = either {
+        val entity = gradeway.roles.findByIdOrName(idOrName)
+            ?: raise(AttributeService.ResolveAttributeError.EntityNotFound)
+        return getEffectiveRoleAttributes(entity)
+    }
+
+    override fun getEffectivePlayerAttribute(
+        id: UUID,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?> = either {
+        val entity = gradeway.players.findById(id) ?: raise(AttributeService.ResolveAttributeError.EntityNotFound)
+        return getEffectivePlayerAttribute(entity, key)
+    }
+
+    override fun getEffectivePlayerAttribute(
+        entity: PlayerEntity,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?> =
+        getEffectivePlayerAttributes(entity).map { it[key] }
+
+    override fun getEffectivePlayerAttribute(
+        idOrName: String,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?> = either {
+        val entity = gradeway.players.findByIdOrName(idOrName)
+            ?: raise(AttributeService.ResolveAttributeError.EntityNotFound)
+        return getEffectivePlayerAttribute(entity, key)
+    }
+
+    override fun getEffectivePlayerAttributes(
+        id: UUID,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>> = either {
+        val entity = gradeway.players.findById(id) ?: raise(AttributeService.ResolveAttributeError.EntityNotFound)
+        return getEffectivePlayerAttributes(entity)
+    }
+
+    override fun getEffectivePlayerAttributes(
+        entity: PlayerEntity,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>> =
+        resolveCached { gradeway.caches.playerEffectiveAttributes.get(entity.id.value) }
+
+    override fun getEffectivePlayerAttributes(
+        idOrName: String,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>> = either {
+        val entity = gradeway.players.findByIdOrName(idOrName)
+            ?: raise(AttributeService.ResolveAttributeError.EntityNotFound)
+        return getEffectivePlayerAttributes(entity)
+    }
+
+    private fun <TResult> resolveCached(
+        load: () -> TResult,
+    ): Either<AttributeService.ResolveAttributeError, TResult> =
+        Either.catch(load).mapLeft { AttributeService.ResolveAttributeError.Unexpected(it) }
+
+    /**
+     * Reacts to a [MessagingPayload] (whether it originated locally or on another server) by
+     * invalidating the effective-attribute caches it affects. Player-specific payloads only evict
+     * that player; anything that can change role precedence or role attributes (role attributes,
+     * parents, weights, and group membership feeding effective weights) clears both caches in full,
+     * mirroring the effective-permission invalidation in [CommonPermissionService].
+     */
+    private fun invalidateFor(payload: MessagingPayload) {
+        when (payload) {
+            is PlayerChangedPayload -> invalidatePlayer(payload.playerId)
+            is PlayerRoleChangedPayload -> invalidatePlayer(payload.playerId)
+            is PlayerAttributeChangedPayload -> invalidatePlayer(payload.playerId)
+            is PlayerAttributesClearedPayload -> invalidatePlayer(payload.playerId)
+
+            is RoleChangedPayload,
+            is RoleParentChangedPayload,
+            is RoleAttributeChangedPayload,
+            is RoleAttributesClearedPayload,
+            is GroupChangedPayload,
+            is GroupRoleChangedPayload,
+            is CacheFlushPayload -> gradeway.caches.invalidateEntityEffectiveAttributes()
+
+            is PlayerPermissionChangedPayload,
+            is PlayerPermissionsClearedPayload,
+            is RolePermissionChangedPayload,
+            is RolePermissionsClearedPayload,
+            is GroupPermissionChangedPayload,
+            is GroupPermissionsClearedPayload,
+            is PermissionChangedPayload,
+            is PermissionValueChangedPayload,
+            is PermissionTypeChangedPayload,
+            is PermissionTemplateChangedPayload,
+            is PermissionTemplatePermissionChangedPayload,
+            is PermissionTemplatePermissionsClearedPayload,
+            is PermissionTemplateRoleLinkChangedPayload,
+            is PermissionTemplateGroupLinkChangedPayload,
+            is PermissionTemplatePlayerLinkChangedPayload,
+            is TrackChangedPayload,
+            is TrackStageChangedPayload,
+            is EventPayload -> Unit
+        }
+    }
+
+    private fun invalidatePlayer(playerId: String) {
+        val uuid = runCatching { UUID.fromString(playerId) }.getOrNull() ?: return
+        gradeway.caches.playerEffectiveAttributes.invalidate(uuid)
     }
 
     /**

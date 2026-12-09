@@ -269,4 +269,83 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
         idOrName: String,
         key: Key,
     ): TAttributeEntity?
+
+    /**
+     * Resolves the attribute that effectively applies to the entity identified by the given UUID,
+     * taking inherited sources (such as roles and role parents) into account. The first source that
+     * defines [key] wins.
+     *
+     * @param id The unique identifier of the entity.
+     * @param key The key identifying the attribute to resolve.
+     * @return Either an error of type [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or the winning attribute, or `null` if no source defines it.
+     */
+    fun getEffectiveAttribute(
+        id: UUID,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+
+    /**
+     * Resolves the attribute that effectively applies to the specified entity.
+     * See [getEffectiveAttribute] for details.
+     *
+     * @param entity The entity.
+     * @param key The key identifying the attribute to resolve.
+     * @return Either an error of type [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or the winning attribute, or `null` if no source defines it.
+     */
+    fun getEffectiveAttribute(
+        entity: TEntity,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+
+    /**
+     * Resolves the attribute that effectively applies to the entity identified by the given unique identifier
+     * or name. See [getEffectiveAttribute] for details.
+     *
+     * @param idOrName The unique identifier or name of the entity.
+     * @param key The key identifying the attribute to resolve.
+     * @return Either an error of type [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or the winning attribute, or `null` if no source defines it.
+     */
+    fun getEffectiveAttribute(
+        idOrName: String,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+
+    /**
+     * Resolves every attribute that effectively applies to the entity identified by the given UUID.
+     * See [getEffectiveAttribute] for how the winning source per key is chosen.
+     *
+     * @param id The unique identifier of the entity.
+     * @return Either an error of type [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or a map of each attribute key to its winning attribute.
+     */
+    fun getEffectiveAttributes(
+        id: UUID,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
+
+    /**
+     * Resolves every attribute that effectively applies to the specified entity.
+     * See [getEffectiveAttribute] for how the winning source per key is chosen.
+     *
+     * @param entity The entity.
+     * @return Either an error of type [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or a map of each attribute key to its winning attribute.
+     */
+    fun getEffectiveAttributes(
+        entity: TEntity,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
+
+    /**
+     * Resolves every attribute that effectively applies to the entity identified by the given unique identifier
+     * or name. See [getEffectiveAttribute] for how the winning source per key is chosen.
+     *
+     * @param idOrName The unique identifier or name of the entity.
+     * @return Either an error of type [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or a map of each attribute key to its winning attribute.
+     */
+    fun getEffectiveAttributes(
+        idOrName: String,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
 }

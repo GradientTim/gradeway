@@ -248,4 +248,86 @@ interface PlayerAttributeService {
      * @return The player's attribute matching the given key, or null if no attribute is found.
      */
     fun getPlayerAttribute(idOrName: String, key: Key): PlayerAttributeEntity?
+
+    /**
+     * Resolves the attribute that effectively applies to a player identified by their unique ID.
+     *
+     * Sources are checked in order and the first one that defines [key] wins:
+     * 1. The player's own attributes.
+     * 2. The player's active (not paused, not expired) roles, highest effective weight first.
+     * 3. The parents of those roles, level by level, each level highest effective weight first.
+     *
+     * @param id The unique identifier of the player.
+     * @param key The key identifying the attribute to resolve.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or the winning attribute ([PlayerAttributeEntity] or a role's attribute), or `null` if no source defines it.
+     */
+    fun getEffectivePlayerAttribute(
+        id: UUID,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+
+    /**
+     * Resolves the attribute that effectively applies to the given player entity.
+     * See [getEffectivePlayerAttribute] for the resolution order.
+     *
+     * @param entity The player entity.
+     * @param key The key identifying the attribute to resolve.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or the winning attribute, or `null` if no source defines it.
+     */
+    fun getEffectivePlayerAttribute(
+        entity: PlayerEntity,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+
+    /**
+     * Resolves the attribute that effectively applies to a player identified by their unique ID or name.
+     * See [getEffectivePlayerAttribute] for the resolution order.
+     *
+     * @param idOrName The unique identifier or name of the player.
+     * @param key The key identifying the attribute to resolve.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or the winning attribute, or `null` if no source defines it.
+     */
+    fun getEffectivePlayerAttribute(
+        idOrName: String,
+        key: Key,
+    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+
+    /**
+     * Resolves every attribute that effectively applies to a player identified by their unique ID.
+     * For each key, the winning source is chosen as described in [getEffectivePlayerAttribute].
+     *
+     * @param id The unique identifier of the player.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or a map of each attribute key to its winning attribute.
+     */
+    fun getEffectivePlayerAttributes(
+        id: UUID,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
+
+    /**
+     * Resolves every attribute that effectively applies to the given player entity.
+     * For each key, the winning source is chosen as described in [getEffectivePlayerAttribute].
+     *
+     * @param entity The player entity.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or a map of each attribute key to its winning attribute.
+     */
+    fun getEffectivePlayerAttributes(
+        entity: PlayerEntity,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
+
+    /**
+     * Resolves every attribute that effectively applies to a player identified by their unique ID or name.
+     * For each key, the winning source is chosen as described in [getEffectivePlayerAttribute].
+     *
+     * @param idOrName The unique identifier or name of the player.
+     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     *         or a map of each attribute key to its winning attribute.
+     */
+    fun getEffectivePlayerAttributes(
+        idOrName: String,
+    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
 }

@@ -12,13 +12,17 @@ import dev.gradienttim.gradeway.database.models.group.DatabaseGroupEntity
 import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionEntity
 import dev.gradienttim.gradeway.database.models.player.DatabasePlayerEntity
 import dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity
+import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.entity.group.GroupPermissionEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.player.PlayerPermissionEntity
+import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
+import dev.gradienttim.gradeway.reference.AttributeReference
+import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.*
 import java.util.concurrent.TimeUnit
@@ -128,6 +132,28 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
             }
         }
 
+    override val roleEffectiveAttributes = Caffeine.newBuilder()
+        .maximumSize(CacheConstants.ENTITY_EFFECTIVE_ATTRIBUTES_MAX_SIZE)
+        .expireAfterWrite(CacheConstants.ENTITY_EFFECTIVE_ATTRIBUTES_WRITE_DURATION, TimeUnit.MINUTES)
+        .build<UUID, Map<Key, RoleAttributeEntity>> { id ->
+            transaction(gradeway.database) {
+                resolveEffectiveAttributes(rolesInPrecedenceOrder(listOf(roles.get(id))))
+            }
+        }
+
+    override val playerEffectiveAttributes = Caffeine.newBuilder()
+        .maximumSize(CacheConstants.ENTITY_EFFECTIVE_ATTRIBUTES_MAX_SIZE)
+        .expireAfterWrite(CacheConstants.ENTITY_EFFECTIVE_ATTRIBUTES_WRITE_DURATION, TimeUnit.MINUTES)
+        .build<UUID, Map<Key, SharedAttributeEntity>> { id ->
+            transaction(gradeway.database) {
+                val player = players.get(id)
+                val activeRoles = player.roles
+                    .filter { it.pausedAt == null && (it.untilAt == null || it.untilAt!! > gradeway.now()) }
+                    .map { it.role }
+                resolveEffectiveAttributes(listOf(player) + rolesInPrecedenceOrder(activeRoles))
+            }
+        }
+
     private fun resolveEffectiveRoleWeight(role: RoleEntity): Int {
         if (role.weight != UNSET_WEIGHT) {
             return role.weight
@@ -208,6 +234,36 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
             .flatMap { playerRoleEntity -> resolveEffectiveRolePermissions(playerRoleEntity.role) }
 
         return (ownPermissions + templatePermissions + activeRolePermissions).toSet()
+    }
+
+    /**
+     * Merges the attributes of [sources] into one map, where the first source defining a key wins.
+     */
+    private fun <TAttributeEntity : SharedAttributeEntity> resolveEffectiveAttributes(
+        sources: List<AttributeReference<out TAttributeEntity>>,
+    ): Map<Key, TAttributeEntity> = buildMap {
+        sources.forEach { source -> source.attributes.forEach { putIfAbsent(it.key, it) } }
+    }
+
+    /**
+     * Orders [roots] and their ancestors breadth-first: every role of one level comes before any of
+     * its parents, and each level is sorted by effective weight (highest first, ties by name). A role
+     * reachable through several paths keeps only its earliest position, which also stops parent cycles.
+     */
+    private fun rolesInPrecedenceOrder(roots: List<RoleEntity>): List<RoleEntity> {
+        val visited = mutableSetOf<UUID>()
+        val ordered = mutableListOf<RoleEntity>()
+        var level = roots
+        while (level.isNotEmpty()) {
+            val current = level
+                .filter { visited.add(it.id.value) }
+                .sortedWith(
+                    compareByDescending<RoleEntity> { roleEffectiveWeights.get(it.id.value) }.thenBy { it.name },
+                )
+            ordered += current
+            level = current.flatMap { role -> role.parents.map { it.parent } }
+        }
+        return ordered
     }
 
     /**

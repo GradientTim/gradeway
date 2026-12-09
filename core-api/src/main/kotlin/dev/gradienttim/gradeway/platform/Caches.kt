@@ -7,13 +7,16 @@ package dev.gradienttim.gradeway.platform
 import arrow.core.Either
 import arrow.core.raise.either
 import com.github.benmanes.caffeine.cache.LoadingCache
+import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.entity.group.GroupPermissionEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.player.PlayerPermissionEntity
+import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
+import net.kyori.adventure.key.Key
 import java.util.*
 
 /**
@@ -37,6 +40,9 @@ interface Caches {
     val roleEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
     val groupEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
     val playerEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
+
+    val roleEffectiveAttributes: LoadingCache<UUID, Map<Key, RoleAttributeEntity>>
+    val playerEffectiveAttributes: LoadingCache<UUID, Map<Key, SharedAttributeEntity>>
 
     val suggestions: SuggestionIndex
 
@@ -64,19 +70,25 @@ interface Caches {
         playerEffectivePermissions.invalidateAll()
     }
 
+    fun invalidateEntityEffectiveAttributes() {
+        roleEffectiveAttributes.invalidateAll()
+        playerEffectiveAttributes.invalidateAll()
+    }
+
     fun invalidateAll() {
         invalidateEntities()
         invalidateEntityPermissions()
         invalidateEntityEffectiveWeights()
         invalidateEntityEffectivePermissions()
+        invalidateEntityEffectiveAttributes()
         suggestions.clear()
     }
 
     /**
      * Invalidates all cache entries scoped to a single player, identified by their [UUID].
      * Intended to be called when a player disconnects from a server, so their cached entity,
-     * permissions, effective weight, and effective permissions are evicted instead of lingering
-     * until they expire on their own.
+     * permissions, effective weight, effective permissions, and effective attributes are evicted
+     * instead of lingering until they expire on their own.
      *
      * @param playerId the unique identifier of the player whose cache entries should be evicted.
      */
@@ -85,6 +97,7 @@ interface Caches {
         playerPermissions.invalidate(playerId)
         playerEffectiveWeights.invalidate(playerId)
         playerEffectivePermissions.invalidate(playerId)
+        playerEffectiveAttributes.invalidate(playerId)
     }
 
     enum class Type {
@@ -132,6 +145,16 @@ interface Caches {
             override fun run(caches: Caches): Either<Throwable, Unit> = either {
                 try {
                     caches.invalidateEntityEffectivePermissions()
+                } catch (throwable: Throwable) {
+                    raise(throwable)
+                }
+            }
+        },
+
+        ENTITY_EFFECTIVE_ATTRIBUTES {
+            override fun run(caches: Caches): Either<Throwable, Unit> = either {
+                try {
+                    caches.invalidateEntityEffectiveAttributes()
                 } catch (throwable: Throwable) {
                     raise(throwable)
                 }
