@@ -60,6 +60,13 @@ Watch for two recurring patterns in this codebase:
   exactly, only swapping the entity noun (player/role/group). The same goes for the
   role relation keys (`addParent`/`addChild`, `removeParent`/`removeChild`).
 
+## Other shipped languages
+
+`en.properties` is the reference. Every other file in the same folder (e.g. `de.properties`) must end up with the
+same key set: delete each REMOVE key there too, and add each ADD key at the matching position with a translation
+that keeps the exact same tags and placeholders as the new English line. Write non-ASCII characters directly (the
+files are UTF-8). `./gradlew :core-common:test --tests "*.ShippedLanguageFilesTest"` verifies key and tag parity.
+
 ## After editing
 
 Re-run the script - both `REMOVE` and `ADD` should be empty, with no warnings on
