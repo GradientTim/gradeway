@@ -13,6 +13,8 @@ kotlin {
 detekt {
     config.setFrom(rootProject.file(".data/configs/detekt.yml"))
     source.setFrom(files(projectDir))
+
+    buildUponDefaultConfig.set(true)
 }
 
 spotless {
