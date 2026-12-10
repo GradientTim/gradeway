@@ -17,7 +17,7 @@ dependencies {
     api(project(":core-common"))
     implementation(project(":plugin-bukkit-shared"))
 
-    compileOnly("io.papermc.paper:paper-api:26.3-rc-3.build.1-alpha")
+    compileOnly("io.papermc.paper:paper-api:26.4-rc-2.build.48-alpha")
 }
 
 tasks {
