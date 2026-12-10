@@ -3406,7 +3406,7 @@ public abstract interface class dev/gradienttim/gradeway/managers/MessagingManag
 	public abstract fun subscribe (Lkotlin/jvm/functions/Function1;)V
 }
 
-public abstract interface class dev/gradienttim/gradeway/managers/MigrationManager {
+public abstract interface class dev/gradienttim/gradeway/managers/MigrationManager : dev/gradienttim/gradeway/utilities/lifecycle/Unloadable {
 	public abstract fun migrate (Ldev/gradienttim/gradeway/strategy/MigrationStrategy;Ljava/lang/String;)Larrow/core/Either;
 	public abstract fun migrate (Ljava/lang/String;Ljava/lang/String;)Larrow/core/Either;
 }
@@ -4396,7 +4396,7 @@ public abstract class dev/gradienttim/gradeway/platform/Caches$Type : java/lang/
 	public static final field ENTITY_EFFECTIVE_WEIGHTS Ldev/gradienttim/gradeway/platform/Caches$Type;
 	public static final field ENTITY_PERMISSIONS Ldev/gradienttim/gradeway/platform/Caches$Type;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public abstract fun run (Ldev/gradienttim/gradeway/platform/Caches;)Larrow/core/Either;
+	public abstract fun invalidate (Ldev/gradienttim/gradeway/platform/Caches;)Larrow/core/Either;
 	public static fun valueOf (Ljava/lang/String;)Ldev/gradienttim/gradeway/platform/Caches$Type;
 	public static fun values ()[Ldev/gradienttim/gradeway/platform/Caches$Type;
 }
