@@ -3,8 +3,8 @@ changelog:
     labels:
       - ignore-for-release
     authors:
-      - renovate
-      - renovate[bot]
+      - dependabot
+      - dependabot[bot]
   categories:
     - title: Features
       labels:

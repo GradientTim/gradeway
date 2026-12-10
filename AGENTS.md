@@ -171,7 +171,7 @@ config types in `core-api`/`core-common`.
 
 ## Code style
 
-- Kotlin 2.4.21 (version in `gradle/gradle-plugins.versions.toml`), JDK 25 toolchain via the `gradeway-base`
+- Kotlin 2.5.0 (version in `gradle/libs.versions.toml`), JDK 25 toolchain via the `gradeway-base`
   convention plugin. Explicit backing fields (`field = ...`) are used for the encapsulated-mutable-field pattern, e.g.
   `KeyedRegistry.items`.
 - Build logic lives in `buildSrc` as precompiled convention plugins (`gradeway-base`, `gradeway-shadow`,
