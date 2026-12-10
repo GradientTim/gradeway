@@ -12,6 +12,7 @@ import dev.gradienttim.gradeway.attribute.AttributeType
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.audit.audited
+import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.database.models.player.DatabasePlayerAttributeEntity
 import dev.gradienttim.gradeway.database.models.role.DatabaseRoleAttributeEntity
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
@@ -497,6 +498,9 @@ class CommonAttributeService(
         attribute: Attribute<TValue>,
         createEntityAttribute: () -> TAttributeEntity,
     ): Either<AttributeService.AddAttributeError, TAttributeEntity> = gradeway.audited(actor) { audit ->
+        if (attribute.key.asString().length > TableConstants.ATTRIBUTES_TABLE_MAX_KEY_LENGTH) {
+            raise(AttributeService.AddAttributeError.InvalidKey)
+        }
         val subject = eventSubjectOf(entity)
         fireCancellable(
             gradeway,

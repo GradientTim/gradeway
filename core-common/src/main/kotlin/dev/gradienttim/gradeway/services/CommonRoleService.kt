@@ -13,8 +13,10 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.AuditRecorder
 import dev.gradienttim.gradeway.audit.audited
 import dev.gradienttim.gradeway.constants.TableConstants
+import dev.gradienttim.gradeway.database.models.player.PlayersTable
 import dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity
 import dev.gradienttim.gradeway.database.models.role.DatabaseRoleParentEntity
+import dev.gradienttim.gradeway.database.models.role.RoleParentsTable
 import dev.gradienttim.gradeway.database.models.role.RolesTable
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RoleParentEntity
@@ -30,6 +32,7 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -82,6 +85,10 @@ class CommonRoleService(
             transaction(gradeway.database) {
                 audit.deleted(entity)
                 audit.emit(RoleDeletedEvent(actor, entity.id.value, entity.name))
+                // Not left to ON DELETE actions: SQL Server rejects them here (multiple cascade paths to
+                // player_roles, and two cascading self-references from role_parents).
+                PlayersTable.update({ PlayersTable.primaryRoleId eq entity.id }) { it[primaryRoleId] = null }
+                RoleParentsTable.deleteWhere { parentId eq entity.id }
                 entity.delete()
             }
         } catch (throwable: Throwable) {

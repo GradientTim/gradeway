@@ -102,7 +102,7 @@ interface Caches {
 
     enum class Type {
         ALL {
-            override fun run(caches: Caches): Either<Throwable, Unit> = either {
+            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
                 try {
                     caches.invalidateAll()
                 } catch (throwable: Throwable) {
@@ -112,7 +112,7 @@ interface Caches {
         },
 
         ENTITIES {
-            override fun run(caches: Caches): Either<Throwable, Unit> = either {
+            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
                 try {
                     caches.invalidateEntities()
                 } catch (throwable: Throwable) {
@@ -122,7 +122,7 @@ interface Caches {
         },
 
         ENTITY_PERMISSIONS {
-            override fun run(caches: Caches): Either<Throwable, Unit> = either {
+            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
                 try {
                     caches.invalidateEntityPermissions()
                 } catch (throwable: Throwable) {
@@ -132,7 +132,7 @@ interface Caches {
         },
 
         ENTITY_EFFECTIVE_WEIGHTS {
-            override fun run(caches: Caches): Either<Throwable, Unit> = either {
+            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
                 try {
                     caches.invalidateEntityEffectiveWeights()
                 } catch (throwable: Throwable) {
@@ -142,7 +142,7 @@ interface Caches {
         },
 
         ENTITY_EFFECTIVE_PERMISSIONS {
-            override fun run(caches: Caches): Either<Throwable, Unit> = either {
+            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
                 try {
                     caches.invalidateEntityEffectivePermissions()
                 } catch (throwable: Throwable) {
@@ -152,7 +152,7 @@ interface Caches {
         },
 
         ENTITY_EFFECTIVE_ATTRIBUTES {
-            override fun run(caches: Caches): Either<Throwable, Unit> = either {
+            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
                 try {
                     caches.invalidateEntityEffectiveAttributes()
                 } catch (throwable: Throwable) {
@@ -170,7 +170,7 @@ interface Caches {
          * @return An `Either` containing a `Throwable` if an error occurs during the invalidation process,
          *         or `Unit` if the operation completes successfully.
          */
-        abstract fun run(caches: Caches): Either<Throwable, Unit>
+        abstract fun invalidate(caches: Caches): Either<Throwable, Unit>
     }
 }
 

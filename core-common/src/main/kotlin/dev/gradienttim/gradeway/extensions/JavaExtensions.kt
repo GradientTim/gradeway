@@ -4,6 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.extensions
 
+import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.internal.SizeLimitedInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -19,6 +20,7 @@ internal val UUID_REGEX = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[
 
 fun String.isUuid(): Boolean = UUID_REGEX.matches(this)
 fun String.isNameValid(maxLength: Int): Boolean = isNotBlank() && length in 1..maxLength
+fun String.isPermissionValueValid(): Boolean = isNameValid(TableConstants.PERMISSIONS_TABLE_MAX_VALUE_LENGTH)
 
 fun Instant.formatUTC(): String = DateTimeFormatter
     .ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'")

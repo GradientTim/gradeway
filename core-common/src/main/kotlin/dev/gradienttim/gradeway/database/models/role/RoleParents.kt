@@ -21,8 +21,8 @@ import org.jetbrains.exposed.v1.dao.CompositeEntityClass
 import java.util.*
 
 object RoleParentsTable : CompositeIdTable(name = TableConstants.ROLE_PARENTS_TABLE_NAME) {
-    val parentId = reference("parent_id", RolesTable.id, ReferenceOption.CASCADE, ReferenceOption.CASCADE)
-    val childId = reference("child_id", RolesTable.id, ReferenceOption.CASCADE, ReferenceOption.CASCADE)
+    val parentId = reference("parent_id", RolesTable.id)
+    val childId = reference("child_id", RolesTable.id, onDelete = ReferenceOption.CASCADE)
 
     init {
         addIdColumn(parentId)

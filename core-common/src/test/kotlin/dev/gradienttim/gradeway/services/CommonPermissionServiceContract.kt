@@ -8,9 +8,11 @@ import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
+import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.database.models.player.DatabasePlayerRoleEntity
 import dev.gradienttim.gradeway.disposeTestGradeway
+import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
@@ -18,8 +20,8 @@ import dev.gradienttim.gradeway.entity.role.RoleEntity
 import java.util.*
 import kotlin.test.*
 
-class CommonPermissionServiceTest {
-    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway()
+abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
+    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
 
     @AfterTest
     fun tearDown() {
@@ -50,6 +52,36 @@ class CommonPermissionServiceTest {
         val result = gradeway.permissions.createPermission(Actor.System, value)
 
         assertEquals(PermissionService.CreatePermissionError.AlreadyExists, result.leftOrNull())
+    }
+
+    @Test
+    fun `permission values up to the max length round-trip`() {
+        val value = "a".repeat(TableConstants.PERMISSIONS_TABLE_MAX_VALUE_LENGTH)
+
+        val created = gradeway.permissions.createPermission(Actor.System, value).getOrElse { error(it.toString()) }
+
+        assertEquals(value, gradeway.permissions.findPermissionByIdOrValue(created.id.value.toString())?.value)
+    }
+
+    @Test
+    fun `permission values longer than the max length are rejected`() {
+        val tooLong = "a".repeat(TableConstants.PERMISSIONS_TABLE_MAX_VALUE_LENGTH + 1)
+        val permission = gradeway.permissions.createPermission(Actor.System, "gradeway.test.${UUID.randomUUID()}")
+            .getOrElse { error(it.toString()) }
+        val role = gradeway.roles.create(Actor.System, "role").getOrElse { error(it.toString()) }
+
+        assertEquals(
+            PermissionService.CreatePermissionError.InvalidValue,
+            gradeway.permissions.createPermission(Actor.System, tooLong).leftOrNull(),
+        )
+        assertEquals(
+            PermissionService.UpdatePermissionValueError.InvalidValue,
+            gradeway.permissions.updatePermissionValue(Actor.System, permission, tooLong).leftOrNull(),
+        )
+        assertEquals(
+            PermissionService.SetPermissionError.InvalidValue,
+            gradeway.roles.setPermission(Actor.System, role, tooLong).leftOrNull(),
+        )
     }
 
     @Test

@@ -9,8 +9,10 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
+import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.disposeTestGradeway
+import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.messaging.payloads.PlayerAttributeChangedPayload
@@ -19,8 +21,8 @@ import net.kyori.adventure.key.Key
 import java.util.*
 import kotlin.test.*
 
-class CommonAttributeServiceTest {
-    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway()
+abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
+    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
 
     @AfterTest
     fun tearDown() {
@@ -103,6 +105,25 @@ class CommonAttributeServiceTest {
         val result = gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.string(key, "b"))
 
         assertEquals(AttributeService.AddAttributeError.AttributeAlreadyExists, result.leftOrNull())
+    }
+
+    @Test
+    fun `attribute keys up to the max length round-trip and longer keys are rejected`() {
+        val player = uniquePlayer()
+        val prefix = "gradeway:"
+        val maxValueLength = TableConstants.ATTRIBUTES_TABLE_MAX_KEY_LENGTH - prefix.length
+        val maxKey = Key.key(prefix + "a".repeat(maxValueLength))
+        val tooLongKey = Key.key(prefix + "a".repeat(maxValueLength + 1))
+
+        gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.string(maxKey, "value"))
+            .getOrElse { error(it.toString()) }
+
+        assertEquals("value", gradeway.attributes.getPlayerAttribute(player, maxKey)?.value)
+        assertEquals(
+            AttributeService.AddAttributeError.InvalidKey,
+            gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.string(tooLongKey, "value"))
+                .leftOrNull(),
+        )
     }
 
     @Test

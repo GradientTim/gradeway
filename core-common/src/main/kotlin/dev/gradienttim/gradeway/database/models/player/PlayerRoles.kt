@@ -26,14 +26,12 @@ object PlayerRolesTable : CompositeIdTable(name = TableConstants.PLAYER_ROLES_TA
     val playerId = reference(
         name = "player_id",
         refColumn = PlayersTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 
     val roleId = reference(
         name = "role_id",
         refColumn = RolesTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 

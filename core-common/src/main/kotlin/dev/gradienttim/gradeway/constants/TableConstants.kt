@@ -33,4 +33,6 @@ object TableConstants {
     const val PERMISSION_TEMPLATES_TABLE_MAX_NAME_LENGTH: Int = 20
     const val GROUPS_TABLE_MAX_NAME_LENGTH: Int = 20
     const val TRACKS_TABLE_MAX_SLUG_LENGTH: Int = 20
+    const val PERMISSIONS_TABLE_MAX_VALUE_LENGTH: Int = 255
+    const val ATTRIBUTES_TABLE_MAX_KEY_LENGTH: Int = 255
 }
