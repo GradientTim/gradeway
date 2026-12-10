@@ -23,14 +23,12 @@ object PlayerPermissionsTable : CompositeIdTable(name = TableConstants.PLAYER_PE
     val playerId = reference(
         name = "player_id",
         refColumn = PlayersTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 
     val permissionId = reference(
         name = "permission_id",
         refColumn = PermissionsTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 

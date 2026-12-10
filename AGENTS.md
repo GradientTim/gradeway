@@ -19,12 +19,14 @@ Velocity) sharing one database-backed permission model.
 ./gradlew checkKotlinAbi             # verify core-api public ABI against core-api/api/core-api.api
 ./gradlew updateKotlinAbi            # regenerate the ABI dump after intentional API changes
 ./gradlew :core-common:test          # run all core-common tests (the only module with tests)
+./gradlew :core-common:databaseTest  # service contract tests on real databases in Docker (see below)
 ./gradlew :core-common:test --tests "dev.gradienttim.gradeway.extensions.JavaExtensionsTest"
 ./gradlew :core-common:test --tests "*.JavaExtensionsTest.isUuid accepts valid uuids*"
 ```
 
 CI (`.github/workflows/core-common-ci.yml`) runs `detekt`, `spotlessCheck`, `checkKotlinAbi`, `:core-common:test`, then
-`:core-common:build`, in that order, against JDK 25 - mirror that sequence locally before considering work done.
+`:core-common:build`, in that order, against JDK 25 - mirror that sequence locally, plus `:core-common:databaseTest`
+(not in CI because it is slow), before considering work done.
 `release.yml` builds `:core-api:jar shadowJar` on `v*.*.*` tags and attaches the jars to a GitHub release.
 
 `core-api` has Kotlin ABI validation enabled; its public API is pinned in `core-api/api/core-api.api`. Any change to
@@ -34,6 +36,15 @@ Tests use `kotlin.test` on JUnit Platform with backtick-quoted test names (`` fu
 New tests belong under `core-common/src/test`; other modules have no test sources yet. Tests run against in-memory
 H2/SQLite (`testImplementation` deps of `core-common`) and use the `TestGradeway`/`TestDatabaseDriver`/
 `TestPlatformConfig` fixtures in the test root package.
+
+Service tests are abstract `*Contract` classes in `core-common/src/test/.../services/`, taking a `() -> Driver` factory.
+`InMemoryServiceTests.kt` subclasses each one for H2 (keeping the `Common*Test` names) and SQLite where relevant. The
+separate `databaseTest` suite (`core-common/src/databaseTest`, a Gradle JVM test suite that sees the `test` output)
+subclasses them again per backend in `{Postgres,MySql,MariaDb,SqlServer,Oracle}ServiceTests.kt`, using `TestDatabase` objects that start
+one Testcontainers server per JVM and create a fresh database (Oracle: a fresh user/schema) per test. Backend subclasses carry `@RequiresDocker`,
+which skips them without Docker, or fails them when `GRADEWAY_REQUIRE_DOCKER=true`. CI doesn't run `databaseTest` (too
+slow); it must be run locally before considering database-related work done. Add new service tests to
+the contract, not a subclass. `databaseTest` isn't part of `check`/`build`, so `./gradlew test` and `build` stay fast.
 
 Spotless enforces the license header from `.data/assets/LICENSE_HEADER` on every `.kt` file - new files need it,
 `spotlessApply` will add it automatically.

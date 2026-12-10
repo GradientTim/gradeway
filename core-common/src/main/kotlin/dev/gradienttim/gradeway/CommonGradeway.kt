@@ -6,6 +6,7 @@ package dev.gradienttim.gradeway
 
 import arrow.core.Either
 import arrow.core.raise.Raise
+import arrow.core.raise.context.bind
 import arrow.core.raise.either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.configs.PlatformConfig
@@ -131,6 +132,7 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
         messaging.unload().bind()
         languages.unload().bind()
         drivers.unload().bind()
+        migrations.unload().bind()
 
         stopKoin()
 

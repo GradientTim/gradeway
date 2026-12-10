@@ -1,0 +1,30 @@
+/*
+MIT License
+Copyright (c) 2026 GradientTim
+*/
+package dev.gradienttim.gradeway.services
+
+import dev.gradienttim.gradeway.TestDatabaseDriver
+import dev.gradienttim.gradeway.TestSqliteDatabaseDriver
+
+class CommonAttributeServiceTest : CommonAttributeServiceContract(::TestDatabaseDriver)
+
+class CommonEffectiveAttributeTest : CommonEffectiveAttributeContract(::TestDatabaseDriver)
+
+class CommonGroupServiceTest : CommonGroupServiceContract(::TestDatabaseDriver)
+
+class CommonPermissionInspectorTest : CommonPermissionInspectorContract(::TestDatabaseDriver)
+
+class CommonPermissionServiceCacheTest : CommonPermissionServiceCacheContract(::TestDatabaseDriver)
+
+class CommonPermissionServiceTest : CommonPermissionServiceContract(::TestDatabaseDriver)
+
+class CommonPlayerServiceTest : CommonPlayerServiceContract(::TestDatabaseDriver)
+
+class CommonRoleServiceTest : CommonRoleServiceContract(::TestDatabaseDriver)
+
+class CommonTrackServiceTest : CommonTrackServiceContract(::TestDatabaseDriver)
+
+class H2IdOrNameLookupTest : IdOrNameLookupContract(::TestDatabaseDriver)
+
+class SqliteIdOrNameLookupTest : IdOrNameLookupContract(::TestSqliteDatabaseDriver)

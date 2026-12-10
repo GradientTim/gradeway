@@ -37,7 +37,10 @@ fun createTestGradeway(databaseDriver: Driver = TestDatabaseDriver()): CommonGra
             gradeway.configs.driversEntry.config.database.driver = "test"
             gradeway.configs.gradewayEntry.config.updateChecker.enabled = false
 
-            gradeway.enable().onLeft { error("Failed to enable test Gradeway: $it") }
+            gradeway.enable().onLeft {
+                gradeway.unload()
+                error("Failed to enable test Gradeway: $it")
+            }
         }
 
     return gradeway

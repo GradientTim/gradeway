@@ -10,9 +10,12 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.TestScheduler
 import dev.gradienttim.gradeway.TestStores
+import dev.gradienttim.gradeway.createTestGradeway
+import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.platform.CommonLogger
 import dev.gradienttim.gradeway.platform.KnownPermissionSource
 import dev.gradienttim.gradeway.registries.MigrationStrategyRegistry
+import dev.gradienttim.gradeway.strategies.LuckPermsMigrationStrategy
 import dev.gradienttim.gradeway.strategy.MigrationStrategy
 import java.io.File
 import java.nio.file.Files
@@ -21,6 +24,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 private class FakeMigrationStrategy(override val type: String) : MigrationStrategy {
     var migratedFile: File? = null
@@ -88,5 +92,20 @@ class CommonMigrationManagerTest {
         val result = manager.migrate(type, "../../etc/passwd")
 
         assertEquals(MigrationManager.MigrateError.FileNotFound, result.leftOrNull())
+    }
+
+    @Test
+    fun `unloading Gradeway unregisters its built-in strategies so a later instance's are found`() {
+        fun luckPermsStrategies() = MigrationStrategyRegistry.items.filterIsInstance<LuckPermsMigrationStrategy>()
+
+        createTestGradeway().disposeTestGradeway()
+        assertEquals(emptyList(), luckPermsStrategies())
+
+        val gradeway = createTestGradeway()
+        try {
+            assertSame(gradeway, luckPermsStrategies().single().gradeway)
+        } finally {
+            gradeway.disposeTestGradeway()
+        }
     }
 }

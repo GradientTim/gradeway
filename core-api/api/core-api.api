@@ -713,14 +713,16 @@ public final class dev/gradienttim/gradeway/configs/DriversConfig$Companion {
 public final class dev/gradienttim/gradeway/configs/DriversConfig$DatabaseDriverConfig {
 	public static final field Companion Ldev/gradienttim/gradeway/configs/DriversConfig$DatabaseDriverConfig$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/configs/DriversConfig$DatabaseDriverConfig;
-	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/configs/DriversConfig$DatabaseDriverConfig;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/gradienttim/gradeway/configs/DriversConfig$DatabaseDriverConfig;
+	public final fun component3 ()Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;)Ldev/gradienttim/gradeway/configs/DriversConfig$DatabaseDriverConfig;
+	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/configs/DriversConfig$DatabaseDriverConfig;Ljava/lang/String;Ljava/lang/String;Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;ILjava/lang/Object;)Ldev/gradienttim/gradeway/configs/DriversConfig$DatabaseDriverConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDriver ()Ljava/lang/String;
+	public final fun getPool ()Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;
 	public final fun getPrefix ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun setDriver (Ljava/lang/String;)V
@@ -739,6 +741,45 @@ public final synthetic class dev/gradienttim/gradeway/configs/DriversConfig$Data
 }
 
 public final class dev/gradienttim/gradeway/configs/DriversConfig$DatabaseDriverConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig {
+	public static final field Companion Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (IIJJJJ)V
+	public synthetic fun <init> (IIJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun copy (IIJJJJ)Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;
+	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;IIJJJJILjava/lang/Object;)Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConnectionTimeout ()J
+	public final fun getIdleTimeout ()J
+	public final fun getKeepaliveTime ()J
+	public final fun getMaxLifetime ()J
+	public final fun getMaximumPoolSize ()I
+	public final fun getMinimumIdle ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/gradienttim/gradeway/configs/DriversConfig$DatabasePoolConfig$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -4592,6 +4633,10 @@ public final class dev/gradienttim/gradeway/services/AttributeService$AddAttribu
 	public static final field INSTANCE Ldev/gradienttim/gradeway/services/AttributeService$AddAttributeError$EntityNotFound;
 }
 
+public final class dev/gradienttim/gradeway/services/AttributeService$AddAttributeError$InvalidKey : dev/gradienttim/gradeway/services/AttributeService$AddAttributeError {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/services/AttributeService$AddAttributeError$InvalidKey;
+}
+
 public final class dev/gradienttim/gradeway/services/AttributeService$AddAttributeError$Unexpected : dev/gradienttim/gradeway/services/AttributeService$AddAttributeError {
 	public fun <init> (Ljava/lang/Throwable;)V
 	public final fun component1 ()Ljava/lang/Throwable;
@@ -4996,6 +5041,10 @@ public final class dev/gradienttim/gradeway/services/PermissionService$BulkSetPe
 	public static final field INSTANCE Ldev/gradienttim/gradeway/services/PermissionService$BulkSetPermissionError$EntityNotFound;
 }
 
+public final class dev/gradienttim/gradeway/services/PermissionService$BulkSetPermissionError$InvalidValue : dev/gradienttim/gradeway/services/PermissionService$BulkSetPermissionError {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/services/PermissionService$BulkSetPermissionError$InvalidValue;
+}
+
 public final class dev/gradienttim/gradeway/services/PermissionService$BulkSetPermissionError$Unexpected : dev/gradienttim/gradeway/services/PermissionService$BulkSetPermissionError {
 	public fun <init> (Ljava/lang/Throwable;)V
 	public final fun component1 ()Ljava/lang/Throwable;
@@ -5082,6 +5131,10 @@ public final class dev/gradienttim/gradeway/services/PermissionService$CreatePer
 
 public final class dev/gradienttim/gradeway/services/PermissionService$CreatePermissionError$Cancelled : dev/gradienttim/gradeway/event/EventCancelledError, dev/gradienttim/gradeway/services/PermissionService$CreatePermissionError {
 	public static final field INSTANCE Ldev/gradienttim/gradeway/services/PermissionService$CreatePermissionError$Cancelled;
+}
+
+public final class dev/gradienttim/gradeway/services/PermissionService$CreatePermissionError$InvalidValue : dev/gradienttim/gradeway/services/PermissionService$CreatePermissionError {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/services/PermissionService$CreatePermissionError$InvalidValue;
 }
 
 public final class dev/gradienttim/gradeway/services/PermissionService$CreatePermissionError$Unexpected : dev/gradienttim/gradeway/services/PermissionService$CreatePermissionError {
@@ -5322,6 +5375,10 @@ public final class dev/gradienttim/gradeway/services/PermissionService$SetPermis
 	public static final field INSTANCE Ldev/gradienttim/gradeway/services/PermissionService$SetPermissionError$EntityNotFound;
 }
 
+public final class dev/gradienttim/gradeway/services/PermissionService$SetPermissionError$InvalidValue : dev/gradienttim/gradeway/services/PermissionService$SetPermissionError {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/services/PermissionService$SetPermissionError$InvalidValue;
+}
+
 public final class dev/gradienttim/gradeway/services/PermissionService$SetPermissionError$PermissionAlreadyDisabled : dev/gradienttim/gradeway/services/PermissionService$SetPermissionError {
 	public static final field INSTANCE Ldev/gradienttim/gradeway/services/PermissionService$SetPermissionError$PermissionAlreadyDisabled;
 }
@@ -5432,6 +5489,10 @@ public final class dev/gradienttim/gradeway/services/PermissionService$UpdatePer
 
 public final class dev/gradienttim/gradeway/services/PermissionService$UpdatePermissionValueError$EntityNotFound : dev/gradienttim/gradeway/services/PermissionService$UpdatePermissionValueError {
 	public static final field INSTANCE Ldev/gradienttim/gradeway/services/PermissionService$UpdatePermissionValueError$EntityNotFound;
+}
+
+public final class dev/gradienttim/gradeway/services/PermissionService$UpdatePermissionValueError$InvalidValue : dev/gradienttim/gradeway/services/PermissionService$UpdatePermissionValueError {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/services/PermissionService$UpdatePermissionValueError$InvalidValue;
 }
 
 public final class dev/gradienttim/gradeway/services/PermissionService$UpdatePermissionValueError$Unexpected : dev/gradienttim/gradeway/services/PermissionService$UpdatePermissionValueError {

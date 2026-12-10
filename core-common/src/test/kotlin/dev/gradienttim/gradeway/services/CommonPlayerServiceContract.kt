@@ -12,6 +12,7 @@ import dev.gradienttim.gradeway.configs.GradewayConfig
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.database.models.player.DatabasePlayerRoleEntity
 import dev.gradienttim.gradeway.disposeTestGradeway
+import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.managers.CommonConfigManager
@@ -23,8 +24,8 @@ import java.time.Instant
 import java.util.*
 import kotlin.test.*
 
-class CommonPlayerServiceTest {
-    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway()
+abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
+    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
 
     @AfterTest
     fun tearDown() {
@@ -194,6 +195,18 @@ class CommonPlayerServiceTest {
                 "(expected between $expectedMin and $expectedMax)"
         )
         assertNull(transaction(gradeway.database) { playerRoleEntity(player, role).pausedAt })
+    }
+
+    @Test
+    fun `deleting a player's primary role keeps the player and clears the primary role`() {
+        val player = createPlayer()
+        val role = createRole()
+        gradeway.players.setPrimaryRole(Actor.System, player, role).getOrElse { error(it.toString()) }
+
+        gradeway.roles.delete(Actor.System, role.id.value).getOrElse { error(it.toString()) }
+
+        val reloaded = assertNotNull(gradeway.players.findById(player.id.value))
+        assertNull(reloaded.primaryRoleId)
     }
 
     @Test

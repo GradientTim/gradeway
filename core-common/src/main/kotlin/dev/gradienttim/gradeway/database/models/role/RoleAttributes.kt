@@ -25,13 +25,12 @@ object RoleAttributesTable : UUIDTable(name = TableConstants.ROLE_ATTRIBUTES_TAB
     val roleId = reference(
         name = "role_id",
         refColumn = RolesTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 
-    val type = text("type")
+    val type = text("type", eagerLoading = true)
     val key = adventureKey("key")
-    val value = text("value")
+    val value = text("value", eagerLoading = true)
 
     val createdAt = timestamp("created_at").clientDefault { Instant.now() }
     val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }

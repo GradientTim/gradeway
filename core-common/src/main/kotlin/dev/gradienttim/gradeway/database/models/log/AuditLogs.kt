@@ -25,8 +25,8 @@ object AuditLogsTable : UUIDTable(name = TableConstants.AUDIT_LOGS_TABLE_NAME) {
     val timestamp = timestamp("timestamp")
     val action = varchar("action", 64)
 
-    val before = text("before").nullable()
-    val after = text("after").nullable()
+    val before = text("before", eagerLoading = true).nullable()
+    val after = text("after", eagerLoading = true).nullable()
 }
 
 class DatabaseAuditLogEntity(id: EntityID<UUID>) : UUIDEntity(id), AuditLogEntity {
