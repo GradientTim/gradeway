@@ -7,10 +7,10 @@ package dev.gradienttim.gradeway.services
 import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
-import dev.gradienttim.gradeway.TestSqliteDatabaseDriver
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.disposeTestGradeway
+import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.database.models.permission.PermissionsTable
 import dev.gradienttim.gradeway.database.models.player.PlayerPermissionsTable
 import dev.gradienttim.gradeway.database.models.player.PlayersTable
@@ -28,8 +28,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class SqliteIdOrNameLookupTest {
-    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(TestSqliteDatabaseDriver())
+abstract class IdOrNameLookupContract(databaseDriver: () -> Driver) {
+    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
 
     @AfterTest
     fun tearDown() {
@@ -37,7 +37,7 @@ class SqliteIdOrNameLookupTest {
     }
 
     @Test
-    fun `player findByIdOrName matches by id on sqlite`() {
+    fun `player findByIdOrName matches by id`() {
         val id = UUID.randomUUID()
         gradeway.players.create(Actor.System, id, "player").getOrElse { error(it.toString()) }
 
@@ -47,7 +47,7 @@ class SqliteIdOrNameLookupTest {
     }
 
     @Test
-    fun `player permissions can be set by id on sqlite`() {
+    fun `player permissions can be set by id`() {
         val id = UUID.randomUUID()
         gradeway.players.create(Actor.System, id, "player").getOrElse { error(it.toString()) }
 
@@ -57,7 +57,7 @@ class SqliteIdOrNameLookupTest {
     }
 
     @Test
-    fun `role group track permission and template lookups match by id on sqlite`() {
+    fun `role group track permission and template lookups match by id`() {
         val role = gradeway.roles.create(Actor.System, "role").getOrElse { error(it.toString()) }
         val group = gradeway.groups.create(Actor.System, "group").getOrElse { error(it.toString()) }
         val track = gradeway.tracks.createTrack(Actor.System, "track").getOrElse { error(it.toString()) }
@@ -74,7 +74,7 @@ class SqliteIdOrNameLookupTest {
     }
 
     @Test
-    fun `scoped permission list query matches the player by id or name on sqlite`() {
+    fun `scoped permission list query matches the player by id or name`() {
         val id = UUID.randomUUID()
         gradeway.players.create(Actor.System, id, "player").getOrElse { error(it.toString()) }
         gradeway.players.create(Actor.System, UUID.randomUUID(), "player2").getOrElse { error(it.toString()) }

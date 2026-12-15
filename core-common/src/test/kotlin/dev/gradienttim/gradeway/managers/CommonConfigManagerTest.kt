@@ -9,6 +9,7 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.TestScheduler
 import dev.gradienttim.gradeway.TestStores
+import dev.gradienttim.gradeway.configs.DriversConfig
 import dev.gradienttim.gradeway.configs.GradewayConfig
 import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.platform.CommonLogger
@@ -71,6 +72,20 @@ class CommonConfigManagerTest {
         assertEquals("#123456", manager.gradewayEntry.config.primaryColor)
         assertEquals(GradewayConfig.DefaultRoleConfig(), manager.gradewayEntry.config.defaultRole)
         assertTrue(configFile.readText().contains("assignWhenNoPrimaryRole"))
+    }
+
+    @Test
+    fun `load fills in the database pool section for a drivers config written before it existed`() {
+        val gradeway = createGradeway()
+        val driversFile = gradeway.directory.resolve("drivers.toml")
+        driversFile.writeText("version = 2\n[database]\ndriver = \"mysql\"\n")
+
+        val manager = CommonConfigManager(gradeway)
+        manager.load().getOrElse { error(it.toString()) }
+
+        assertEquals("mysql", manager.driversEntry.config.database.driver)
+        assertEquals(DriversConfig.DatabasePoolConfig(), manager.driversEntry.config.database.pool)
+        assertTrue(driversFile.readText().contains("maximumPoolSize"))
     }
 
     @Test

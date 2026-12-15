@@ -27,6 +27,50 @@ data class DriversConfig(
             "Set the value to an empty string to not use a prefix."
         )
         val prefix: String = "gradeway_",
+
+        @TomlComments(
+            "Controls the database connection pool.",
+            "Times are in milliseconds. SQLite always uses a single connection."
+        )
+        val pool: DatabasePoolConfig = DatabasePoolConfig(),
+    )
+
+    @Serializable
+    @Suppress("MagicNumber")
+    data class DatabasePoolConfig(
+        @TomlComments(
+            "Defines the maximum number of open connections, idle and in use."
+        )
+        val maximumPoolSize: Int = 10,
+
+        @TomlComments(
+            "Defines the minimum number of idle connections kept open.",
+            "Values above maximumPoolSize are treated as maximumPoolSize."
+        )
+        val minimumIdle: Int = 10,
+
+        @TomlComments(
+            "Defines how long to wait for a free connection before failing."
+        )
+        val connectionTimeout: Long = 30_000,
+
+        @TomlComments(
+            "Defines how long a connection may stay idle before it is closed.",
+            "Only applies while more than minimumIdle connections are open. 0 never closes idle connections."
+        )
+        val idleTimeout: Long = 600_000,
+
+        @TomlComments(
+            "Defines the maximum lifetime of a connection. 0 means no limit.",
+            "Keep it a few seconds below any connection time limit of the database server",
+            "(e.g. wait_timeout on MySQL and MariaDB)."
+        )
+        val maxLifetime: Long = 1_800_000,
+
+        @TomlComments(
+            "Defines how often idle connections are pinged to keep them alive. 0 disables it."
+        )
+        val keepaliveTime: Long = 120_000,
     )
 
     @Serializable
@@ -73,6 +117,6 @@ data class DriversConfig(
     )
 
     companion object {
-        const val LATEST_VERSION: Int = 2
+        const val LATEST_VERSION: Int = 3
     }
 }

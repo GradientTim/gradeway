@@ -12,6 +12,7 @@ import dev.gradienttim.gradeway.command.literal
 import dev.gradienttim.gradeway.command.string
 import dev.gradienttim.gradeway.command.stringParam
 import dev.gradienttim.gradeway.commands.extensions.*
+import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.database.models.permission.PermissionTemplatePermissionsTable
 import dev.gradienttim.gradeway.database.models.permission.PermissionTemplatesTable
 import dev.gradienttim.gradeway.database.models.permission.PermissionsTable
@@ -44,6 +45,16 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
                         Component.translatable(
                             "gradeway.command.permission.add.alreadyExists",
                             Argument.string("permission", value)
+                        )
+                    )
+                    return
+                }
+                if (error is CreatePermissionError.InvalidValue) {
+                    commandContext.sendTranslatedMessage(
+                        source,
+                        Component.translatable(
+                            "gradeway.command.permission.add.invalidValue",
+                            Argument.string("max", TableConstants.PERMISSIONS_TABLE_MAX_VALUE_LENGTH.toString())
                         )
                     )
                     return
@@ -195,6 +206,20 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
                                                 "gradeway.command.permission.setValue.valueAlreadySet",
                                                 Argument.string("permission", idOrValue),
                                                 Argument.string("value", value)
+                                            )
+                                        )
+                                        return@execute
+                                    }
+                                    if (error is UpdatePermissionValueError.InvalidValue) {
+                                        commandContext.sendTranslatedMessage(
+                                            source,
+                                            Component.translatable(
+                                                "gradeway.command.permission.setValue.invalidValue",
+                                                Argument.string("permission", idOrValue),
+                                                Argument.string(
+                                                    "max",
+                                                    TableConstants.PERMISSIONS_TABLE_MAX_VALUE_LENGTH.toString()
+                                                )
                                             )
                                         )
                                         return@execute

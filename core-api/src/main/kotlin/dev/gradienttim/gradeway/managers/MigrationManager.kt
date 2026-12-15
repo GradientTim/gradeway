@@ -6,6 +6,7 @@ package dev.gradienttim.gradeway.managers
 
 import arrow.core.Either
 import dev.gradienttim.gradeway.strategy.MigrationStrategy
+import dev.gradienttim.gradeway.utilities.lifecycle.Unloadable
 
 /**
  * Interface for managing migration operations.
@@ -28,7 +29,7 @@ import dev.gradienttim.gradeway.strategy.MigrationStrategy
  * - `StrategyNotRegistered`: Indicates that a strategy for the specified type has not been registered.
  * - `Unexpected`: Encapsulates an exception that occurred during the migration process.
  */
-interface MigrationManager {
+interface MigrationManager : Unloadable {
     /**
      * Performs a migration operation based on the specified migration type and file name.
      *

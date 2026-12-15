@@ -33,6 +33,7 @@ Requires JDK 25.
 ./gradlew spotlessCheck              # check formatting/license headers
 ./gradlew spotlessApply              # fix formatting/license headers
 ./gradlew :core-common:test          # run all core-common tests (the only module with tests)
+./gradlew :core-common:databaseTest  # run the service tests against Postgres, MySQL, MariaDB, SQL Server and Oracle (needs Docker)
 ```
 
 Run a single test:
@@ -46,16 +47,35 @@ Tests use `kotlin.test` on JUnit Platform with backtick-quoted test names, e.g.
 `` fun `isUuid accepts valid uuids`() ``. New tests belong under `core-common/src/test` - it is currently the only
 module with test sources.
 
+### Database tests
+
+The service tests are written once as abstract `*Contract` classes in `core-common/src/test/.../services/` and run
+against several databases:
+
+- `./gradlew :core-common:test` runs them against in-memory H2 (and SQLite for the id/name lookups). It's fast and
+  needs nothing installed.
+- `./gradlew :core-common:databaseTest` runs them against real Postgres, MySQL, MariaDB, SQL Server and Oracle
+  servers started with [Testcontainers](https://testcontainers.com/). Each server starts once per test run and every
+  test gets its own empty database. You need a running Docker daemon; without one the tests are skipped with a
+  message. The first run downloads several GB of images (SQL Server and Oracle are the big ones).
+
+These tests catch SQL dialect differences that H2 hides. CI doesn't run them (they take several minutes), so run them
+locally before every pull request, and set `GRADEWAY_REQUIRE_DOCKER=true` if you want a missing Docker daemon to fail
+the run instead of skipping it. To add a test, put it in the matching `*Contract` class; it runs on every backend
+automatically. To cover a new service, add a contract class plus one subclass per backend (see
+`InMemoryServiceTests.kt` and `core-common/src/databaseTest/.../services/*ServiceTests.kt`).
+
 ## Before opening a pull request
 
 CI (`.github/workflows/core-common-ci.yml`) runs `detekt`, then `spotlessCheck`, then
 `:core-common:test`, then `:core-common:build`, in that order, against JDK 25. Run the same sequence locally before
-opening a PR:
+opening a PR, plus `:core-common:databaseTest`, which CI doesn't run because it takes too long:
 
 ```bash
 ./gradlew detekt
 ./gradlew spotlessCheck
 ./gradlew :core-common:test
+./gradlew :core-common:databaseTest
 ./gradlew :core-common:build
 ```
 

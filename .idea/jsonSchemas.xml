@@ -45,7 +45,7 @@
               <option name="patterns">
                 <list>
                   <Item>
-                    <option name="path" value=".config/detekt.yml" />
+                    <option name="path" value=".data/configs/detekt.yml" />
                   </Item>
                 </list>
               </option>

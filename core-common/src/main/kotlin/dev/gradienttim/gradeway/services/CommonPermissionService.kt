@@ -40,6 +40,7 @@ import dev.gradienttim.gradeway.events.template.*
 import dev.gradienttim.gradeway.extensions.eqUuidStr
 import dev.gradienttim.gradeway.extensions.isIntegrityConstraintViolation
 import dev.gradienttim.gradeway.extensions.isNameValid
+import dev.gradienttim.gradeway.extensions.isPermissionValueValid
 import dev.gradienttim.gradeway.extensions.isUuid
 import dev.gradienttim.gradeway.internal.PermissionGrantCollector
 import dev.gradienttim.gradeway.messaging.payloads.*
@@ -69,6 +70,9 @@ class CommonPermissionService(
         value: String,
         type: PermissionEntity.Type,
     ): Either<PermissionService.CreatePermissionError, PermissionEntity> = gradeway.audited(actor) { audit ->
+        if (!value.isPermissionValueValid()) {
+            raise(PermissionService.CreatePermissionError.InvalidValue)
+        }
         val spec = PermissionCreateSpec(value, type)
         fireCancellable(
             gradeway,
@@ -151,6 +155,9 @@ class CommonPermissionService(
     ): Either<PermissionService.UpdatePermissionValueError, Boolean> = gradeway.audited(actor) { audit ->
         if (entity.value == value) {
             raise(PermissionService.UpdatePermissionValueError.ValueAlreadySet)
+        }
+        if (!value.isPermissionValueValid()) {
+            raise(PermissionService.UpdatePermissionValueError.InvalidValue)
         }
 
         if (entity !is DatabasePermissionEntity) {
@@ -3173,6 +3180,9 @@ class CommonPermissionService(
         enabled: Boolean,
         createNewPermission: (PermissionEntity) -> Auditable,
     ): Either<PermissionService.SetPermissionError, Unit> = gradeway.audited(actor) { audit ->
+        if (!permission.isPermissionValueValid()) {
+            raise(PermissionService.SetPermissionError.InvalidValue)
+        }
         val assignEvent = PermissionsAssignEvent(actor, eventSubjectOf(entity), mapOf(permission to enabled))
         transaction(gradeway.database) {
             val existingPermission = entity.permissions.find { it.permission.value == permission }
@@ -3226,6 +3236,9 @@ class CommonPermissionService(
         permissions: Map<String, Boolean>,
         createNewPermission: (PermissionEntity, Boolean) -> Auditable,
     ): Either<PermissionService.BulkSetPermissionError, Unit> = gradeway.audited(actor) { audit ->
+        if (!permissions.keys.all { it.isPermissionValueValid() }) {
+            raise(PermissionService.BulkSetPermissionError.InvalidValue)
+        }
         val subject = eventSubjectOf(entity)
         fireCancellable(
             gradeway,

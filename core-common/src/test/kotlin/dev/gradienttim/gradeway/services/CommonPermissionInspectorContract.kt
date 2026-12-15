@@ -11,6 +11,7 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.database.models.player.DatabasePlayerRoleEntity
 import dev.gradienttim.gradeway.disposeTestGradeway
+import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
@@ -21,8 +22,8 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.*
 import kotlin.test.*
 
-class CommonPermissionInspectorTest {
-    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway()
+abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
+    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
 
     @AfterTest
     fun tearDown() {

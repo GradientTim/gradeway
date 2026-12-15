@@ -26,14 +26,12 @@ object GroupPermissionTemplatesTable : CompositeIdTable(name = TableConstants.GR
     val groupId = reference(
         name = "group_id",
         refColumn = GroupsTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 
     val permissionTemplateId = reference(
         name = "permission_template_id",
         refColumn = PermissionTemplatesTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 

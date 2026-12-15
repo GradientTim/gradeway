@@ -1,0 +1,38 @@
+/*
+MIT License
+Copyright (c) 2026 GradientTim
+*/
+package dev.gradienttim.gradeway.services
+
+import dev.gradienttim.gradeway.containers.PostgresDatabase
+import dev.gradienttim.gradeway.containers.RequiresDocker
+
+@RequiresDocker
+class PostgresAttributeServiceTest : CommonAttributeServiceContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresEffectiveAttributeTest : CommonEffectiveAttributeContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresGroupServiceTest : CommonGroupServiceContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresPermissionInspectorTest : CommonPermissionInspectorContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresPermissionServiceCacheTest : CommonPermissionServiceCacheContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresPermissionServiceTest : CommonPermissionServiceContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresPlayerServiceTest : CommonPlayerServiceContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresRoleServiceTest : CommonRoleServiceContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresTrackServiceTest : CommonTrackServiceContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresIdOrNameLookupTest : IdOrNameLookupContract(PostgresDatabase::createDatabaseDriver)

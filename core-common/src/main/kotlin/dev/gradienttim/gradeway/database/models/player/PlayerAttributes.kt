@@ -25,13 +25,12 @@ object PlayerAttributesTable : UUIDTable(name = TableConstants.PLAYER_ATTRIBUTES
     val playerId = reference(
         name = "player_id",
         refColumn = PlayersTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 
-    val type = text("type")
+    val type = text("type", eagerLoading = true)
     val key = adventureKey("key")
-    val value = text("value")
+    val value = text("value", eagerLoading = true)
 
     val createdAt = timestamp("created_at").clientDefault { Instant.now() }
     val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }

@@ -41,9 +41,12 @@ class OracleDriver : Driver(), DatabaseAdapter {
         )
 
         return OracleDataSource().apply {
+            // Without a driver type OracleDataSource can't build a URL at all, and databaseName would be read as a
+            // SID, which current Oracle versions (pluggable databases such as FREEPDB1) don't register.
+            driverType = "thin"
             this.serverName = databaseHostName
             this.portNumber = databaseHostPort
-            this.databaseName = databaseName
+            this.serviceName = databaseName
 
             databaseUserName?.let { user = it }
             databaseUserPassword?.let { setPassword(it) }

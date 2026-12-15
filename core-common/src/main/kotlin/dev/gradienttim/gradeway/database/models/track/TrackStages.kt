@@ -22,14 +22,12 @@ object TrackStagesTable : UUIDTable(name = TableConstants.TRACK_STAGES_TABLE_NAM
     val trackId = reference(
         name = "track_id",
         refColumn = TracksTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 
     val roleId = reference(
         name = "role_id",
         refColumn = RolesTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 

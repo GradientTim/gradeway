@@ -20,7 +20,6 @@ import dev.gradienttim.gradeway.services.TrackService
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.*
 import net.kyori.adventure.key.Key
-import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.dao.EntityBatchUpdate
@@ -39,15 +38,12 @@ object PlayersTable : UUIDTable(name = TableConstants.PLAYERS_TABLE_NAME) {
     val primaryRoleId = optReference(
         name = "primary_role_id",
         refColumn = RolesTable.id,
-        onUpdate = ReferenceOption.CASCADE,
-        onDelete = ReferenceOption.CASCADE
     )
 
     val createdAt = timestamp("created_at").clientDefault { Instant.now() }
     val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }
 
     init {
-        uniqueIndex(id)
         uniqueIndex(id, name)
     }
 }

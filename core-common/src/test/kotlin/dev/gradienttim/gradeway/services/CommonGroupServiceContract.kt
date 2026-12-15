@@ -10,6 +10,7 @@ import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.disposeTestGradeway
+import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.GroupRoleChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingAction
@@ -20,8 +21,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-class CommonGroupServiceTest {
-    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway()
+abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
+    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
 
     @AfterTest
     fun tearDown() {

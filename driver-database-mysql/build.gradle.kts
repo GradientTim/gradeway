@@ -9,5 +9,5 @@ dependencies {
     ksp(project(":core-api"))
     compileOnly(project(":core-api"))
 
-    shadow("com.mysql:mysql-connector-j:26.10.0")
+    shadow(libs.mysql.jdbc)
 }

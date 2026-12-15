@@ -25,14 +25,12 @@ object PermissionTemplatePermissionsTable :
     val templateId = reference(
         name = "template_id",
         refColumn = PermissionTemplatesTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 
     val permissionId = reference(
         name = "permission_id",
         refColumn = PermissionsTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 

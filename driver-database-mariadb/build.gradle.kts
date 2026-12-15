@@ -9,5 +9,5 @@ dependencies {
     ksp(project(":core-api"))
     compileOnly(project(":core-api"))
 
-    shadow("org.mariadb.jdbc:mariadb-java-client:4.0.0")
+    shadow(libs.mariadb.jdbc)
 }

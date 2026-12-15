@@ -23,14 +23,12 @@ object RolePermissionsTable : CompositeIdTable(name = TableConstants.ROLE_PERMIS
     val roleId = reference(
         name = "role_id",
         refColumn = RolesTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 
     val permissionId = reference(
         name = "permission_id",
         refColumn = PermissionsTable.id,
-        onUpdate = ReferenceOption.CASCADE,
         onDelete = ReferenceOption.CASCADE
     )
 

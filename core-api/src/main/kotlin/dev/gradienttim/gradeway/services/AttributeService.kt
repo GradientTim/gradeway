@@ -21,6 +21,7 @@ interface AttributeService : RoleAttributeService, PlayerAttributeService {
         object Cancelled : AddAttributeError, EventCancelledError
         object EntityNotFound : AddAttributeError
         object AttributeAlreadyExists : AddAttributeError
+        object InvalidKey : AddAttributeError
         data class Unexpected(val throwable: Throwable) : AddAttributeError
     }
 

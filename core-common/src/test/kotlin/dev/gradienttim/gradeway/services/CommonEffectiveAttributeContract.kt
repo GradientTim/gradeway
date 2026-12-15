@@ -12,6 +12,7 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.database.models.player.DatabasePlayerRoleEntity
 import dev.gradienttim.gradeway.disposeTestGradeway
+import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import net.kyori.adventure.key.Key
@@ -20,8 +21,8 @@ import java.time.Instant
 import java.util.*
 import kotlin.test.*
 
-class CommonEffectiveAttributeTest {
-    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway()
+abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
+    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
     private val key = Key.key("gradeway:test-effective")
 
     @AfterTest

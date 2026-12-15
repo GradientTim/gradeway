@@ -1,16 +1,19 @@
 [versions]
-arrow = "2.3.0"
+kotlin = "2.5.0"
+arrow = "2.3.0.1"
 exposed = "1.6.1"
 adventure = "5.2.0"
 kotlinx-serialization = "1.13.0"
+testcontainers = "2.0.5"
 
 [libraries]
 caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version = "3.3.1" }
+hikaricp = { module = "com.zaxxer:HikariCP", version = "7.1.0" }
 koin-core = { module = "io.insert-koin:koin-core", version = "4.2.2" }
 arrow-core = { module = "io.arrow-kt:arrow-core", version.ref = "arrow" }
 mojang-brigadier = { module = "com.mojang:brigadier", version = "1.3.10" }
 cdimascio-dotenv = { module = "io.github.cdimascio:dotenv-java", version = "3.2.0" }
-google-devtools-ksp = { module = "com.google.devtools.ksp:symbol-processing-api", version = "2.3.14" }
+google-devtools-ksp = { module = "com.google.devtools.ksp:symbol-processing-api", version = "2.3.15" }
 apache-commons-compress = { module = "org.apache.commons:commons-compress", version = "1.28.0" }
 
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
@@ -27,6 +30,32 @@ exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "e
 exposed-java-time = { module = "org.jetbrains.exposed:exposed-java-time", version.ref = "exposed" }
 exposed-migration-core = { module = "org.jetbrains.exposed:exposed-migration-core", version.ref = "exposed" }
 exposed-migration-jdbc = { module = "org.jetbrains.exposed:exposed-migration-jdbc", version.ref = "exposed" }
+
+postgresql-jdbc = { module = "org.postgresql:postgresql", version = "42.7.15" }
+mysql-jdbc = { module = "com.mysql:mysql-connector-j", version = "26.10.0" }
+mariadb-jdbc = { module = "org.mariadb.jdbc:mariadb-java-client", version = "4.0.0" }
+sqlserver-jdbc = { module = "com.microsoft.sqlserver:mssql-jdbc", version = "13.6.3.jre11" }
+oracle-jdbc = { module = "com.oracle.database.jdbc:ojdbc8", version = "23.26.4.0.0" }
+
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql", version.ref = "testcontainers" }
+testcontainers-mysql = { module = "org.testcontainers:testcontainers-mysql", version.ref = "testcontainers" }
+testcontainers-mariadb = { module = "org.testcontainers:testcontainers-mariadb", version.ref = "testcontainers" }
+testcontainers-mssqlserver = { module = "org.testcontainers:testcontainers-mssqlserver", version.ref = "testcontainers" }
+testcontainers-oracle-free = { module = "org.testcontainers:testcontainers-oracle-free", version.ref = "testcontainers" }
+
+gradle-plugin-detekt = { module = "dev.detekt:dev.detekt.gradle.plugin", version = "2.0.0-alpha.7" }
+gradle-plugin-shadow = { module = "com.gradleup.shadow:com.gradleup.shadow.gradle.plugin", version = "9.6.1" }
+gradle-plugin-spotless = { module = "com.diffplug.spotless:spotless-plugin-gradle", version = "8.12.0" }
+
+gradle-plugin-google-ksp = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version = "2.3.15" }
+gradle-plugin-vanniktech-publish = { module = "com.vanniktech:gradle-maven-publish-plugin", version = "0.37.0" }
+
+gradle-plugin-modrinth-minotaur = { module = "com.modrinth.minotaur:com.modrinth.minotaur.gradle.plugin", version = "2.10.0" }
+gradle-plugin-papermc-hangar-publish = { module = "io.papermc.hangar-publish-plugin:io.papermc.hangar-publish-plugin.gradle.plugin", version = "0.1.4" }
+
+gradle-plugin-jetbrains-dokka = { module = "org.jetbrains.dokka:org.jetbrains.dokka.gradle.plugin", version = "2.3.1" }
+gradle-plugin-jetbrains-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+gradle-plugin-jetbrains-kotlin-serialization = { module = "org.jetbrains.kotlin.plugin.serialization:org.jetbrains.kotlin.plugin.serialization.gradle.plugin", version.ref = "kotlin" }
 
 [bundles]
 exposed = ["exposed-dao", "exposed-core", "exposed-jdbc", "exposed-java-time"]

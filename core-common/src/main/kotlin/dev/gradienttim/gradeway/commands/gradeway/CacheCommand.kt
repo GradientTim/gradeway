@@ -21,7 +21,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.cacheCommand(
     commandContext: CommandContext<TCommandSource>,
 ) {
     fun flush(source: TCommandSource, type: Caches.Type) {
-        type.run(gradeway.caches)
+        type.invalidate(gradeway.caches)
             .onLeft { throwable ->
                 commandContext.sendTranslatedMessage(
                     source,

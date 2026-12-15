@@ -194,6 +194,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
     sealed interface CreatePermissionError {
         object Cancelled : CreatePermissionError, EventCancelledError
         object AlreadyExists : CreatePermissionError
+        object InvalidValue : CreatePermissionError
         data class Unexpected(val throwable: Throwable) : CreatePermissionError
     }
 
@@ -207,6 +208,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
         object Cancelled : UpdatePermissionValueError, EventCancelledError
         object EntityNotFound : UpdatePermissionValueError
         object ValueAlreadySet : UpdatePermissionValueError
+        object InvalidValue : UpdatePermissionValueError
         data class Unexpected(val throwable: Throwable) : UpdatePermissionValueError
     }
 
@@ -303,12 +305,14 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
         object EntityNotFound : SetPermissionError
         object PermissionAlreadyEnabled : SetPermissionError
         object PermissionAlreadyDisabled : SetPermissionError
+        object InvalidValue : SetPermissionError
         data class Unexpected(val throwable: Throwable) : SetPermissionError
     }
 
     sealed interface BulkSetPermissionError {
         object Cancelled : BulkSetPermissionError, EventCancelledError
         object EntityNotFound : BulkSetPermissionError
+        object InvalidValue : BulkSetPermissionError
         data class Unexpected(val throwable: Throwable) : BulkSetPermissionError
     }
 

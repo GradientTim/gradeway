@@ -12,6 +12,7 @@ import dev.gradienttim.gradeway.attribute.AttributeType
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.command.*
 import dev.gradienttim.gradeway.command.context.CommandContext
+import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleParentEntity
 import dev.gradienttim.gradeway.managers.ConfirmationManager
@@ -972,6 +973,17 @@ private fun <TCommandSource> renderSetPermissionError(
         )
         return
     }
+    if (error is SetPermissionError.InvalidValue) {
+        context.sendTranslatedMessage(
+            source,
+            Component.translatable(
+                "gradeway.command.$entityType.setPermission.invalidValue",
+                Argument.string("entity", idOrName),
+                Argument.string("max", TableConstants.PERMISSIONS_TABLE_MAX_VALUE_LENGTH.toString())
+            ),
+        )
+        return
+    }
     if (error is SetPermissionError.Unexpected) {
         context.sendTranslatedMessage(
             source,
@@ -1051,6 +1063,20 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                                 "gradeway.command.$entityType.addAttribute.attributeAlreadyExists",
                                                 Argument.string("entity", idOrName),
                                                 Argument.string("attribute", attribute.key.asString())
+                                            )
+                                        )
+                                        return@execute
+                                    }
+                                    if (error is AddAttributeError.InvalidKey) {
+                                        context.sendTranslatedMessage(
+                                            source,
+                                            Component.translatable(
+                                                "gradeway.command.$entityType.addAttribute.invalidKey",
+                                                Argument.string("entity", idOrName),
+                                                Argument.string(
+                                                    "max",
+                                                    TableConstants.ATTRIBUTES_TABLE_MAX_KEY_LENGTH.toString()
+                                                )
                                             )
                                         )
                                         return@execute

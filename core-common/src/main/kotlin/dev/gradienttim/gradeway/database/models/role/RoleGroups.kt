@@ -23,8 +23,8 @@ import org.jetbrains.exposed.v1.dao.CompositeEntityClass
 import java.util.*
 
 object RoleGroupsTable : CompositeIdTable(name = TableConstants.ROLE_GROUPS_TABLE_NAME) {
-    val roleId = reference("role_id", RolesTable.id, ReferenceOption.CASCADE, ReferenceOption.CASCADE)
-    val groupId = reference("group_id", GroupsTable.id, ReferenceOption.CASCADE, ReferenceOption.CASCADE)
+    val roleId = reference("role_id", RolesTable.id, onDelete = ReferenceOption.CASCADE)
+    val groupId = reference("group_id", GroupsTable.id, onDelete = ReferenceOption.CASCADE)
 
     init {
         addIdColumn(roleId)

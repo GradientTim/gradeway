@@ -19,7 +19,7 @@ import org.jetbrains.exposed.v1.dao.java.UUIDEntityClass
 import java.util.*
 
 object PermissionsTable : UUIDTable(name = TableConstants.PERMISSIONS_TABLE_NAME) {
-    val value = text("value").uniqueIndex()
+    val value = varchar("value", TableConstants.PERMISSIONS_TABLE_MAX_VALUE_LENGTH).uniqueIndex()
     val type = enumeration<PermissionEntity.Type>("type").default(PermissionEntity.Type.EQUALS)
 }
 

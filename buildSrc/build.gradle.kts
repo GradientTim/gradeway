@@ -3,19 +3,19 @@ plugins {
 }
 
 dependencies {
-    implementation(gradlePlugins.shadow)
-    implementation(gradlePlugins.detekt)
-    implementation(gradlePlugins.spotless)
+    implementation(libs.gradle.plugin.shadow)
+    implementation(libs.gradle.plugin.detekt)
+    implementation(libs.gradle.plugin.spotless)
 
-    implementation(gradlePlugins.google.ksp)
-    implementation(gradlePlugins.vanniktech.publish)
+    implementation(libs.gradle.plugin.google.ksp)
+    implementation(libs.gradle.plugin.vanniktech.publish)
 
-    implementation(gradlePlugins.modrinth.minotaur)
-    implementation(gradlePlugins.papermc.hangar.publish)
+    implementation(libs.gradle.plugin.modrinth.minotaur)
+    implementation(libs.gradle.plugin.papermc.hangar.publish)
 
-    implementation(gradlePlugins.jetbrains.dokka)
-    implementation(gradlePlugins.jetbrains.kotlin)
-    implementation(gradlePlugins.jetbrains.kotlin.plugin.serialization)
+    implementation(libs.gradle.plugin.jetbrains.dokka)
+    implementation(libs.gradle.plugin.jetbrains.kotlin)
+    implementation(libs.gradle.plugin.jetbrains.kotlin.serialization)
 
     // Fix Jackson compatibility for plugin-yml
     implementation("com.fasterxml.jackson.core:jackson-databind:2.23.0")
