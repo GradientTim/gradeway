@@ -4,10 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway
 
-import arrow.core.Either
-import arrow.core.raise.Raise
-import arrow.core.raise.context.bind
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.configs.PlatformConfig
 import dev.gradienttim.gradeway.constants.ScheduleConstants
@@ -24,10 +20,12 @@ import dev.gradienttim.gradeway.notification.drivers.slack.SlackNotificationDriv
 import dev.gradienttim.gradeway.notification.drivers.webhook.WebhookNotificationDriver
 import dev.gradienttim.gradeway.platform.*
 import dev.gradienttim.gradeway.services.*
-import dev.gradienttim.gradeway.throwables.GradewayAlreadyLoadedThrowable
-import dev.gradienttim.gradeway.throwables.GradewayAlreadyUnloadedThrowable
-import dev.gradienttim.gradeway.throwables.GradewayNotLoadedThrowable
 import dev.gradienttim.gradeway.utilities.Store
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleError
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResultScope
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
+import dev.gradienttim.gradeway.utilities.result.onFailure
 import kotlinx.serialization.KSerializer
 import net.kyori.adventure.text.minimessage.MiniMessage
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -82,8 +80,8 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
 
     private var expiredRoleSweepTask: Scheduler.Task? = null
 
-    override fun load(): Either<Throwable, Unit> = either {
-        if (!state.allowLoad) raise(GradewayAlreadyLoadedThrowable())
+    override fun load(): LifecycleResult = lifecycle {
+        if (!state.allowLoad) fail(LifecycleError.AlreadyLoaded)
         state = GradewayState.PROCESSING
 
         if (!Files.exists(directory)) {
@@ -107,13 +105,13 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
 
         state = GradewayState.LOADED
         events.fire(GradewayLoadedEvent())
-    }.onLeft { throwable ->
-        logger.panic(throwable)
+    }.onFailure { error ->
+        logger.panic(error.cause())
         state = GradewayState.UNLOADED
     }
 
-    override fun unload(): Either<Throwable, Unit> = either {
-        if (!state.allowUnload) raise(GradewayAlreadyUnloadedThrowable())
+    override fun unload(): LifecycleResult = lifecycle {
+        if (!state.allowUnload) fail(LifecycleError.AlreadyUnloaded)
         state = GradewayState.PROCESSING
 
         stores.clearAll().onLeft { error ->
@@ -137,12 +135,12 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
         stopKoin()
 
         state = GradewayState.UNLOADED
-    }.onLeft { throwable ->
-        logger.panic(throwable)
+    }.onFailure { error ->
+        logger.panic(error.cause())
         state = GradewayState.LOADED
     }
 
-    override fun reload(): Either<Throwable, Unit> = either {
+    override fun reload(): LifecycleResult = lifecycle {
         checkIsLoaded()
 
         configs.load().bind()
@@ -152,11 +150,11 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
         updates.reload().bind()
 
         events.fire(GradewayReloadedEvent())
-    }.onLeft { throwable ->
-        logger.panic(throwable)
+    }.onFailure { error ->
+        logger.panic(error.cause())
     }
 
-    override fun enable(): Either<Throwable, Unit> = either {
+    override fun enable(): LifecycleResult = lifecycle {
         checkIsLoaded()
 
         databases.enable().bind()
@@ -177,11 +175,11 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
         }
 
         events.fire(GradewayEnabledEvent())
-    }.onLeft { throwable ->
-        logger.panic(throwable)
+    }.onFailure { error ->
+        logger.panic(error.cause())
     }
 
-    override fun disable(): Either<Throwable, Unit> = either {
+    override fun disable(): LifecycleResult = lifecycle {
         checkIsLoaded()
 
         expiredRoleSweepTask?.cancel()
@@ -194,13 +192,13 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
         updates.disable().bind()
 
         events.fire(GradewayDisabledEvent())
-    }.onLeft { throwable ->
-        logger.panic(throwable)
+    }.onFailure { error ->
+        logger.panic(error.cause())
     }
 
-    private fun Raise<Throwable>.checkIsLoaded() {
+    private fun LifecycleResultScope.checkIsLoaded() {
         if (state != GradewayState.LOADED) {
-            raise(GradewayNotLoadedThrowable())
+            fail(LifecycleError.NotLoaded)
         }
     }
 

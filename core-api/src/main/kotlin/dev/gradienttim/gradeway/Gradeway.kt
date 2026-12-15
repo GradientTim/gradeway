@@ -126,6 +126,7 @@ interface Gradeway<TPlatformConfig : PlatformConfig> {
          *
          * @return An instance of Gradeway or null if it is unavailable.
          */
+        @JvmStatic
         fun getOrNull(): Gradeway<*>? = KoinPlatform.getKoinOrNull()?.getOrNull<Gradeway<*>>()
 
         /**
@@ -137,6 +138,7 @@ interface Gradeway<TPlatformConfig : PlatformConfig> {
          * @return The Gradeway instance.
          * @throws IllegalStateException if the Gradeway instance or the global Koin scope is not initialized.
          */
+        @JvmStatic
         fun getOrThrow(): Gradeway<*> = getOrNull()
             ?: error("The global Koin scope or the Gradeway instance was not initialized yet.")
     }

@@ -4,7 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.utilities.lifecycle
 
-import arrow.core.Either
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
 
 /**
  * Represents a contract for components that can be deactivated or turned off
@@ -14,10 +14,10 @@ import arrow.core.Either
  * a disabling operation to be performed to become inactive. This is distinct from
  * unloading, as a component may be disabled yet remain loaded and ready to be re-enabled.
  *
- * The `disable` method is expected to return an `Either<Throwable, Unit>` to signify whether
+ * The `disable` method is expected to return an `LifecycleResult` to signify whether
  * the disabling operation was successful or encountered an error. A successful outcome
  * returns `Unit`, while errors or exceptions encountered during the process are encapsulated
- * as a `Throwable` in the `Either` type.
+ * as a `Throwable` in the `LifecycleResult` type.
  */
 interface Disableable {
     /**
@@ -25,12 +25,12 @@ interface Disableable {
      *
      * This can involve tasks such as unregistering listeners, stopping scheduled tasks, or
      * otherwise transitioning the component into an inactive state. The disable operation is
-     * designed to signal whether it succeeded or failed using an `Either<Throwable, Unit>`
+     * designed to signal whether it succeeded or failed using an `LifecycleResult`
      * return type.
      *
-     * @return An `Either<Throwable, Unit>` representing the outcome of the disabling operation.
+     * @return An `LifecycleResult` representing the outcome of the disabling operation.
      *         Returns `Unit` if the operation succeeds, or a `Throwable` if an error occurs
      *         during the process.
      */
-    fun disable(): Either<Throwable, Unit>
+    fun disable(): LifecycleResult
 }
