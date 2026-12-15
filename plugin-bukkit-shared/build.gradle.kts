@@ -5,5 +5,5 @@ plugins {
 
 dependencies {
     compileOnly(project(":core-common"))
-    compileOnly("org.spigotmc:spigot-api:26.2-R0.1-SNAPSHOT")
+    compileOnly("org.spigotmc:spigot-api:26.4-R0.1-SNAPSHOT")
 }
