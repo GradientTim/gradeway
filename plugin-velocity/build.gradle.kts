@@ -9,8 +9,8 @@ plugins {
 dependencies {
     implementation(project(":core-common"))
 
-    compileOnly("com.velocitypowered:velocity-api:4.3.2-SNAPSHOT")
-    annotationProcessor("com.velocitypowered:velocity-api:4.3.2-SNAPSHOT")
+    compileOnly("com.velocitypowered:velocity-api:4.4.0")
+    annotationProcessor("com.velocitypowered:velocity-api:4.4.0")
 }
 
 gradewayArtifactMetadata {
