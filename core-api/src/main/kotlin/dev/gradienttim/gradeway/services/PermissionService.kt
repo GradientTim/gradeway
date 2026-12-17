@@ -26,14 +26,25 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
      *
      * @param actor The actor performing the operation.
      * @param value The string value representing the permission.
-     * @param type The type of the permission. Defaults to `PermissionEntity.Type.EQUALS`.
+     * @param type The type of the permission.
      * @return Either a `CreatePermissionError` if the creation fails, or the created `PermissionEntity`.
      */
     fun createPermission(
         actor: Actor,
         value: String,
-        type: PermissionEntity.Type = PermissionEntity.Type.EQUALS,
+        type: PermissionEntity.Type,
     ): GradewayResult<PermissionEntity, CreatePermissionError>
+
+    /**
+     * Creates a new permission entity of the type [PermissionEntity.Type.EQUALS].
+     *
+     * @see createPermission
+     */
+    fun createPermission(
+        actor: Actor,
+        value: String,
+    ): GradewayResult<PermissionEntity, CreatePermissionError> =
+        createPermission(actor, value, PermissionEntity.Type.EQUALS)
 
     /**
      * Deletes a permission entity identified by the given UUID.

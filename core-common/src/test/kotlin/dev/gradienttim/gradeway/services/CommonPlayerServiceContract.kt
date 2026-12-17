@@ -16,7 +16,6 @@ import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.managers.CommonConfigManager
 import dev.gradienttim.gradeway.messaging.payloads.*
-import dev.gradienttim.gradeway.utilities.result.errorOrNull
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.nio.file.Files

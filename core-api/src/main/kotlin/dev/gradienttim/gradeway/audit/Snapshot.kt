@@ -20,11 +20,13 @@ data class Snapshot(
         /**
          * Creates a snapshot for a newly created [entity], with no previous state.
          */
+        @JvmStatic
         fun created(entity: Auditable) = Snapshot(entity.target, null, entity.snapshot())
 
         /**
          * Creates a snapshot for an [entity] about to be deleted, with no following state.
          */
+        @JvmStatic
         fun deleted(entity: Auditable) = Snapshot(entity.target, entity.snapshot(), null)
     }
 }

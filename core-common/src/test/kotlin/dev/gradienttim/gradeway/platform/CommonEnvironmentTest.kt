@@ -51,19 +51,19 @@ class CommonEnvironmentTest {
             )
         )
 
-        assertEquals("hello", environment.string("TEST_STRING"))
-        assertEquals(42, environment.int("TEST_INT"))
-        assertEquals(123456789012L, environment.long("TEST_LONG"))
-        assertEquals(3.14, environment.double("TEST_DOUBLE"))
-        assertEquals(true, environment.boolean("TEST_BOOL"))
+        assertEquals("hello", environment.stringOrNull("TEST_STRING"))
+        assertEquals(42, environment.intOrNull("TEST_INT"))
+        assertEquals(123456789012L, environment.longOrNull("TEST_LONG"))
+        assertEquals(3.14, environment.doubleOrNull("TEST_DOUBLE"))
+        assertEquals(true, environment.booleanOrNull("TEST_BOOL"))
     }
 
     @Test
     fun `an unset variable resolves to null and required variants throw`() {
         val environment = createEnvironment()
 
-        assertNull(environment.string("GRADEWAY_TEST_MISSING"))
-        assertNull(environment.int("GRADEWAY_TEST_MISSING"))
+        assertNull(environment.stringOrNull("GRADEWAY_TEST_MISSING"))
+        assertNull(environment.intOrNull("GRADEWAY_TEST_MISSING"))
         assertFailsWith<IllegalStateException> { environment.stringRequired("GRADEWAY_TEST_MISSING") }
         assertFailsWith<IllegalStateException> { environment.intRequired("GRADEWAY_TEST_MISSING") }
     }
@@ -72,8 +72,8 @@ class CommonEnvironmentTest {
     fun `an unparsable value returns null instead of throwing`() {
         val environment = createEnvironment(mapOf("NOT_A_NUMBER" to "abc"))
 
-        assertEquals("abc", environment.string("NOT_A_NUMBER"))
-        assertNull(environment.int("NOT_A_NUMBER"))
+        assertEquals("abc", environment.stringOrNull("NOT_A_NUMBER"))
+        assertNull(environment.intOrNull("NOT_A_NUMBER"))
     }
 
     @Test
@@ -88,7 +88,7 @@ class CommonEnvironmentTest {
     fun `names are searched in order and the first match wins`() {
         val environment = createEnvironment(mapOf("SECOND" to "second-value"))
 
-        assertEquals("second-value", environment.string("GRADEWAY_TEST_FIRST", "SECOND"))
+        assertEquals("second-value", environment.stringOrNull("GRADEWAY_TEST_FIRST", "SECOND"))
     }
 
     @Test
@@ -98,7 +98,7 @@ class CommonEnvironmentTest {
         try {
             val environment = createEnvironment()
 
-            assertEquals("from-system-property", environment.string(propertyName))
+            assertEquals("from-system-property", environment.stringOrNull(propertyName))
         } finally {
             System.clearProperty(propertyName)
         }
@@ -111,7 +111,7 @@ class CommonEnvironmentTest {
         try {
             val environment = createEnvironment(mapOf(propertyName to "from-env-file"))
 
-            assertEquals("from-env-file", environment.string(propertyName))
+            assertEquals("from-env-file", environment.stringOrNull(propertyName))
         } finally {
             System.clearProperty(propertyName)
         }

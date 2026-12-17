@@ -59,12 +59,12 @@ fun CommonGradeway<TestPlatformConfig>.disposeTestGradeway() {
 }
 
 class TestScheduler : Scheduler {
-    override fun runTask(task: () -> Unit) {
-        task()
+    override fun runTask(task: Runnable) {
+        task.run()
     }
 
-    override fun runTaskLater(delay: Long, unit: TimeUnit, task: () -> Unit): Scheduler.Task {
-        task()
+    override fun runTaskLater(delay: Long, unit: TimeUnit, task: Runnable): Scheduler.Task {
+        task.run()
         return TestGradewayTask()
     }
 
@@ -73,9 +73,9 @@ class TestScheduler : Scheduler {
         delayUnit: TimeUnit,
         interval: Long,
         intervalUnit: TimeUnit,
-        task: () -> Unit
+        task: Runnable
     ): Scheduler.Task {
-        task()
+        task.run()
         return TestGradewayTask()
     }
 

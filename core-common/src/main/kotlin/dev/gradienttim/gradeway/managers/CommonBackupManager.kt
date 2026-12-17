@@ -139,7 +139,7 @@ class CommonBackupManager(val gradeway: CommonGradeway<*>) : BackupManager {
             gradeway.events.fire(BackupExportedEvent(path))
         }
 
-    override fun import(fileName: String, wipe: Boolean): GradewayResult<Unit, BackupManager.ImportError> =
+    override fun importBackup(fileName: String, wipe: Boolean): GradewayResult<Unit, BackupManager.ImportError> =
         resulted<Unit, BackupManager.ImportError>(BackupManager.ImportError::Unexpected) {
             val file = directory.resolveWithinDirectory(fileName)
             if (file == null || !Files.exists(file)) {

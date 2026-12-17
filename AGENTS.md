@@ -37,6 +37,11 @@ New tests belong under `core-common/src/test`; other modules have no test source
 H2/SQLite (`testImplementation` deps of `core-common`) and use the `TestGradeway`/`TestDatabaseDriver`/
 `TestPlatformConfig` fixtures in the test root package.
 
+`core-common/src/test/java/.../JavaApiTest.java` uses the API like a Java plugin would and must keep compiling. When
+changing `core-api`, keep it usable from Java: no method names that are Java keywords, `fun interface`/`Runnable` instead
+of Kotlin function types for callbacks, an explicit overload instead of a default parameter on interface methods, and
+`@JvmStatic` in companions. Extend the test when adding API that plugin developers call.
+
 Service tests are abstract `*Contract` classes in `core-common/src/test/.../services/`, taking a `() -> Driver` factory.
 `InMemoryServiceTests.kt` subclasses each one for H2 (keeping the `Common*Test` names) and SQLite where relevant. The
 separate `databaseTest` suite (`core-common/src/databaseTest`, a Gradle JVM test suite that sees the `test` output)

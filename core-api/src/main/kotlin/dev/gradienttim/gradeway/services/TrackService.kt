@@ -32,8 +32,18 @@ interface TrackService : PlayerTrackService {
     fun createTrack(
         actor: Actor,
         slug: String,
-        builder: TrackCreateSpec.() -> Unit = {},
+        builder: TrackCreateSpec.() -> Unit,
     ): GradewayResult<TrackEntity, CreateTrackError>
+
+    /**
+     * Creates a track without configuring further properties.
+     *
+     * @see createTrack
+     */
+    fun createTrack(
+        actor: Actor,
+        slug: String,
+    ): GradewayResult<TrackEntity, CreateTrackError> = createTrack(actor, slug) {}
 
     /**
      * Deletes a track identified by the given UUID.

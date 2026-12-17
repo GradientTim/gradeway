@@ -25,7 +25,7 @@ interface RolePermissionService {
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the role.
      * @param permission The name of the permission to be set.
-     * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
+     * @param enabled A flag indicating whether the permission should be enabled or disabled.
      * @return Either a `PermissionService.SetPermissionError` if an error occurs
      *         or `true` if the update succeeds.
      */
@@ -33,8 +33,20 @@ interface RolePermissionService {
         actor: Actor,
         id: UUID,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setRolePermission
+     */
+    fun setRolePermission(
+        actor: Actor,
+        id: UUID,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setRolePermission(actor, id, permission, true)
 
     /**
      * Sets a specific permission for a role entity. The permission can be enabled or disabled
@@ -43,7 +55,7 @@ interface RolePermissionService {
      * @param actor The actor performing the operation.
      * @param entity The role entity for which the permission is to be set.
      * @param permission The name of the permission to be set.
-     * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
+     * @param enabled A flag indicating whether the permission should be enabled or disabled.
      * @return Either an instance of `PermissionService.SetPermissionError` if an error occurs,
      *         or `true` if the update succeeds.
      */
@@ -51,8 +63,20 @@ interface RolePermissionService {
         actor: Actor,
         entity: RoleEntity,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setRolePermission
+     */
+    fun setRolePermission(
+        actor: Actor,
+        entity: RoleEntity,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setRolePermission(actor, entity, permission, true)
 
     /**
      * Sets a specific permission for a role identified by its unique identifier or name.
@@ -61,7 +85,7 @@ interface RolePermissionService {
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the role.
      * @param permission The name of the permission to be set.
-     * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
+     * @param enabled A flag indicating whether the permission should be enabled or disabled.
      * @return Either a `PermissionService.SetPermissionError` if an error occurs
      *         or `true` if the update succeeds.
      */
@@ -69,8 +93,20 @@ interface RolePermissionService {
         actor: Actor,
         idOrName: String,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setRolePermission
+     */
+    fun setRolePermission(
+        actor: Actor,
+        idOrName: String,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setRolePermission(actor, idOrName, permission, true)
 
     /**
      * Assigns multiple permissions to a role identified by its UUID.

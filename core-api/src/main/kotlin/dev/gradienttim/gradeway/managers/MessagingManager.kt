@@ -44,5 +44,12 @@ interface MessagingManager : Loadable, Unloadable, Reloadable, Enableable, Disab
      *
      * @param listener The callback invoked with each received payload.
      */
-    fun subscribe(listener: (MessagingPayload) -> Unit)
+    fun subscribe(listener: Listener)
+
+    /**
+     * Receives the payloads of a subscription made with [subscribe].
+     */
+    fun interface Listener {
+        fun onPayload(payload: MessagingPayload)
+    }
 }

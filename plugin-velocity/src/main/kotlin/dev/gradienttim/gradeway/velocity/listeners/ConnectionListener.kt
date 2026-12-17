@@ -10,7 +10,6 @@ import com.velocitypowered.api.event.connection.DisconnectEvent
 import com.velocitypowered.api.event.connection.LoginEvent
 import dev.gradienttim.gradeway.GradewayLifecycle
 import dev.gradienttim.gradeway.audit.Actor
-import dev.gradienttim.gradeway.utilities.result.isSuccess
 import dev.gradienttim.gradeway.utilities.result.onFailure
 
 class ConnectionListener(val gradeway: GradewayLifecycle<*>) {

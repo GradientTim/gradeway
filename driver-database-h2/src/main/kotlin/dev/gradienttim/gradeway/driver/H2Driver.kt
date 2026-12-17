@@ -21,11 +21,11 @@ class H2Driver : Driver(), DatabaseAdapter {
             names = arrayOf("GRADEWAY_DATABASE_FILE", "GRADEWAY_H2_FILE")
         )
 
-        val databaseUserName = environment.string(
+        val databaseUserName = environment.stringOrNull(
             names = arrayOf("GRADEWAY_DATABASE_USER", "GRADEWAY_H2_USER"),
         )
 
-        val databaseUserPassword = environment.string(
+        val databaseUserPassword = environment.stringOrNull(
             names = arrayOf("GRADEWAY_DATABASE_PASSWORD", "GRADEWAY_H2_PASSWORD"),
         )
 

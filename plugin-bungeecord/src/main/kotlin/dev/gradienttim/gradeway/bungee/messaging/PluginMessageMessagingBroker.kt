@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
 class PluginMessageMessagingBroker(
     private val plugin: GradewayPlugin
 ) : MessagingBroker, Listener {
-    private val listeners = ConcurrentHashMap<String, ((payload: ByteArray) -> Boolean)>()
+    private val listeners = ConcurrentHashMap<String, MessagingBroker.Handler>()
 
     override val warnNoEncryption: Boolean = true
     override val warnNoSigning: Boolean = true
@@ -51,7 +51,7 @@ class PluginMessageMessagingBroker(
         }
     }
 
-    override fun subscribe(channel: String, handler: (payload: ByteArray) -> Boolean): Boolean {
+    override fun subscribe(channel: String, handler: MessagingBroker.Handler): Boolean {
         listeners[channel] = handler
         return true
     }
@@ -65,7 +65,7 @@ class PluginMessageMessagingBroker(
 
         event.isCancelled = true
 
-        val isSuccess = listeners[channel]?.invoke(event.data) ?: return
+        val isSuccess = listeners[channel]?.handle(event.data) ?: return
         if (isSuccess) {
             publish(MessagingConstants.SYNC_CHANNEL, event.data)
         }

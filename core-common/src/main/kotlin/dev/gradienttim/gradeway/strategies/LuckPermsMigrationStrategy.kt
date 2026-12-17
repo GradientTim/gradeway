@@ -325,7 +325,7 @@ class LuckPermsMigrationStrategy(val gradeway: CommonGradeway<*>) : MigrationStr
         }
 
         private fun addRoleAttribute(roleId: UUID, key: Key, value: String) {
-            val attribute = Attribute.string(key, value)
+            val attribute = Attribute.ofString(key, value)
             DatabaseRoleAttributeEntity.new {
                 this.roleId = EntityID(roleId, RolesTable)
                 this.type = attribute.type.type
@@ -335,7 +335,7 @@ class LuckPermsMigrationStrategy(val gradeway: CommonGradeway<*>) : MigrationStr
         }
 
         private fun addPlayerAttribute(playerId: UUID, key: Key, value: String) {
-            val attribute = Attribute.string(key, value)
+            val attribute = Attribute.ofString(key, value)
             DatabasePlayerAttributeEntity.new {
                 this.playerId = EntityID(playerId, PlayersTable)
                 this.type = attribute.type.type

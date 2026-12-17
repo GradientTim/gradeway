@@ -33,8 +33,20 @@ interface PlayerPermissionService {
         actor: Actor,
         id: UUID,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setPlayerPermission
+     */
+    fun setPlayerPermission(
+        actor: Actor,
+        id: UUID,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setPlayerPermission(actor, id, permission, true)
 
     /**
      * Sets a specific permission for a player, identified by their associated [PlayerEntity], to either enable or disabled.
@@ -50,8 +62,20 @@ interface PlayerPermissionService {
         actor: Actor,
         entity: PlayerEntity,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setPlayerPermission
+     */
+    fun setPlayerPermission(
+        actor: Actor,
+        entity: PlayerEntity,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setPlayerPermission(actor, entity, permission, true)
 
     /**
      * Sets a specific permission for a player, identified by their unique identifier or name, to either enable or disabled.
@@ -67,8 +91,20 @@ interface PlayerPermissionService {
         actor: Actor,
         idOrName: String,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setPlayerPermission
+     */
+    fun setPlayerPermission(
+        actor: Actor,
+        idOrName: String,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setPlayerPermission(actor, idOrName, permission, true)
 
     /**
      * Sets multiple permissions for a player, identified by their unique identifier.

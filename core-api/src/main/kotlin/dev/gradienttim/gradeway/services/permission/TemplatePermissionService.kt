@@ -37,8 +37,30 @@ interface TemplatePermissionService {
     fun createTemplate(
         actor: Actor,
         name: String,
-        builder: TemplateCreateSpec.() -> Unit = {},
+        builder: TemplateCreateSpec.() -> Unit,
     ): GradewayResult<PermissionTemplateEntity, CreateTemplateError>
+
+    /**
+     * Creates a permission template without configuring further properties.
+     *
+     * @see createTemplate
+     */
+    fun createTemplate(
+        actor: Actor,
+        name: String,
+    ): GradewayResult<PermissionTemplateEntity, CreateTemplateError> = createTemplate(actor, name) {}
+
+    /**
+     * Creates a permission template with the properties of [spec], which is copied and not modified.
+     *
+     * @see createTemplate
+     */
+    fun createTemplate(
+        actor: Actor,
+        spec: TemplateCreateSpec,
+    ): GradewayResult<PermissionTemplateEntity, CreateTemplateError> = createTemplate(actor, spec.name) {
+        assignedTo = spec.assignedTo
+    }
 
     /**
      * Deletes a template identified by the given ID.
@@ -489,6 +511,20 @@ interface TemplatePermissionService {
         orderBy: Set<Pair<Expression<*>, SortOrder>> = emptySet(),
         limit: Int = 20
     ): SizedIterable<PermissionTemplateEntity>
+
+    /**
+     * Retrieves up to 20 permission templates, without filtering or ordering them.
+     *
+     * @see listTemplates
+     */
+    fun listTemplates(): SizedIterable<PermissionTemplateEntity> = listTemplates(null)
+
+    /**
+     * Retrieves up to [limit] permission templates, without filtering or ordering them.
+     *
+     * @see listTemplates
+     */
+    fun listTemplates(limit: Int): SizedIterable<PermissionTemplateEntity> = listTemplates(null, emptySet(), limit)
 
     /**
      * Links a permission template to a role identified by their respective IDs.

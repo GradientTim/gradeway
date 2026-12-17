@@ -48,7 +48,6 @@ import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.
 import dev.gradienttim.gradeway.spec.PermissionCreateSpec
 import dev.gradienttim.gradeway.spec.TemplateCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import dev.gradienttim.gradeway.utilities.result.isSuccess
 import dev.gradienttim.gradeway.utilities.result.onSuccess
 import dev.gradienttim.gradeway.utilities.result.resulted
 import org.jetbrains.exposed.v1.core.*

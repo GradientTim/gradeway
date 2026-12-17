@@ -11,11 +11,11 @@ import org.bukkit.scheduler.BukkitTask
 import java.util.concurrent.TimeUnit
 
 class BukkitScheduler(val plugin: JavaPlugin) : Scheduler {
-    override fun runTask(task: () -> Unit) {
+    override fun runTask(task: Runnable) {
         plugin.server.scheduler.runTask(plugin, task)
     }
 
-    override fun runTaskLater(delay: Long, unit: TimeUnit, task: () -> Unit): Scheduler.Task {
+    override fun runTaskLater(delay: Long, unit: TimeUnit, task: Runnable): Scheduler.Task {
         val bukkitTask = plugin.server.scheduler.runTaskLater(plugin, task, delay.toTicks(unit))
         return BukkitGradewayTask(bukkitTask)
     }
@@ -25,7 +25,7 @@ class BukkitScheduler(val plugin: JavaPlugin) : Scheduler {
         delayUnit: TimeUnit,
         interval: Long,
         intervalUnit: TimeUnit,
-        task: () -> Unit
+        task: Runnable
     ): Scheduler.Task {
         val bukkitTask = plugin.server.scheduler.runTaskTimer(
             plugin,

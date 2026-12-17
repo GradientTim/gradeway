@@ -34,8 +34,31 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
     fun create(
         actor: Actor,
         name: String,
-        builder: RoleCreateSpec.() -> Unit = {},
+        builder: RoleCreateSpec.() -> Unit,
     ): GradewayResult<RoleEntity, CreateRoleError>
+
+    /**
+     * Creates a role without configuring further properties.
+     *
+     * @see create
+     */
+    fun create(
+        actor: Actor,
+        name: String,
+    ): GradewayResult<RoleEntity, CreateRoleError> = create(actor, name) {}
+
+    /**
+     * Creates a role with the properties of [spec], which is copied and not modified.
+     *
+     * @see create
+     */
+    fun create(
+        actor: Actor,
+        spec: RoleCreateSpec,
+    ): GradewayResult<RoleEntity, CreateRoleError> = create(actor, spec.name) {
+        weight = spec.weight
+        isDefault = spec.isDefault
+    }
 
     /**
      * Deletes a role identified by the given unique identifier.

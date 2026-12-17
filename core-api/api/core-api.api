@@ -82,63 +82,60 @@ public final class dev/gradienttim/gradeway/artifact/ArtifactRepository : java/l
 public final class dev/gradienttim/gradeway/attribute/Attribute {
 	public static final field Companion Ldev/gradienttim/gradeway/attribute/Attribute$Companion;
 	public fun <init> (Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)V
+	public static fun create (Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun create (Ljava/lang/String;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun createUnsafe (Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun createUnsafe (Ljava/lang/String;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
 	public final fun getKey ()Lnet/kyori/adventure/key/Key;
 	public final fun getType ()Ldev/gradienttim/gradeway/attribute/AttributeType;
 	public final fun getValue ()Ljava/lang/Object;
+	public static fun of (Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun ofBoolean (Lnet/kyori/adventure/key/Key;Z)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun ofDouble (Lnet/kyori/adventure/key/Key;D)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun ofDuration (Lnet/kyori/adventure/key/Key;Ljava/time/Duration;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun ofFloat (Lnet/kyori/adventure/key/Key;F)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun ofInstant (Lnet/kyori/adventure/key/Key;Ljava/time/Instant;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun ofInteger (Lnet/kyori/adventure/key/Key;I)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun ofLong (Lnet/kyori/adventure/key/Key;J)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun ofOrThrow (Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun ofString (Lnet/kyori/adventure/key/Key;Ljava/lang/String;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public static fun ofUuid (Lnet/kyori/adventure/key/Key;Ljava/util/UUID;)Ldev/gradienttim/gradeway/attribute/Attribute;
 }
 
 public final class dev/gradienttim/gradeway/attribute/Attribute$Companion : dev/gradienttim/gradeway/attribute/AttributeBuilder {
-	public fun boolean (Lnet/kyori/adventure/key/Key;Z)Ldev/gradienttim/gradeway/attribute/Attribute;
 	public fun create (Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
 	public fun create (Ljava/lang/String;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
 	public fun createUnsafe (Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
 	public fun createUnsafe (Ljava/lang/String;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun double (Lnet/kyori/adventure/key/Key;D)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun duration (Lnet/kyori/adventure/key/Key;Ljava/time/Duration;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun float (Lnet/kyori/adventure/key/Key;F)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun instant (Lnet/kyori/adventure/key/Key;Ljava/time/Instant;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun integer (Lnet/kyori/adventure/key/Key;I)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun long (Lnet/kyori/adventure/key/Key;J)Ldev/gradienttim/gradeway/attribute/Attribute;
 	public fun of (Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public fun ofBoolean (Lnet/kyori/adventure/key/Key;Z)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public fun ofDouble (Lnet/kyori/adventure/key/Key;D)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public fun ofDuration (Lnet/kyori/adventure/key/Key;Ljava/time/Duration;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public fun ofFloat (Lnet/kyori/adventure/key/Key;F)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public fun ofInstant (Lnet/kyori/adventure/key/Key;Ljava/time/Instant;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public fun ofInteger (Lnet/kyori/adventure/key/Key;I)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public fun ofLong (Lnet/kyori/adventure/key/Key;J)Ldev/gradienttim/gradeway/attribute/Attribute;
 	public fun ofOrThrow (Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun string (Lnet/kyori/adventure/key/Key;Ljava/lang/String;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun uuid (Lnet/kyori/adventure/key/Key;Ljava/util/UUID;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public fun ofString (Lnet/kyori/adventure/key/Key;Ljava/lang/String;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public fun ofUuid (Lnet/kyori/adventure/key/Key;Ljava/util/UUID;)Ldev/gradienttim/gradeway/attribute/Attribute;
 }
 
 public abstract interface class dev/gradienttim/gradeway/attribute/AttributeBuilder {
-	public fun boolean (Lnet/kyori/adventure/key/Key;Z)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun create (Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun create (Ljava/lang/String;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun createUnsafe (Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun createUnsafe (Ljava/lang/String;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun double (Lnet/kyori/adventure/key/Key;D)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun duration (Lnet/kyori/adventure/key/Key;Ljava/time/Duration;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun float (Lnet/kyori/adventure/key/Key;F)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun instant (Lnet/kyori/adventure/key/Key;Ljava/time/Instant;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun integer (Lnet/kyori/adventure/key/Key;I)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun long (Lnet/kyori/adventure/key/Key;J)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun of (Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun ofOrThrow (Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun string (Lnet/kyori/adventure/key/Key;Ljava/lang/String;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public fun uuid (Lnet/kyori/adventure/key/Key;Ljava/util/UUID;)Ldev/gradienttim/gradeway/attribute/Attribute;
-}
-
-public final class dev/gradienttim/gradeway/attribute/AttributeBuilder$DefaultImpls {
-	public static fun boolean (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;Z)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun create (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun create (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Ljava/lang/String;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun createUnsafe (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun createUnsafe (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Ljava/lang/String;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun double (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;D)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun duration (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;Ljava/time/Duration;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun float (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;F)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun instant (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;Ljava/time/Instant;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun integer (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;I)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun long (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;J)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun of (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun ofOrThrow (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun string (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;Ljava/lang/String;)Ldev/gradienttim/gradeway/attribute/Attribute;
-	public static fun uuid (Ldev/gradienttim/gradeway/attribute/AttributeBuilder;Lnet/kyori/adventure/key/Key;Ljava/util/UUID;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun create (Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun create (Ljava/lang/String;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun createUnsafe (Ldev/gradienttim/gradeway/attribute/AttributeType;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun createUnsafe (Ljava/lang/String;Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun of (Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun ofBoolean (Lnet/kyori/adventure/key/Key;Z)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun ofDouble (Lnet/kyori/adventure/key/Key;D)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun ofDuration (Lnet/kyori/adventure/key/Key;Ljava/time/Duration;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun ofFloat (Lnet/kyori/adventure/key/Key;F)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun ofInstant (Lnet/kyori/adventure/key/Key;Ljava/time/Instant;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun ofInteger (Lnet/kyori/adventure/key/Key;I)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun ofLong (Lnet/kyori/adventure/key/Key;J)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun ofOrThrow (Lnet/kyori/adventure/key/Key;Ljava/lang/Object;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun ofString (Lnet/kyori/adventure/key/Key;Ljava/lang/String;)Ldev/gradienttim/gradeway/attribute/Attribute;
+	public abstract fun ofUuid (Lnet/kyori/adventure/key/Key;Ljava/util/UUID;)Ldev/gradienttim/gradeway/attribute/Attribute;
 }
 
 public abstract class dev/gradienttim/gradeway/attribute/AttributeType : dev/gradienttim/gradeway/utilities/Typed {
@@ -563,6 +560,8 @@ public final class dev/gradienttim/gradeway/audit/Snapshot {
 	public final fun component3 ()Lkotlinx/serialization/json/JsonObject;
 	public final fun copy (Ldev/gradienttim/gradeway/audit/Target;Lkotlinx/serialization/json/JsonObject;Lkotlinx/serialization/json/JsonObject;)Ldev/gradienttim/gradeway/audit/Snapshot;
 	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/audit/Snapshot;Ldev/gradienttim/gradeway/audit/Target;Lkotlinx/serialization/json/JsonObject;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Ldev/gradienttim/gradeway/audit/Snapshot;
+	public static final fun created (Ldev/gradienttim/gradeway/audit/Auditable;)Ldev/gradienttim/gradeway/audit/Snapshot;
+	public static final fun deleted (Ldev/gradienttim/gradeway/audit/Auditable;)Ldev/gradienttim/gradeway/audit/Snapshot;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAfter ()Lkotlinx/serialization/json/JsonObject;
 	public final fun getBefore ()Lkotlinx/serialization/json/JsonObject;
@@ -578,6 +577,7 @@ public final class dev/gradienttim/gradeway/audit/Snapshot$Companion {
 
 public final class dev/gradienttim/gradeway/audit/Target : dev/gradienttim/gradeway/utilities/Typed {
 	public static final field Companion Ldev/gradienttim/gradeway/audit/Target$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/UUID;)V
 	public fun <init> (Ljava/lang/String;Ljava/util/UUID;Ljava/util/UUID;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/UUID;Ljava/util/UUID;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -589,8 +589,27 @@ public final class dev/gradienttim/gradeway/audit/Target : dev/gradienttim/grade
 	public final fun getId ()Ljava/util/UUID;
 	public final fun getSecondaryId ()Ljava/util/UUID;
 	public fun getType ()Ljava/lang/String;
+	public static final fun group (Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun groupPermission (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun groupPermissionTemplate (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
 	public fun hashCode ()I
+	public static final fun permission (Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun permissionTemplate (Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun permissionTemplatePermission (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun player (Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun playerAttribute (Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun playerPermission (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun playerPermissionTemplate (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun playerRole (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun role (Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun roleAttribute (Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun roleGroup (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun roleParent (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun rolePermission (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun rolePermissionTemplate (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
 	public fun toString ()Ljava/lang/String;
+	public static final fun track (Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
+	public static final fun trackStage (Ljava/util/UUID;)Ldev/gradienttim/gradeway/audit/Target;
 }
 
 public final class dev/gradienttim/gradeway/audit/Target$Companion {
@@ -655,6 +674,7 @@ public final class dev/gradienttim/gradeway/command/BrigadierParametersKt {
 
 public abstract interface class dev/gradienttim/gradeway/command/context/CommandContext {
 	public static final field Companion Ldev/gradienttim/gradeway/command/context/CommandContext$Companion;
+	public static final field EMPTY_UUID Ljava/util/UUID;
 	public abstract fun hasPermission (Ljava/lang/Object;Ljava/lang/String;)Z
 	public abstract fun sendMessage (Ljava/lang/Object;Lnet/kyori/adventure/text/Component;)V
 	public abstract fun sendTranslatedMessage (Ljava/lang/Object;Lnet/kyori/adventure/text/TranslatableComponent;)V
@@ -663,7 +683,6 @@ public abstract interface class dev/gradienttim/gradeway/command/context/Command
 }
 
 public final class dev/gradienttim/gradeway/command/context/CommandContext$Companion {
-	public final fun getEMPTY_UUID ()Ljava/util/UUID;
 }
 
 public final class dev/gradienttim/gradeway/command/context/CommandContext$DefaultImpls {
@@ -1139,6 +1158,10 @@ public abstract interface class dev/gradienttim/gradeway/entity/group/GroupEntit
 	public abstract fun setDefaultWeight (I)V
 }
 
+public final class dev/gradienttim/gradeway/entity/group/GroupEntity$DefaultImpls {
+	public static fun setPermission (Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+}
+
 public abstract interface class dev/gradienttim/gradeway/entity/group/GroupPermissionEntity : dev/gradienttim/gradeway/audit/Auditable, dev/gradienttim/gradeway/entity/SharedPermissionEntity {
 	public abstract fun getGroup ()Ldev/gradienttim/gradeway/entity/group/GroupEntity;
 	public abstract fun getGroupId ()Lorg/jetbrains/exposed/v1/core/dao/id/EntityID;
@@ -1238,6 +1261,7 @@ public abstract interface class dev/gradienttim/gradeway/entity/player/PlayerEnt
 public final class dev/gradienttim/gradeway/entity/player/PlayerEntity$DefaultImpls {
 	public static fun isOnTrack (Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ldev/gradienttim/gradeway/entity/track/TrackEntity;)Z
 	public static fun isOnTrack (Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/util/UUID;)Z
+	public static fun setPermission (Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/entity/player/PlayerPermissionEntity : dev/gradienttim/gradeway/audit/Auditable, dev/gradienttim/gradeway/entity/SharedPermissionEntity {
@@ -1281,6 +1305,10 @@ public abstract interface class dev/gradienttim/gradeway/entity/role/RoleEntity 
 	public abstract fun isDefault ()Z
 	public abstract fun setName (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setWeight (Ldev/gradienttim/gradeway/audit/Actor;I)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+}
+
+public final class dev/gradienttim/gradeway/entity/role/RoleEntity$DefaultImpls {
+	public static fun setPermission (Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/entity/role/RoleGroupEntity : dev/gradienttim/gradeway/audit/Auditable {
@@ -1359,6 +1387,10 @@ public final class dev/gradienttim/gradeway/event/Event$EmptyResult$None : dev/g
 }
 
 public abstract interface class dev/gradienttim/gradeway/event/EventCancelledError {
+}
+
+public abstract interface class dev/gradienttim/gradeway/event/EventListener {
+	public abstract fun onEvent (Ldev/gradienttim/gradeway/event/Event;)V
 }
 
 public abstract interface class dev/gradienttim/gradeway/event/EventOrigin {
@@ -3201,12 +3233,12 @@ public final class dev/gradienttim/gradeway/ksp/resolvers/DriverResolver$Compani
 
 public abstract interface class dev/gradienttim/gradeway/managers/BackupManager {
 	public abstract fun export ()Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public abstract fun import (Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun import$default (Ldev/gradienttim/gradeway/managers/BackupManager;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun importBackup (Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public abstract fun importBackup (Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public final class dev/gradienttim/gradeway/managers/BackupManager$DefaultImpls {
-	public static synthetic fun import$default (Ldev/gradienttim/gradeway/managers/BackupManager;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun importBackup (Ldev/gradienttim/gradeway/managers/BackupManager;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/managers/BackupManager$ExportError {
@@ -3287,7 +3319,7 @@ public abstract interface class dev/gradienttim/gradeway/managers/ConfirmationMa
 	public abstract fun confirm (Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public fun find (Ljava/lang/String;)Ldev/gradienttim/gradeway/managers/ConfirmationManager$Job;
 	public abstract fun getJobs ()Ljava/util/Set;
-	public abstract fun request (Ljava/util/UUID;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public abstract fun request (Ljava/util/UUID;Ljava/lang/Runnable;Ldev/gradienttim/gradeway/managers/ConfirmationManager$TimeoutHandler;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/managers/ConfirmationManager$CancelJobError {
@@ -3339,16 +3371,16 @@ public final class dev/gradienttim/gradeway/managers/ConfirmationManager$Default
 }
 
 public final class dev/gradienttim/gradeway/managers/ConfirmationManager$Job {
-	public fun <init> (Ljava/lang/String;Ldev/gradienttim/gradeway/platform/Scheduler$Task;Lkotlin/jvm/functions/Function0;Ljava/util/UUID;)V
+	public fun <init> (Ljava/lang/String;Ldev/gradienttim/gradeway/platform/Scheduler$Task;Ljava/lang/Runnable;Ljava/util/UUID;)V
 	public final fun cancel ()Z
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ldev/gradienttim/gradeway/platform/Scheduler$Task;
-	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun component3 ()Ljava/lang/Runnable;
 	public final fun component4 ()Ljava/util/UUID;
-	public final fun copy (Ljava/lang/String;Ldev/gradienttim/gradeway/platform/Scheduler$Task;Lkotlin/jvm/functions/Function0;Ljava/util/UUID;)Ldev/gradienttim/gradeway/managers/ConfirmationManager$Job;
-	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/managers/ConfirmationManager$Job;Ljava/lang/String;Ldev/gradienttim/gradeway/platform/Scheduler$Task;Lkotlin/jvm/functions/Function0;Ljava/util/UUID;ILjava/lang/Object;)Ldev/gradienttim/gradeway/managers/ConfirmationManager$Job;
+	public final fun copy (Ljava/lang/String;Ldev/gradienttim/gradeway/platform/Scheduler$Task;Ljava/lang/Runnable;Ljava/util/UUID;)Ldev/gradienttim/gradeway/managers/ConfirmationManager$Job;
+	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/managers/ConfirmationManager$Job;Ljava/lang/String;Ldev/gradienttim/gradeway/platform/Scheduler$Task;Ljava/lang/Runnable;Ljava/util/UUID;ILjava/lang/Object;)Ldev/gradienttim/gradeway/managers/ConfirmationManager$Job;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getHandler ()Lkotlin/jvm/functions/Function0;
+	public final fun getHandler ()Ljava/lang/Runnable;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getSender ()Ljava/util/UUID;
 	public final fun getTask ()Ldev/gradienttim/gradeway/platform/Scheduler$Task;
@@ -3374,6 +3406,10 @@ public final class dev/gradienttim/gradeway/managers/ConfirmationManager$Request
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class dev/gradienttim/gradeway/managers/ConfirmationManager$TimeoutHandler {
+	public abstract fun onTimeout (Ljava/lang/String;)V
+}
+
 public abstract interface class dev/gradienttim/gradeway/managers/DatabaseManager : dev/gradienttim/gradeway/utilities/lifecycle/Disableable, dev/gradienttim/gradeway/utilities/lifecycle/Enableable {
 }
 
@@ -3384,13 +3420,13 @@ public abstract interface class dev/gradienttim/gradeway/managers/DriverManager 
 
 public abstract interface class dev/gradienttim/gradeway/managers/EventManager {
 	public abstract fun fire (Ldev/gradienttim/gradeway/event/Event;)V
-	public abstract fun subscribe (Ljava/lang/Object;Lkotlin/reflect/KClass;Ldev/gradienttim/gradeway/event/EventPriority;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/event/EventSubscription;
-	public static synthetic fun subscribe$default (Ldev/gradienttim/gradeway/managers/EventManager;Ljava/lang/Object;Lkotlin/reflect/KClass;Ldev/gradienttim/gradeway/event/EventPriority;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/event/EventSubscription;
+	public fun subscribe (Ljava/lang/Object;Ljava/lang/Class;Ldev/gradienttim/gradeway/event/EventListener;)Ldev/gradienttim/gradeway/event/EventSubscription;
+	public abstract fun subscribe (Ljava/lang/Object;Ljava/lang/Class;Ldev/gradienttim/gradeway/event/EventPriority;Ldev/gradienttim/gradeway/event/EventListener;)Ldev/gradienttim/gradeway/event/EventSubscription;
 	public abstract fun unsubscribeAll (Ljava/lang/Object;)V
 }
 
 public final class dev/gradienttim/gradeway/managers/EventManager$DefaultImpls {
-	public static synthetic fun subscribe$default (Ldev/gradienttim/gradeway/managers/EventManager;Ljava/lang/Object;Lkotlin/reflect/KClass;Ldev/gradienttim/gradeway/event/EventPriority;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/event/EventSubscription;
+	public static fun subscribe (Ldev/gradienttim/gradeway/managers/EventManager;Ljava/lang/Object;Ljava/lang/Class;Ldev/gradienttim/gradeway/event/EventListener;)Ldev/gradienttim/gradeway/event/EventSubscription;
 }
 
 public abstract interface class dev/gradienttim/gradeway/managers/KnownPermissionsManager : dev/gradienttim/gradeway/utilities/lifecycle/Unloadable {
@@ -3405,7 +3441,11 @@ public abstract interface class dev/gradienttim/gradeway/managers/LanguageManage
 public abstract interface class dev/gradienttim/gradeway/managers/MessagingManager : dev/gradienttim/gradeway/utilities/lifecycle/Disableable, dev/gradienttim/gradeway/utilities/lifecycle/Enableable, dev/gradienttim/gradeway/utilities/lifecycle/Loadable, dev/gradienttim/gradeway/utilities/lifecycle/Reloadable, dev/gradienttim/gradeway/utilities/lifecycle/Unloadable {
 	public abstract fun getServerId ()Ljava/lang/String;
 	public abstract fun publish (Ldev/gradienttim/gradeway/messaging/payloads/MessagingPayload;)Z
-	public abstract fun subscribe (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun subscribe (Ldev/gradienttim/gradeway/managers/MessagingManager$Listener;)V
+}
+
+public abstract interface class dev/gradienttim/gradeway/managers/MessagingManager$Listener {
+	public abstract fun onPayload (Ldev/gradienttim/gradeway/messaging/payloads/MessagingPayload;)V
 }
 
 public abstract interface class dev/gradienttim/gradeway/managers/MigrationManager : dev/gradienttim/gradeway/utilities/lifecycle/Unloadable {
@@ -3468,7 +3508,11 @@ public abstract interface class dev/gradienttim/gradeway/messaging/MessagingBrok
 	public abstract fun getWarnNoEncryption ()Z
 	public abstract fun getWarnNoSigning ()Z
 	public abstract fun publish (Ljava/lang/String;[B)Z
-	public abstract fun subscribe (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Z
+	public abstract fun subscribe (Ljava/lang/String;Ldev/gradienttim/gradeway/messaging/MessagingBroker$Handler;)Z
+}
+
+public abstract interface class dev/gradienttim/gradeway/messaging/MessagingBroker$Handler {
+	public abstract fun handle ([B)Z
 }
 
 public final class dev/gradienttim/gradeway/messaging/NetworkPayload {
@@ -4404,20 +4448,20 @@ public abstract class dev/gradienttim/gradeway/platform/Caches$Type : java/lang/
 }
 
 public abstract interface class dev/gradienttim/gradeway/platform/Environment {
-	public abstract fun boolean ([Ljava/lang/String;)Ljava/lang/Boolean;
 	public fun booleanDefault ([Ljava/lang/String;Z)Z
+	public abstract fun booleanOrNull ([Ljava/lang/String;)Ljava/lang/Boolean;
 	public abstract fun booleanRequired ([Ljava/lang/String;)Z
-	public abstract fun double ([Ljava/lang/String;)Ljava/lang/Double;
 	public fun doubleDefault ([Ljava/lang/String;D)D
+	public abstract fun doubleOrNull ([Ljava/lang/String;)Ljava/lang/Double;
 	public abstract fun doubleRequired ([Ljava/lang/String;)D
-	public abstract fun int ([Ljava/lang/String;)Ljava/lang/Integer;
 	public fun intDefault ([Ljava/lang/String;I)I
+	public abstract fun intOrNull ([Ljava/lang/String;)Ljava/lang/Integer;
 	public abstract fun intRequired ([Ljava/lang/String;)I
-	public abstract fun long ([Ljava/lang/String;)Ljava/lang/Long;
 	public fun longDefault ([Ljava/lang/String;J)J
+	public abstract fun longOrNull ([Ljava/lang/String;)Ljava/lang/Long;
 	public abstract fun longRequired ([Ljava/lang/String;)J
-	public abstract fun string ([Ljava/lang/String;)Ljava/lang/String;
 	public fun stringDefault ([Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun stringOrNull ([Ljava/lang/String;)Ljava/lang/String;
 	public abstract fun stringRequired ([Ljava/lang/String;)Ljava/lang/String;
 }
 
@@ -4431,11 +4475,11 @@ public final class dev/gradienttim/gradeway/platform/Environment$DefaultImpls {
 
 public abstract interface class dev/gradienttim/gradeway/platform/KnownPermissionSource {
 	public static final field Companion Ldev/gradienttim/gradeway/platform/KnownPermissionSource$Companion;
+	public static final field NONE Ldev/gradienttim/gradeway/platform/KnownPermissionSource;
 	public abstract fun collect ()Ljava/util/Collection;
 }
 
 public final class dev/gradienttim/gradeway/platform/KnownPermissionSource$Companion {
-	public final fun getNONE ()Ldev/gradienttim/gradeway/platform/KnownPermissionSource;
 }
 
 public abstract interface class dev/gradienttim/gradeway/platform/Logger {
@@ -4446,16 +4490,20 @@ public abstract interface class dev/gradienttim/gradeway/platform/Logger {
 }
 
 public abstract interface class dev/gradienttim/gradeway/platform/Scheduler {
-	public abstract fun runTask (Lkotlin/jvm/functions/Function0;)V
-	public abstract fun runTaskLater (JLjava/util/concurrent/TimeUnit;Lkotlin/jvm/functions/Function0;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
-	public static synthetic fun runTaskLater$default (Ldev/gradienttim/gradeway/platform/Scheduler;JLjava/util/concurrent/TimeUnit;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
-	public abstract fun runTaskTimer (JLjava/util/concurrent/TimeUnit;JLjava/util/concurrent/TimeUnit;Lkotlin/jvm/functions/Function0;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
-	public static synthetic fun runTaskTimer$default (Ldev/gradienttim/gradeway/platform/Scheduler;JLjava/util/concurrent/TimeUnit;JLjava/util/concurrent/TimeUnit;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
+	public abstract fun runTask (Ljava/lang/Runnable;)V
+	public abstract fun runTaskLater (JLjava/util/concurrent/TimeUnit;Ljava/lang/Runnable;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
+	public fun runTaskLater (Ljava/lang/Runnable;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
+	public static synthetic fun runTaskLater$default (Ldev/gradienttim/gradeway/platform/Scheduler;JLjava/util/concurrent/TimeUnit;Ljava/lang/Runnable;ILjava/lang/Object;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
+	public abstract fun runTaskTimer (JLjava/util/concurrent/TimeUnit;JLjava/util/concurrent/TimeUnit;Ljava/lang/Runnable;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
+	public fun runTaskTimer (JLjava/util/concurrent/TimeUnit;Ljava/lang/Runnable;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
+	public static synthetic fun runTaskTimer$default (Ldev/gradienttim/gradeway/platform/Scheduler;JLjava/util/concurrent/TimeUnit;JLjava/util/concurrent/TimeUnit;Ljava/lang/Runnable;ILjava/lang/Object;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
 }
 
 public final class dev/gradienttim/gradeway/platform/Scheduler$DefaultImpls {
-	public static synthetic fun runTaskLater$default (Ldev/gradienttim/gradeway/platform/Scheduler;JLjava/util/concurrent/TimeUnit;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
-	public static synthetic fun runTaskTimer$default (Ldev/gradienttim/gradeway/platform/Scheduler;JLjava/util/concurrent/TimeUnit;JLjava/util/concurrent/TimeUnit;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
+	public static fun runTaskLater (Ldev/gradienttim/gradeway/platform/Scheduler;Ljava/lang/Runnable;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
+	public static synthetic fun runTaskLater$default (Ldev/gradienttim/gradeway/platform/Scheduler;JLjava/util/concurrent/TimeUnit;Ljava/lang/Runnable;ILjava/lang/Object;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
+	public static fun runTaskTimer (Ldev/gradienttim/gradeway/platform/Scheduler;JLjava/util/concurrent/TimeUnit;Ljava/lang/Runnable;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
+	public static synthetic fun runTaskTimer$default (Ldev/gradienttim/gradeway/platform/Scheduler;JLjava/util/concurrent/TimeUnit;JLjava/util/concurrent/TimeUnit;Ljava/lang/Runnable;ILjava/lang/Object;)Ldev/gradienttim/gradeway/platform/Scheduler$Task;
 }
 
 public abstract interface class dev/gradienttim/gradeway/platform/Scheduler$Task {
@@ -4520,15 +4568,15 @@ public abstract interface class dev/gradienttim/gradeway/reference/PermissionRef
 	public abstract fun hasAllPermissions (Ljava/util/Collection;)Z
 	public abstract fun hasAnyPermissions (Ljava/util/Collection;)Z
 	public abstract fun hasPermission (Ljava/lang/String;)Z
+	public fun setPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPermission$default (Ldev/gradienttim/gradeway/reference/PermissionReference;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun unsetPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun unsetPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/Collection;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public final class dev/gradienttim/gradeway/reference/PermissionReference$DefaultImpls {
-	public static synthetic fun setPermission$default (Ldev/gradienttim/gradeway/reference/PermissionReference;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/reference/PermissionReference;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/reference/PermissionTemplateReference {
@@ -4764,13 +4812,16 @@ public abstract interface class dev/gradienttim/gradeway/services/GroupService :
 	public abstract fun addRoleToGroup (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addRoleToGroup (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addRoleToGroup (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun create (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/spec/GroupCreateSpec;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun create (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun create (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun create$default (Ldev/gradienttim/gradeway/services/GroupService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun delete (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/group/GroupEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun delete (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun delete (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun findById (Ljava/util/UUID;)Ldev/gradienttim/gradeway/entity/group/GroupEntity;
 	public abstract fun findByIdOrName (Ljava/lang/String;)Ldev/gradienttim/gradeway/entity/group/GroupEntity;
+	public fun list ()Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
+	public fun list (I)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
 	public abstract fun list (Lkotlin/jvm/functions/Function0;Ljava/util/Set;I)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
 	public static synthetic fun list$default (Ldev/gradienttim/gradeway/services/GroupService;Lkotlin/jvm/functions/Function0;Ljava/util/Set;IILjava/lang/Object;)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
 	public abstract fun removeRoleFromGroup (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
@@ -4840,8 +4891,14 @@ public final class dev/gradienttim/gradeway/services/GroupService$CreateGroupErr
 }
 
 public final class dev/gradienttim/gradeway/services/GroupService$DefaultImpls {
-	public static synthetic fun create$default (Ldev/gradienttim/gradeway/services/GroupService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun create (Ldev/gradienttim/gradeway/services/GroupService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/spec/GroupCreateSpec;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun create (Ldev/gradienttim/gradeway/services/GroupService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun list (Ldev/gradienttim/gradeway/services/GroupService;)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
+	public static fun list (Ldev/gradienttim/gradeway/services/GroupService;I)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
 	public static synthetic fun list$default (Ldev/gradienttim/gradeway/services/GroupService;Lkotlin/jvm/functions/Function0;Ljava/util/Set;IILjava/lang/Object;)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/GroupService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/GroupService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/GroupService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/GroupService$DeleteGroupError {
@@ -4956,8 +5013,8 @@ public abstract interface class dev/gradienttim/gradeway/services/LogService : d
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/PermissionService : dev/gradienttim/gradeway/services/permission/GroupPermissionService, dev/gradienttim/gradeway/services/permission/PermissionInspectionService, dev/gradienttim/gradeway/services/permission/PlayerPermissionService, dev/gradienttim/gradeway/services/permission/RolePermissionService, dev/gradienttim/gradeway/services/permission/TemplatePermissionService {
+	public fun createPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun createPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ldev/gradienttim/gradeway/entity/permission/PermissionEntity$Type;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun createPermission$default (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ldev/gradienttim/gradeway/entity/permission/PermissionEntity$Type;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun deletePermission (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/permission/PermissionEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun deletePermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun deletePermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
@@ -5173,7 +5230,20 @@ public final class dev/gradienttim/gradeway/services/PermissionService$CreateTem
 }
 
 public final class dev/gradienttim/gradeway/services/PermissionService$DefaultImpls {
-	public static synthetic fun createPermission$default (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ldev/gradienttim/gradeway/entity/permission/PermissionEntity$Type;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun createPermission (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun createTemplate (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/spec/TemplateCreateSpec;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun createTemplate (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun listTemplates (Ldev/gradienttim/gradeway/services/PermissionService;)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
+	public static fun listTemplates (Ldev/gradienttim/gradeway/services/PermissionService;I)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
+	public static fun setGroupPermission (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setGroupPermission (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setGroupPermission (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPlayerPermission (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPlayerPermission (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPlayerPermission (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setRolePermission (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setRolePermission (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setRolePermission (Ldev/gradienttim/gradeway/services/PermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/PermissionService$DeletePermissionError {
@@ -5513,8 +5583,9 @@ public final class dev/gradienttim/gradeway/services/PermissionService$UpdatePer
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/PlayerService : dev/gradienttim/gradeway/services/player/RolePlayerService, dev/gradienttim/gradeway/services/shared/SharedAttributeService, dev/gradienttim/gradeway/services/shared/SharedPermissionService {
+	public fun create (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/spec/PlayerCreateSpec;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun create (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun create (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun create$default (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun delete (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun existsById (Ljava/util/UUID;)Z
 	public abstract fun existsByIdOrName (Ljava/lang/String;)Z
@@ -5645,7 +5716,17 @@ public final class dev/gradienttim/gradeway/services/PlayerService$CreatePlayerE
 }
 
 public final class dev/gradienttim/gradeway/services/PlayerService$DefaultImpls {
-	public static synthetic fun create$default (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun create (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/spec/PlayerCreateSpec;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun create (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/PlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/PlayerService$DeletePlayerError {
@@ -5939,8 +6020,9 @@ public abstract interface class dev/gradienttim/gradeway/services/RoleService : 
 	public abstract fun addParent (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addParent (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun clearDefault (Ldev/gradienttim/gradeway/audit/Actor;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun create (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/spec/RoleCreateSpec;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun create (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun create (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun create$default (Ldev/gradienttim/gradeway/services/RoleService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun delete (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun existsById (Ljava/util/UUID;)Z
 	public abstract fun existsByIdOrName (Ljava/lang/String;)Z
@@ -6057,7 +6139,11 @@ public final class dev/gradienttim/gradeway/services/RoleService$CreateRoleError
 }
 
 public final class dev/gradienttim/gradeway/services/RoleService$DefaultImpls {
-	public static synthetic fun create$default (Ldev/gradienttim/gradeway/services/RoleService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun create (Ldev/gradienttim/gradeway/services/RoleService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/spec/RoleCreateSpec;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun create (Ldev/gradienttim/gradeway/services/RoleService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/RoleService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/RoleService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/RoleService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/RoleService$DeleteRoleError {
@@ -6224,8 +6310,8 @@ public abstract interface class dev/gradienttim/gradeway/services/TrackService :
 	public abstract fun addStage (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/track/TrackEntity;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addStage (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addStage (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun createTrack (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun createTrack (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun createTrack$default (Ldev/gradienttim/gradeway/services/TrackService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun deleteTrack (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/track/TrackEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun deleteTrack (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun deleteTrack (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
@@ -6300,7 +6386,7 @@ public final class dev/gradienttim/gradeway/services/TrackService$CreateTrackErr
 }
 
 public final class dev/gradienttim/gradeway/services/TrackService$DefaultImpls {
-	public static synthetic fun createTrack$default (Ldev/gradienttim/gradeway/services/TrackService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun createTrack (Ldev/gradienttim/gradeway/services/TrackService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public static fun isPlayerOnTrack (Ldev/gradienttim/gradeway/services/TrackService;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ldev/gradienttim/gradeway/entity/track/TrackEntity;)Z
 	public static fun isPlayerOnTrack (Ldev/gradienttim/gradeway/services/TrackService;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/util/UUID;)Z
 	public static fun isPlayerOnTrack (Ldev/gradienttim/gradeway/services/TrackService;Ljava/util/UUID;Ldev/gradienttim/gradeway/entity/track/TrackEntity;)Z
@@ -6541,12 +6627,12 @@ public abstract interface class dev/gradienttim/gradeway/services/permission/Gro
 	public abstract fun hasGroupPermission (Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ljava/lang/String;)Z
 	public abstract fun hasGroupPermission (Ljava/lang/String;Ljava/lang/String;)Z
 	public abstract fun hasGroupPermission (Ljava/util/UUID;Ljava/lang/String;)Z
+	public fun setGroupPermission (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setGroupPermission (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun setGroupPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setGroupPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun setGroupPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setGroupPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setGroupPermission$default (Ldev/gradienttim/gradeway/services/permission/GroupPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setGroupPermission$default (Ldev/gradienttim/gradeway/services/permission/GroupPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setGroupPermission$default (Ldev/gradienttim/gradeway/services/permission/GroupPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setGroupPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setGroupPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setGroupPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
@@ -6559,9 +6645,9 @@ public abstract interface class dev/gradienttim/gradeway/services/permission/Gro
 }
 
 public final class dev/gradienttim/gradeway/services/permission/GroupPermissionService$DefaultImpls {
-	public static synthetic fun setGroupPermission$default (Ldev/gradienttim/gradeway/services/permission/GroupPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setGroupPermission$default (Ldev/gradienttim/gradeway/services/permission/GroupPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setGroupPermission$default (Ldev/gradienttim/gradeway/services/permission/GroupPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setGroupPermission (Ldev/gradienttim/gradeway/services/permission/GroupPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/group/GroupEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setGroupPermission (Ldev/gradienttim/gradeway/services/permission/GroupPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setGroupPermission (Ldev/gradienttim/gradeway/services/permission/GroupPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/permission/PermissionInspectionService {
@@ -6692,12 +6778,12 @@ public abstract interface class dev/gradienttim/gradeway/services/permission/Pla
 	public abstract fun hasPlayerPermission (Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;)Z
 	public abstract fun hasPlayerPermission (Ljava/lang/String;Ljava/lang/String;)Z
 	public abstract fun hasPlayerPermission (Ljava/util/UUID;Ljava/lang/String;)Z
+	public fun setPlayerPermission (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPlayerPermission (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun setPlayerPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPlayerPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun setPlayerPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPlayerPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPlayerPermission$default (Ldev/gradienttim/gradeway/services/permission/PlayerPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPlayerPermission$default (Ldev/gradienttim/gradeway/services/permission/PlayerPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPlayerPermission$default (Ldev/gradienttim/gradeway/services/permission/PlayerPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPlayerPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPlayerPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPlayerPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
@@ -6710,9 +6796,9 @@ public abstract interface class dev/gradienttim/gradeway/services/permission/Pla
 }
 
 public final class dev/gradienttim/gradeway/services/permission/PlayerPermissionService$DefaultImpls {
-	public static synthetic fun setPlayerPermission$default (Ldev/gradienttim/gradeway/services/permission/PlayerPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPlayerPermission$default (Ldev/gradienttim/gradeway/services/permission/PlayerPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPlayerPermission$default (Ldev/gradienttim/gradeway/services/permission/PlayerPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPlayerPermission (Ldev/gradienttim/gradeway/services/permission/PlayerPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPlayerPermission (Ldev/gradienttim/gradeway/services/permission/PlayerPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPlayerPermission (Ldev/gradienttim/gradeway/services/permission/PlayerPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/permission/RolePermissionService {
@@ -6737,12 +6823,12 @@ public abstract interface class dev/gradienttim/gradeway/services/permission/Rol
 	public abstract fun hasRolePermission (Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;)Z
 	public abstract fun hasRolePermission (Ljava/lang/String;Ljava/lang/String;)Z
 	public abstract fun hasRolePermission (Ljava/util/UUID;Ljava/lang/String;)Z
+	public fun setRolePermission (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setRolePermission (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun setRolePermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setRolePermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun setRolePermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setRolePermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setRolePermission$default (Ldev/gradienttim/gradeway/services/permission/RolePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setRolePermission$default (Ldev/gradienttim/gradeway/services/permission/RolePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setRolePermission$default (Ldev/gradienttim/gradeway/services/permission/RolePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setRolePermissions (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setRolePermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setRolePermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
@@ -6755,9 +6841,9 @@ public abstract interface class dev/gradienttim/gradeway/services/permission/Rol
 }
 
 public final class dev/gradienttim/gradeway/services/permission/RolePermissionService$DefaultImpls {
-	public static synthetic fun setRolePermission$default (Ldev/gradienttim/gradeway/services/permission/RolePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setRolePermission$default (Ldev/gradienttim/gradeway/services/permission/RolePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setRolePermission$default (Ldev/gradienttim/gradeway/services/permission/RolePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setRolePermission (Ldev/gradienttim/gradeway/services/permission/RolePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setRolePermission (Ldev/gradienttim/gradeway/services/permission/RolePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setRolePermission (Ldev/gradienttim/gradeway/services/permission/RolePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/permission/TemplatePermissionService {
@@ -6800,8 +6886,9 @@ public abstract interface class dev/gradienttim/gradeway/services/permission/Tem
 	public abstract fun clearPermissionsFromTemplate (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/permission/PermissionTemplateEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun clearPermissionsFromTemplate (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun clearPermissionsFromTemplate (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun createTemplate (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/spec/TemplateCreateSpec;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun createTemplate (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun createTemplate (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun createTemplate$default (Ldev/gradienttim/gradeway/services/permission/TemplatePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun deleteTemplate (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun findTemplateById (Ljava/util/UUID;)Ldev/gradienttim/gradeway/entity/permission/PermissionTemplateEntity;
 	public abstract fun findTemplateByIdOrName (Ljava/lang/String;)Ldev/gradienttim/gradeway/entity/permission/PermissionTemplateEntity;
@@ -6833,6 +6920,8 @@ public abstract interface class dev/gradienttim/gradeway/services/permission/Tem
 	public abstract fun linkTemplateToRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun linkTemplateToRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun linkTemplateToRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun listTemplates ()Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
+	public fun listTemplates (I)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
 	public abstract fun listTemplates (Lkotlin/jvm/functions/Function0;Ljava/util/Set;I)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
 	public static synthetic fun listTemplates$default (Ldev/gradienttim/gradeway/services/permission/TemplatePermissionService;Lkotlin/jvm/functions/Function0;Ljava/util/Set;IILjava/lang/Object;)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
 	public abstract fun removePermissionFromTemplate (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/permission/PermissionTemplateEntity;Ldev/gradienttim/gradeway/entity/permission/PermissionEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
@@ -6907,21 +6996,26 @@ public abstract interface class dev/gradienttim/gradeway/services/permission/Tem
 }
 
 public final class dev/gradienttim/gradeway/services/permission/TemplatePermissionService$DefaultImpls {
-	public static synthetic fun createTemplate$default (Ldev/gradienttim/gradeway/services/permission/TemplatePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun createTemplate (Ldev/gradienttim/gradeway/services/permission/TemplatePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/spec/TemplateCreateSpec;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun createTemplate (Ldev/gradienttim/gradeway/services/permission/TemplatePermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun listTemplates (Ldev/gradienttim/gradeway/services/permission/TemplatePermissionService;)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
+	public static fun listTemplates (Ldev/gradienttim/gradeway/services/permission/TemplatePermissionService;I)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
 	public static synthetic fun listTemplates$default (Ldev/gradienttim/gradeway/services/permission/TemplatePermissionService;Lkotlin/jvm/functions/Function0;Ljava/util/Set;IILjava/lang/Object;)Lorg/jetbrains/exposed/v1/jdbc/SizedIterable;
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/player/RolePlayerService {
+	public fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/time/Instant;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/util/UUID;Ljava/time/Instant;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/time/Instant;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/UUID;Ljava/time/Instant;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/time/Instant;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/UUID;Ljava/time/Instant;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun addRole$default (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/time/Instant;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun addRole$default (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/util/UUID;Ljava/time/Instant;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun addRole$default (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/time/Instant;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun addRole$default (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/UUID;Ljava/time/Instant;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun applyDefaultRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun clearPrimaryRole (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun clearPrimaryRole (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
@@ -6968,10 +7062,12 @@ public abstract interface class dev/gradienttim/gradeway/services/player/RolePla
 }
 
 public final class dev/gradienttim/gradeway/services/player/RolePlayerService$DefaultImpls {
-	public static synthetic fun addRole$default (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/time/Instant;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun addRole$default (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/util/UUID;Ljava/time/Instant;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun addRole$default (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/time/Instant;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun addRole$default (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/UUID;Ljava/time/Instant;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun addRole (Ldev/gradienttim/gradeway/services/player/RolePlayerService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/player/TrackPlayerService {
@@ -7053,12 +7149,12 @@ public abstract interface class dev/gradienttim/gradeway/services/shared/SharedP
 	public abstract fun hasPermission (Ljava/lang/Object;Ljava/lang/String;)Z
 	public abstract fun hasPermission (Ljava/lang/String;Ljava/lang/String;)Z
 	public abstract fun hasPermission (Ljava/util/UUID;Ljava/lang/String;)Z
+	public fun setPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/Object;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/Object;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun setPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun setPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPermission (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;Z)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPermission$default (Ldev/gradienttim/gradeway/services/shared/SharedPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/Object;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPermission$default (Ldev/gradienttim/gradeway/services/shared/SharedPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPermission$default (Ldev/gradienttim/gradeway/services/shared/SharedPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/Object;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun setPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/util/Map;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
@@ -7071,9 +7167,9 @@ public abstract interface class dev/gradienttim/gradeway/services/shared/SharedP
 }
 
 public final class dev/gradienttim/gradeway/services/shared/SharedPermissionService$DefaultImpls {
-	public static synthetic fun setPermission$default (Ldev/gradienttim/gradeway/services/shared/SharedPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/Object;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPermission$default (Ldev/gradienttim/gradeway/services/shared/SharedPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
-	public static synthetic fun setPermission$default (Ldev/gradienttim/gradeway/services/shared/SharedPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/shared/SharedPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/Object;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/shared/SharedPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun setPermission (Ldev/gradienttim/gradeway/services/shared/SharedPermissionService;Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/track/PlayerTrackService {
@@ -7238,6 +7334,8 @@ public class dev/gradienttim/gradeway/utilities/Crypto {
 
 public final class dev/gradienttim/gradeway/utilities/SemVer : java/lang/Comparable {
 	public static final field Companion Ldev/gradienttim/gradeway/utilities/SemVer$Companion;
+	public fun <init> (III)V
+	public fun <init> (IIILjava/lang/String;)V
 	public fun <init> (IIILjava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (IIILjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun compareTo (Ldev/gradienttim/gradeway/utilities/SemVer;)I
@@ -7256,6 +7354,7 @@ public final class dev/gradienttim/gradeway/utilities/SemVer : java/lang/Compara
 	public final fun getPatch ()I
 	public final fun getPreRelease ()Ljava/lang/String;
 	public fun hashCode ()I
+	public static final fun parse (Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/SemVer;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -7326,7 +7425,7 @@ public final class dev/gradienttim/gradeway/utilities/StoreKt {
 
 public final class dev/gradienttim/gradeway/utilities/TimeParser {
 	public static final field INSTANCE Ldev/gradienttim/gradeway/utilities/TimeParser;
-	public final fun parseToInstant (Ljava/lang/String;Ljava/time/Instant;)Ljava/time/Instant;
+	public static final fun parseToInstant (Ljava/lang/String;Ljava/time/Instant;)Ljava/time/Instant;
 }
 
 public abstract interface class dev/gradienttim/gradeway/utilities/Typed {
@@ -7409,6 +7508,21 @@ public final class dev/gradienttim/gradeway/utilities/lifecycle/error/LifecycleR
 }
 
 public abstract interface class dev/gradienttim/gradeway/utilities/result/GradewayResult {
+	public fun errorOrNull ()Ljava/lang/Object;
+	public fun getOrNull ()Ljava/lang/Object;
+	public fun ifFailure (Ljava/util/function/Consumer;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun ifSuccess (Ljava/util/function/Consumer;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun isFailure ()Z
+	public fun isSuccess ()Z
+}
+
+public final class dev/gradienttim/gradeway/utilities/result/GradewayResult$DefaultImpls {
+	public static fun errorOrNull (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;)Ljava/lang/Object;
+	public static fun getOrNull (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;)Ljava/lang/Object;
+	public static fun ifFailure (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;Ljava/util/function/Consumer;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun ifSuccess (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;Ljava/util/function/Consumer;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public static fun isFailure (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;)Z
+	public static fun isSuccess (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;)Z
 }
 
 public final class dev/gradienttim/gradeway/utilities/result/GradewayResult$Failure : dev/gradienttim/gradeway/utilities/result/GradewayResult {
@@ -7417,8 +7531,14 @@ public final class dev/gradienttim/gradeway/utilities/result/GradewayResult$Fail
 	public final fun copy (Ljava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult$Failure;
 	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/utilities/result/GradewayResult$Failure;Ljava/lang/Object;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult$Failure;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun errorOrNull ()Ljava/lang/Object;
 	public final fun getError ()Ljava/lang/Object;
+	public fun getOrNull ()Ljava/lang/Object;
 	public fun hashCode ()I
+	public fun ifFailure (Ljava/util/function/Consumer;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun ifSuccess (Ljava/util/function/Consumer;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun isFailure ()Z
+	public fun isSuccess ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -7428,17 +7548,19 @@ public final class dev/gradienttim/gradeway/utilities/result/GradewayResult$Succ
 	public final fun copy (Ljava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult$Success;
 	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/utilities/result/GradewayResult$Success;Ljava/lang/Object;ILjava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult$Success;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun errorOrNull ()Ljava/lang/Object;
+	public fun getOrNull ()Ljava/lang/Object;
 	public final fun getValue ()Ljava/lang/Object;
 	public fun hashCode ()I
+	public fun ifFailure (Ljava/util/function/Consumer;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun ifSuccess (Ljava/util/function/Consumer;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public fun isFailure ()Z
+	public fun isSuccess ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/gradienttim/gradeway/utilities/result/GradewayResultKt {
-	public static final fun errorOrNull (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;)Ljava/lang/Object;
 	public static final fun getOrElse (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static final fun getOrNull (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;)Ljava/lang/Object;
-	public static final fun isFailure (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;)Z
-	public static final fun isSuccess (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;)Z
 	public static final fun map (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public static final fun onFailure (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public static final fun onSuccess (Ldev/gradienttim/gradeway/utilities/result/GradewayResult;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;

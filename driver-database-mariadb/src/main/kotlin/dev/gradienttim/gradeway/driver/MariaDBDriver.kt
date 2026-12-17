@@ -32,11 +32,11 @@ class MariaDBDriver : Driver(), DatabaseAdapter {
             default = 3306
         )
 
-        val databaseUserName = environment.string(
+        val databaseUserName = environment.stringOrNull(
             names = arrayOf("GRADEWAY_DATABASE_USER", "GRADEWAY_MARIADB_USER"),
         )
 
-        val databaseUserPassword = environment.string(
+        val databaseUserPassword = environment.stringOrNull(
             names = arrayOf("GRADEWAY_DATABASE_PASSWORD", "GRADEWAY_MARIADB_PASSWORD"),
         )
 

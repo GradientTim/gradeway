@@ -23,10 +23,17 @@ interface BackupManager {
      * Imports backup data from the specified file.
      *
      * @param fileName The name of the file from which backup data will be imported.
-     * @param wipe If true, the existing backup data will be wiped before importing. Defaults to true.
+     * @param wipe If true, the existing backup data will be wiped before importing.
      * @return Either an ImportError if the import operation fails, or Unit if the import is successful.
      */
-    fun import(fileName: String, wipe: Boolean = true): GradewayResult<Unit, ImportError>
+    fun importBackup(fileName: String, wipe: Boolean): GradewayResult<Unit, ImportError>
+
+    /**
+     * Wipes the existing data and imports backup data from the specified file.
+     *
+     * @see importBackup
+     */
+    fun importBackup(fileName: String): GradewayResult<Unit, ImportError> = importBackup(fileName, true)
 
     sealed interface ExportError {
         object FileAlreadyExists : ExportError
