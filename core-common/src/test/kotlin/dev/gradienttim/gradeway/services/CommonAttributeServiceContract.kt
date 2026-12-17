@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.attribute.Attribute
@@ -17,6 +16,8 @@ import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.messaging.payloads.PlayerAttributeChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.PlayerAttributesClearedPayload
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import net.kyori.adventure.key.Key
 import java.util.*
 import kotlin.test.*
@@ -104,7 +105,7 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.string(key, "b"))
 
-        assertEquals(AttributeService.AddAttributeError.AttributeAlreadyExists, result.leftOrNull())
+        assertEquals(AttributeService.AddAttributeError.AttributeAlreadyExists, result.errorOrNull())
     }
 
     @Test
@@ -122,7 +123,7 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         assertEquals(
             AttributeService.AddAttributeError.InvalidKey,
             gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.string(tooLongKey, "value"))
-                .leftOrNull(),
+                .errorOrNull(),
         )
     }
 
@@ -159,6 +160,6 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.attributes.removePlayerAttribute(Actor.System, player, Key.key("gradeway:test-missing"))
 
-        assertEquals(AttributeService.RemoveAttributeError.AttributeNotExists, result.leftOrNull())
+        assertEquals(AttributeService.RemoveAttributeError.AttributeNotExists, result.errorOrNull())
     }
 }

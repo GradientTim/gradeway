@@ -4,9 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.Either
-import arrow.core.raise.catch
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
@@ -27,6 +24,9 @@ import dev.gradienttim.gradeway.extensions.isIntegrityConstraintViolation
 import dev.gradienttim.gradeway.extensions.isNameValid
 import dev.gradienttim.gradeway.messaging.payloads.*
 import dev.gradienttim.gradeway.spec.RoleCreateSpec
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.onSuccess
+import dev.gradienttim.gradeway.utilities.result.resulted
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -50,13 +50,22 @@ class CommonRoleService(
         actor: Actor,
         name: String,
         builder: RoleCreateSpec.() -> Unit,
-    ): Either<RoleService.CreateRoleError, DatabaseRoleEntity> = gradeway.audited(actor) { audit ->
-        val spec = RoleCreateSpec(name).apply(builder)
-        fireCancellable(gradeway, RoleCreateEvent(actor, spec), RoleService.CreateRoleError.Cancelled)
-        if (!spec.name.isNameValid(TableConstants.ROLES_TABLE_MAX_NAME_LENGTH)) {
-            raise(RoleService.CreateRoleError.InvalidName)
-        }
-        try {
+    ): GradewayResult<DatabaseRoleEntity, RoleService.CreateRoleError> =
+        gradeway.audited<_, RoleService.CreateRoleError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    RoleService.CreateRoleError.EntityAlreadyExists
+                } else {
+                    RoleService.CreateRoleError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            val spec = RoleCreateSpec(name).apply(builder)
+            fireCancellable(gradeway, RoleCreateEvent(actor, spec), RoleService.CreateRoleError.Cancelled)
+            if (!spec.name.isNameValid(TableConstants.ROLES_TABLE_MAX_NAME_LENGTH)) {
+                fail(RoleService.CreateRoleError.InvalidName)
+            }
             transaction(gradeway.database) {
                 DatabaseRoleEntity.new {
                     this.name = spec.name
@@ -67,21 +76,15 @@ class CommonRoleService(
                     audit.emit(RoleCreatedEvent(actor, it.id.value, it.name, it.weight, it.isDefault))
                 }
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(RoleService.CreateRoleError.EntityAlreadyExists)
-            }
-            raise(RoleService.CreateRoleError.Unexpected(throwable))
         }
-    }
 
     override fun delete(
         actor: Actor,
         id: UUID,
-    ): Either<RoleService.DeleteRoleError, Unit> = gradeway.audited(actor) { audit ->
-        val entity = findById(id) ?: raise(RoleService.DeleteRoleError.EntityNotFound)
-        fireCancellable(gradeway, RoleDeleteEvent(actor, entity), RoleService.DeleteRoleError.Cancelled)
-        try {
+    ): GradewayResult<Unit, RoleService.DeleteRoleError> =
+        gradeway.audited<_, RoleService.DeleteRoleError>(actor, RoleService.DeleteRoleError::Unexpected) { audit ->
+            val entity = findById(id) ?: fail(RoleService.DeleteRoleError.EntityNotFound)
+            fireCancellable(gradeway, RoleDeleteEvent(actor, entity), RoleService.DeleteRoleError.Cancelled)
             transaction(gradeway.database) {
                 audit.deleted(entity)
                 audit.emit(RoleDeletedEvent(actor, entity.id.value, entity.name))
@@ -91,37 +94,44 @@ class CommonRoleService(
                 RoleParentsTable.deleteWhere { parentId eq entity.id }
                 entity.delete()
             }
-        } catch (throwable: Throwable) {
-            raise(RoleService.DeleteRoleError.Unexpected(throwable))
         }
-    }
 
     override fun setName(
         actor: Actor,
         id: UUID,
         name: String,
-    ): Either<RoleService.SetNameError, Boolean> = either {
-        val entity = findById(id) ?: raise(RoleService.SetNameError.EntityNotFound)
-        return setName(actor, entity, name)
-    }
+    ): GradewayResult<Boolean, RoleService.SetNameError> =
+        resulted<_, RoleService.SetNameError>(RoleService.SetNameError::Unexpected) {
+            val entity = findById(id) ?: fail(RoleService.SetNameError.EntityNotFound)
+            setName(actor, entity, name).bind()
+        }
 
     override fun setName(
         actor: Actor,
         entity: RoleEntity,
         name: String,
-    ): Either<RoleService.SetNameError, Boolean> = gradeway.audited(actor) { audit ->
-        if (!name.isNameValid(TableConstants.ROLES_TABLE_MAX_NAME_LENGTH)) {
-            raise(RoleService.SetNameError.InvalidName)
-        }
-        if (entity.name == name) {
-            raise(RoleService.SetNameError.NameAlreadySet)
-        }
-        if (entity !is DatabaseRoleEntity) {
-            val throwable = Throwable("Entity is not a type of DatabaseRoleEntity")
-            raise(RoleService.SetNameError.Unexpected(throwable))
-        }
-        fireCancellable(gradeway, RoleRenameEvent(actor, entity, name), RoleService.SetNameError.Cancelled)
-        try {
+    ): GradewayResult<Boolean, RoleService.SetNameError> =
+        gradeway.audited<_, RoleService.SetNameError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    RoleService.SetNameError.NameAlreadyExists
+                } else {
+                    RoleService.SetNameError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            if (!name.isNameValid(TableConstants.ROLES_TABLE_MAX_NAME_LENGTH)) {
+                fail(RoleService.SetNameError.InvalidName)
+            }
+            if (entity.name == name) {
+                fail(RoleService.SetNameError.NameAlreadySet)
+            }
+            if (entity !is DatabaseRoleEntity) {
+                val throwable = Throwable("Entity is not a type of DatabaseRoleEntity")
+                fail(RoleService.SetNameError.Unexpected(throwable))
+            }
+            fireCancellable(gradeway, RoleRenameEvent(actor, entity, name), RoleService.SetNameError.Cancelled)
             transaction(gradeway.database) {
                 val before = entity.snapshot()
                 audit.emit(RoleRenamedEvent(actor, entity.id.value, entity.name, name))
@@ -130,43 +140,43 @@ class CommonRoleService(
                 audit.updated(entity, before)
                 flushed
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(RoleService.SetNameError.NameAlreadyExists)
-            }
-            raise(RoleService.SetNameError.Unexpected(throwable))
         }
-    }
 
     override fun setName(
         actor: Actor,
         idOrName: String,
         name: String,
-    ): Either<RoleService.SetNameError, Boolean> = either {
-        val entity = findByIdOrName(idOrName) ?: raise(RoleService.SetNameError.EntityNotFound)
-        return setName(actor, entity, name)
-    }
+    ): GradewayResult<Boolean, RoleService.SetNameError> =
+        resulted<_, RoleService.SetNameError>(RoleService.SetNameError::Unexpected) {
+            val entity = findByIdOrName(idOrName) ?: fail(RoleService.SetNameError.EntityNotFound)
+            setName(actor, entity, name).bind()
+        }
 
     override fun setWeight(
         actor: Actor,
         id: UUID,
         weight: Int,
-    ): Either<RoleService.SetWeightError, Boolean> = either {
-        val entity = findById(id) ?: raise(RoleService.SetWeightError.EntityNotFound)
-        return setWeight(actor, entity, weight)
-    }
+    ): GradewayResult<Boolean, RoleService.SetWeightError> =
+        resulted<_, RoleService.SetWeightError>(RoleService.SetWeightError::Unexpected) {
+            val entity = findById(id) ?: fail(RoleService.SetWeightError.EntityNotFound)
+            setWeight(actor, entity, weight).bind()
+        }
 
     override fun setWeight(
         actor: Actor,
         entity: RoleEntity,
         weight: Int,
-    ): Either<RoleService.SetWeightError, Boolean> = gradeway.audited(actor) { audit ->
-        if (entity !is DatabaseRoleEntity) {
-            val throwable = Throwable("Entity is not a type of DatabaseRoleEntity")
-            raise(RoleService.SetWeightError.Unexpected(throwable))
-        }
-        fireCancellable(gradeway, RoleWeightChangeEvent(actor, entity, weight), RoleService.SetWeightError.Cancelled)
-        try {
+    ): GradewayResult<Boolean, RoleService.SetWeightError> =
+        gradeway.audited<_, RoleService.SetWeightError>(actor, RoleService.SetWeightError::Unexpected) { audit ->
+            if (entity !is DatabaseRoleEntity) {
+                val throwable = Throwable("Entity is not a type of DatabaseRoleEntity")
+                fail(RoleService.SetWeightError.Unexpected(throwable))
+            }
+            fireCancellable(
+                gradeway,
+                RoleWeightChangeEvent(actor, entity, weight),
+                RoleService.SetWeightError.Cancelled,
+            )
             transaction(gradeway.database) {
                 val before = entity.snapshot()
                 audit.emit(RoleWeightChangedEvent(actor, entity.id.value, entity.weight, weight))
@@ -175,19 +185,17 @@ class CommonRoleService(
                 audit.updated(entity, before)
                 flushed
             }
-        } catch (throwable: Throwable) {
-            raise(RoleService.SetWeightError.Unexpected(throwable))
         }
-    }
 
     override fun setWeight(
         actor: Actor,
         idOrName: String,
         weight: Int,
-    ): Either<RoleService.SetWeightError, Boolean> = either {
-        val entity = findByIdOrName(idOrName) ?: raise(RoleService.SetWeightError.EntityNotFound)
-        return setWeight(actor, entity, weight)
-    }
+    ): GradewayResult<Boolean, RoleService.SetWeightError> =
+        resulted<_, RoleService.SetWeightError>(RoleService.SetWeightError::Unexpected) {
+            val entity = findByIdOrName(idOrName) ?: fail(RoleService.SetWeightError.EntityNotFound)
+            setWeight(actor, entity, weight).bind()
+        }
 
     override fun getEffectiveWeight(id: UUID): Int {
         return gradeway.caches.roleEffectiveWeights.get(id)
@@ -287,17 +295,20 @@ class CommonRoleService(
         actor: Actor,
         role: RoleEntity,
         isDefault: Boolean,
-    ): Either<RoleService.SetDefaultFlagError, Unit> = gradeway.audited(actor) { audit ->
-        catch({
+    ): GradewayResult<Unit, RoleService.SetDefaultFlagError> =
+        gradeway.audited<_, RoleService.SetDefaultFlagError>(
+            actor = actor,
+            onException = RoleService.SetDefaultFlagError::Unexpected,
+        ) { audit ->
             transaction(gradeway.database) {
                 val current = RolesTable
                     .select(RolesTable.isDefault)
                     .where { RolesTable.id eq role.id.value }
                     .firstOrNull()
                     ?.get(RolesTable.isDefault)
-                    ?: raise(RoleService.SetDefaultFlagError.EntityNotFound)
+                    ?: fail(RoleService.SetDefaultFlagError.EntityNotFound)
                 if (current == isDefault) {
-                    raise(RoleService.SetDefaultFlagError.FlagAlreadySet)
+                    fail(RoleService.SetDefaultFlagError.FlagAlreadySet)
                 }
                 fireCancellable(
                     gradeway,
@@ -309,32 +320,30 @@ class CommonRoleService(
                     RolesTable.update({ RolesTable.id eq role.id.value }) { it[this.isDefault] = isDefault }
                 }
             }
-        }) { throwable ->
-            raise(RoleService.SetDefaultFlagError.Unexpected(throwable))
         }
-    }
 
     override fun setDefaultFlag(
         actor: Actor,
         idOrName: String,
         isDefault: Boolean,
-    ): Either<RoleService.SetDefaultFlagError, Unit> = either {
-        val entity = findByIdOrName(idOrName) ?: raise(RoleService.SetDefaultFlagError.EntityNotFound)
-        return setDefaultFlag(actor, entity, isDefault)
-    }
+    ): GradewayResult<Unit, RoleService.SetDefaultFlagError> =
+        resulted<_, RoleService.SetDefaultFlagError>(RoleService.SetDefaultFlagError::Unexpected) {
+            val entity = findByIdOrName(idOrName) ?: fail(RoleService.SetDefaultFlagError.EntityNotFound)
+            setDefaultFlag(actor, entity, isDefault).bind()
+        }
 
     override fun setDefault(
         actor: Actor,
         role: RoleEntity,
-    ): Either<RoleService.SetDefaultError, Unit> = gradeway.audited(actor) { audit ->
-        catch({
+    ): GradewayResult<Unit, RoleService.SetDefaultError> =
+        gradeway.audited<_, RoleService.SetDefaultError>(actor, RoleService.SetDefaultError::Unexpected) { audit ->
             transaction(gradeway.database) {
                 val defaultRoleIds = RolesTable
                     .select(RolesTable.id)
                     .where { RolesTable.isDefault eq true }
                     .map { it[RolesTable.id].value }
                 if (defaultRoleIds == listOf(role.id.value)) {
-                    raise(RoleService.SetDefaultError.AlreadyDefault)
+                    fail(RoleService.SetDefaultError.AlreadyDefault)
                 }
                 fireCancellable(
                     gradeway,
@@ -347,30 +356,28 @@ class CommonRoleService(
                     RolesTable.update({ RolesTable.isDefault eq true }) { it[isDefault] = false }
                     val updated = RolesTable.update({ RolesTable.id eq role.id.value }) { it[isDefault] = true }
                     if (updated == 0) {
-                        raise(RoleService.SetDefaultError.EntityNotFound)
+                        fail(RoleService.SetDefaultError.EntityNotFound)
                     }
                 }
             }
-        }) { throwable ->
-            raise(RoleService.SetDefaultError.Unexpected(throwable))
         }
-    }
 
     override fun setDefault(
         actor: Actor,
         idOrName: String,
-    ): Either<RoleService.SetDefaultError, Unit> = either {
-        val entity = findByIdOrName(idOrName) ?: raise(RoleService.SetDefaultError.EntityNotFound)
-        return setDefault(actor, entity)
-    }
+    ): GradewayResult<Unit, RoleService.SetDefaultError> =
+        resulted<_, RoleService.SetDefaultError>(RoleService.SetDefaultError::Unexpected) {
+            val entity = findByIdOrName(idOrName) ?: fail(RoleService.SetDefaultError.EntityNotFound)
+            setDefault(actor, entity).bind()
+        }
 
     override fun clearDefault(
         actor: Actor,
-    ): Either<RoleService.ClearDefaultError, Unit> = gradeway.audited(actor) { audit ->
-        catch({
+    ): GradewayResult<Unit, RoleService.ClearDefaultError> =
+        gradeway.audited<_, RoleService.ClearDefaultError>(actor, RoleService.ClearDefaultError::Unexpected) { audit ->
             transaction(gradeway.database) {
                 if (RolesTable.select(RolesTable.id).where { RolesTable.isDefault eq true }.empty()) {
-                    raise(RoleService.ClearDefaultError.NoDefaultRole)
+                    fail(RoleService.ClearDefaultError.NoDefaultRole)
                 }
                 fireCancellable(
                     gradeway,
@@ -381,14 +388,11 @@ class CommonRoleService(
                 auditDefaultChanges(actor, audit, RolesTable.isDefault eq true) {
                     val cleared = RolesTable.update({ RolesTable.isDefault eq true }) { it[isDefault] = false }
                     if (cleared == 0) {
-                        raise(RoleService.ClearDefaultError.NoDefaultRole)
+                        fail(RoleService.ClearDefaultError.NoDefaultRole)
                     }
                 }
             }
-        }) { throwable ->
-            raise(RoleService.ClearDefaultError.Unexpected(throwable))
         }
-    }
 
     /**
      * Returns whether [candidateAncestor] is reachable by walking [role]'s parent chain transitively,
@@ -412,24 +416,34 @@ class CommonRoleService(
         actor: Actor,
         role: RoleEntity,
         parentId: UUID,
-    ): Either<RoleService.AddParentError, RoleParentEntity> = either {
-        val parent = findById(parentId) ?: raise(RoleService.AddParentError.TargetNotFound)
-        return addParent(actor, role, parent)
-    }
+    ): GradewayResult<RoleParentEntity, RoleService.AddParentError> =
+        resulted<_, RoleService.AddParentError>(RoleService.AddParentError::Unexpected) {
+            val parent = findById(parentId) ?: fail(RoleService.AddParentError.TargetNotFound)
+            addParent(actor, role, parent).bind()
+        }
 
     override fun addParent(
         actor: Actor,
         role: RoleEntity,
         parent: RoleEntity,
-    ): Either<RoleService.AddParentError, RoleParentEntity> = gradeway.audited(actor) { audit ->
-        if (role.id == parent.id) {
-            raise(RoleService.AddParentError.SelfReference)
-        }
+    ): GradewayResult<RoleParentEntity, RoleService.AddParentError> =
+        gradeway.audited<_, RoleService.AddParentError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    RoleService.AddParentError.AlreadyParent
+                } else {
+                    RoleService.AddParentError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            if (role.id == parent.id) {
+                fail(RoleService.AddParentError.SelfReference)
+            }
 
-        catch({
             transaction(gradeway.database) {
                 if (isAncestorOf(role, parent)) {
-                    raise(RoleService.AddParentError.CyclicRelation)
+                    fail(RoleService.AddParentError.CyclicRelation)
                 }
                 fireCancellable(gradeway, RoleParentAddEvent(actor, role, parent), RoleService.AddParentError.Cancelled)
 
@@ -441,117 +455,119 @@ class CommonRoleService(
                     audit.emit(RoleParentAddedEvent(actor, role.id.value, parent.id.value))
                 }
             }
-        }) { throwable ->
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(RoleService.AddParentError.AlreadyParent)
-            }
-            raise(RoleService.AddParentError.Unexpected(throwable))
+        }.onSuccess {
+            gradeway.messaging.publish(
+                RoleParentChangedPayload(role.id.value.toString(), parent.id.value.toString(), MessagingAction.CREATED)
+            )
         }
-    }.onRight {
-        gradeway.messaging.publish(
-            RoleParentChangedPayload(role.id.value.toString(), parent.id.value.toString(), MessagingAction.CREATED)
-        )
-    }
 
     override fun addParent(
         actor: Actor,
         roleIdOrName: String,
         parentId: UUID,
-    ): Either<RoleService.AddParentError, RoleParentEntity> = either {
-        val role = findByIdOrName(roleIdOrName) ?: raise(RoleService.AddParentError.EntityNotFound)
-        val parent = findById(parentId) ?: raise(RoleService.AddParentError.TargetNotFound)
-        return addParent(actor, role, parent)
-    }
+    ): GradewayResult<RoleParentEntity, RoleService.AddParentError> =
+        resulted<_, RoleService.AddParentError>(RoleService.AddParentError::Unexpected) {
+            val role = findByIdOrName(roleIdOrName) ?: fail(RoleService.AddParentError.EntityNotFound)
+            val parent = findById(parentId) ?: fail(RoleService.AddParentError.TargetNotFound)
+            addParent(actor, role, parent).bind()
+        }
 
     override fun addParent(
         actor: Actor,
         roleIdOrName: String,
         parent: RoleEntity,
-    ): Either<RoleService.AddParentError, RoleParentEntity> = either {
-        val role = findByIdOrName(roleIdOrName) ?: raise(RoleService.AddParentError.EntityNotFound)
-        return addParent(actor, role, parent)
-    }
+    ): GradewayResult<RoleParentEntity, RoleService.AddParentError> =
+        resulted<_, RoleService.AddParentError>(RoleService.AddParentError::Unexpected) {
+            val role = findByIdOrName(roleIdOrName) ?: fail(RoleService.AddParentError.EntityNotFound)
+            addParent(actor, role, parent).bind()
+        }
 
     override fun addChild(
         actor: Actor,
         parentIdOrName: String,
         childId: UUID,
-    ): Either<RoleService.AddParentError, RoleParentEntity> = either {
-        val parent = findByIdOrName(parentIdOrName) ?: raise(RoleService.AddParentError.EntityNotFound)
-        val child = findById(childId) ?: raise(RoleService.AddParentError.TargetNotFound)
-        return addParent(actor, child, parent)
-    }
-
-    override fun removeParent(
-        actor: Actor,
-        role: RoleEntity,
-        parentId: UUID,
-    ): Either<RoleService.RemoveParentError, Unit> = either {
-        val parent = findById(parentId) ?: raise(RoleService.RemoveParentError.TargetNotFound)
-        return removeParent(actor, role, parent)
-    }
-
-    override fun removeParent(
-        actor: Actor,
-        role: RoleEntity,
-        parent: RoleEntity,
-    ): Either<RoleService.RemoveParentError, Unit> = gradeway.audited(actor) { audit ->
-        transaction(gradeway.database) {
-            val roleParentEntity = role.parents.find { it.parentId == parent.id }
-            if (roleParentEntity == null) {
-                raise(RoleService.RemoveParentError.NotParent)
-            }
-            if (roleParentEntity !is DatabaseRoleParentEntity) {
-                val throwable = Throwable("Entity is not a type of DatabaseRoleParentEntity")
-                raise(RoleService.RemoveParentError.Unexpected(throwable))
-            }
-            fireCancellable(
-                gradeway,
-                RoleParentRemoveEvent(actor, role, parent),
-                RoleService.RemoveParentError.Cancelled,
-            )
-            try {
-                audit.deleted(roleParentEntity)
-                audit.emit(RoleParentRemovedEvent(actor, role.id.value, parent.id.value))
-                roleParentEntity.delete()
-            } catch (throwable: Throwable) {
-                raise(RoleService.RemoveParentError.Unexpected(throwable))
-            }
+    ): GradewayResult<RoleParentEntity, RoleService.AddParentError> =
+        resulted<_, RoleService.AddParentError>(RoleService.AddParentError::Unexpected) {
+            val parent = findByIdOrName(parentIdOrName) ?: fail(RoleService.AddParentError.EntityNotFound)
+            val child = findById(childId) ?: fail(RoleService.AddParentError.TargetNotFound)
+            addParent(actor, child, parent).bind()
         }
-    }.onRight {
-        gradeway.messaging.publish(
-            RoleParentChangedPayload(role.id.value.toString(), parent.id.value.toString(), MessagingAction.DELETED)
-        )
-    }
+
+    override fun removeParent(
+        actor: Actor,
+        role: RoleEntity,
+        parentId: UUID,
+    ): GradewayResult<Unit, RoleService.RemoveParentError> =
+        resulted<_, RoleService.RemoveParentError>(RoleService.RemoveParentError::Unexpected) {
+            val parent = findById(parentId) ?: fail(RoleService.RemoveParentError.TargetNotFound)
+            removeParent(actor, role, parent).bind()
+        }
+
+    override fun removeParent(
+        actor: Actor,
+        role: RoleEntity,
+        parent: RoleEntity,
+    ): GradewayResult<Unit, RoleService.RemoveParentError> =
+        gradeway.audited<_, RoleService.RemoveParentError>(actor, RoleService.RemoveParentError::Unexpected) { audit ->
+            transaction(gradeway.database) {
+                val roleParentEntity = role.parents.find { it.parentId == parent.id }
+                if (roleParentEntity == null) {
+                    fail(RoleService.RemoveParentError.NotParent)
+                }
+                if (roleParentEntity !is DatabaseRoleParentEntity) {
+                    val throwable = Throwable("Entity is not a type of DatabaseRoleParentEntity")
+                    fail(RoleService.RemoveParentError.Unexpected(throwable))
+                }
+                fireCancellable(
+                    gradeway,
+                    RoleParentRemoveEvent(actor, role, parent),
+                    RoleService.RemoveParentError.Cancelled,
+                )
+                try {
+                    audit.deleted(roleParentEntity)
+                    audit.emit(RoleParentRemovedEvent(actor, role.id.value, parent.id.value))
+                    roleParentEntity.delete()
+                } catch (throwable: Throwable) {
+                    fail(RoleService.RemoveParentError.Unexpected(throwable))
+                }
+            }
+        }.onSuccess {
+            gradeway.messaging.publish(
+                RoleParentChangedPayload(role.id.value.toString(), parent.id.value.toString(), MessagingAction.DELETED)
+            )
+        }
 
     override fun removeParent(
         actor: Actor,
         roleIdOrName: String,
         parentId: UUID,
-    ): Either<RoleService.RemoveParentError, Unit> = either {
-        val role = findByIdOrName(roleIdOrName) ?: raise(RoleService.RemoveParentError.EntityNotFound)
-        val parent = findById(parentId) ?: raise(RoleService.RemoveParentError.TargetNotFound)
-        return removeParent(actor, role, parent)
-    }
+    ): GradewayResult<Unit, RoleService.RemoveParentError> =
+        resulted<_, RoleService.RemoveParentError>(RoleService.RemoveParentError::Unexpected) {
+            val role = findByIdOrName(roleIdOrName) ?: fail(RoleService.RemoveParentError.EntityNotFound)
+            val parent = findById(parentId) ?: fail(RoleService.RemoveParentError.TargetNotFound)
+            removeParent(actor, role, parent).bind()
+        }
 
     override fun removeParent(
         actor: Actor,
         roleIdOrName: String,
         parent: RoleEntity,
-    ): Either<RoleService.RemoveParentError, Unit> = either {
-        val role = findByIdOrName(roleIdOrName) ?: raise(RoleService.RemoveParentError.EntityNotFound)
-        return removeParent(actor, role, parent)
-    }
+    ): GradewayResult<Unit, RoleService.RemoveParentError> =
+        resulted<_, RoleService.RemoveParentError>(RoleService.RemoveParentError::Unexpected) {
+            val role = findByIdOrName(roleIdOrName) ?: fail(RoleService.RemoveParentError.EntityNotFound)
+            removeParent(actor, role, parent).bind()
+        }
 
     override fun removeChild(
         actor: Actor,
         parentIdOrName: String,
         childId: UUID,
-    ): Either<RoleService.RemoveParentError, Unit> = either {
-        val parent = findByIdOrName(parentIdOrName) ?: raise(RoleService.RemoveParentError.EntityNotFound)
-        val child = findById(childId) ?: raise(RoleService.RemoveParentError.TargetNotFound)
-        return removeParent(actor, child, parent)
-    }
+    ): GradewayResult<Unit, RoleService.RemoveParentError> =
+        resulted<_, RoleService.RemoveParentError>(RoleService.RemoveParentError::Unexpected) {
+            val parent = findByIdOrName(parentIdOrName) ?: fail(RoleService.RemoveParentError.EntityNotFound)
+            val child = findById(childId) ?: fail(RoleService.RemoveParentError.TargetNotFound)
+            removeParent(actor, child, parent).bind()
+        }
 
     override fun <TValue : Any> addAttribute(
         actor: Actor,

@@ -4,14 +4,14 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.driver.DriverConfig
 import dev.gradienttim.gradeway.driver.meta.DriverType
 import dev.gradienttim.gradeway.extensions.createDirectoryIfNotExists
 import dev.gradienttim.gradeway.ksp.resolvers.DriverResolver
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
@@ -29,39 +29,31 @@ class CommonDriverManager(val gradeway: CommonGradeway<*>) : DriverManager {
         requiresWrite = false
     )
 
-    override fun load(): Either<Throwable, Unit> = either {
-        try {
-            val files = directory.listDirectoryEntries("*.jar")
-            if (files.isEmpty()) {
-                gradeway.logger.info("No driver jars found in '${directory.pathString}'.")
-            } else {
-                gradeway.logger.info("Found ${files.size} driver jar(s) in '${directory.pathString}'.")
-            }
-            files.forEach { filePath ->
-                loadDriver(filePath.toFile())
-            }
-        } catch (throwable: Throwable) {
-            raise(throwable)
+    override fun load(): LifecycleResult = lifecycle {
+        val files = directory.listDirectoryEntries("*.jar")
+        if (files.isEmpty()) {
+            gradeway.logger.info("No driver jars found in '${directory.pathString}'.")
+        } else {
+            gradeway.logger.info("Found ${files.size} driver jar(s) in '${directory.pathString}'.")
+        }
+        files.forEach { filePath ->
+            loadDriver(filePath.toFile())
         }
     }
 
-    override fun unload(): Either<Throwable, Unit> = either {
-        try {
-            gradeway.logger.info("Unloading ${drivers.size} driver(s).")
-            drivers.forEach { driver ->
-                val (id, type) = driver.config
-                try {
-                    driver.unload()
-                    driver.classLoader?.close()
-                    gradeway.logger.info("Unloaded driver '$id' (type=$type).")
-                } catch (throwable: Throwable) {
-                    gradeway.logger.error("Failed to unload driver '$id' (type=$type): ${throwable.localizedMessage}")
-                }
+    override fun unload(): LifecycleResult = lifecycle {
+        gradeway.logger.info("Unloading ${drivers.size} driver(s).")
+        drivers.forEach { driver ->
+            val (id, type) = driver.config
+            try {
+                driver.unload()
+                driver.classLoader?.close()
+                gradeway.logger.info("Unloaded driver '$id' (type=$type).")
+            } catch (throwable: Throwable) {
+                gradeway.logger.error("Failed to unload driver '$id' (type=$type): ${throwable.localizedMessage}")
             }
-            drivers.clear()
-        } catch (throwable: Throwable) {
-            raise(throwable)
         }
+        drivers.clear()
     }
 
     override fun findDriver(id: String, type: DriverType): Driver? {

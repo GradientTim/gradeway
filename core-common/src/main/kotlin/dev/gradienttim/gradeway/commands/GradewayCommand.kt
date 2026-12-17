@@ -15,6 +15,8 @@ import dev.gradienttim.gradeway.command.execute
 import dev.gradienttim.gradeway.command.literal
 import dev.gradienttim.gradeway.commands.gradeway.*
 import dev.gradienttim.gradeway.extensions.formatUTC
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 import java.time.Instant
@@ -43,16 +45,16 @@ fun <TCommandSource> createGradewayCommand(
 
             execute {
                 gradeway.reload()
-                    .onLeft { throwable ->
+                    .onFailure { throwable ->
                         commandContext.sendTranslatedMessage(
                             source,
                             Component.translatable(
                                 "gradeway.command.reload.failed",
-                                Argument.string("error", throwable.message ?: "Unknown")
+                                Argument.string("error", throwable.cause().message ?: "Unknown")
                             )
                         )
                     }
-                    .onRight {
+                    .onSuccess {
                         commandContext.sendTranslatedMessage(
                             source,
                             Component.translatable("gradeway.command.reload.success")

@@ -4,8 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.audit.AuditNotification
 import dev.gradienttim.gradeway.driver.adapters.NotificationAdapter
@@ -13,6 +11,10 @@ import dev.gradienttim.gradeway.driver.meta.DriverType
 import dev.gradienttim.gradeway.notification.Notification
 import dev.gradienttim.gradeway.notification.NotificationNotifier
 import dev.gradienttim.gradeway.utilities.Store
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.resulted
 import dev.gradienttim.gradeway.utilities.toggle
 import java.util.*
 
@@ -20,10 +22,10 @@ class CommonNotificationManager(val gradeway: CommonGradeway<*>) : NotificationM
     @Volatile
     private var notifiers: List<NamedNotifier> = emptyList()
 
-    override fun enable(): Either<Throwable, Unit> = either {
+    override fun enable(): LifecycleResult = lifecycle {
         val config = gradeway.configs.driversEntry.config.notification
         if (!config.enabled) {
-            return@either
+            return@lifecycle
         }
 
         // A notifier that cannot be created is logged and skipped instead of raised: notifications
@@ -32,11 +34,11 @@ class CommonNotificationManager(val gradeway: CommonGradeway<*>) : NotificationM
         gradeway.logger.info("Enabled ${notifiers.size} notification driver(s).")
     }
 
-    override fun disable(): Either<Throwable, Unit> = either {
+    override fun disable(): LifecycleResult = lifecycle {
         notifiers = emptyList()
     }
 
-    override fun reload(): Either<Throwable, Unit> = either {
+    override fun reload(): LifecycleResult = lifecycle {
         disable().bind()
         enable().bind()
     }
@@ -60,18 +62,19 @@ class CommonNotificationManager(val gradeway: CommonGradeway<*>) : NotificationM
     override fun isReceiving(uniqueId: UUID): Boolean =
         gradeway.stores.notification.get(uniqueId) ?: false
 
-    override fun setReceiving(uniqueId: UUID, state: Boolean): Either<Store.SetError, Boolean> = either {
-        if (!gradeway.stores.notification.set(uniqueId, state).bind()) {
-            raise(
-                Store.SetError.Unexpected(
-                    IllegalStateException("The notification state for '$uniqueId' could not be stored."),
-                ),
-            )
+    override fun setReceiving(uniqueId: UUID, state: Boolean): GradewayResult<Boolean, Store.SetError> =
+        resulted<_, Store.SetError>(Store.SetError::Unexpected) {
+            if (!gradeway.stores.notification.set(uniqueId, state).bind()) {
+                fail(
+                    Store.SetError.Unexpected(
+                        IllegalStateException("The notification state for '$uniqueId' could not be stored."),
+                    ),
+                )
+            }
+            state
         }
-        state
-    }
 
-    override fun toggleReceiving(uniqueId: UUID): Either<Store.SetError, Boolean> =
+    override fun toggleReceiving(uniqueId: UUID): GradewayResult<Boolean, Store.SetError> =
         gradeway.stores.notification.toggle(uniqueId)
 
     private fun createNotifier(driverId: String): NamedNotifier? {

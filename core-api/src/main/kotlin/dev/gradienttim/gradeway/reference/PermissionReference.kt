@@ -4,9 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.reference
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.services.PermissionService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import org.jetbrains.exposed.v1.jdbc.SizedIterable
 
 /**
@@ -37,7 +37,7 @@ interface PermissionReference<TReference> {
      * @param actor The actor performing the operation.
      * @param permission The name of the permission to set.
      * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
-     * @return An [Either] instance which:
+     * @return A [GradewayResult] instance which:
      *         - Contains a [PermissionService.SetPermissionError] if the operation fails, detailing reasons
      *           such as the entity not being found, or the permission already being in the requested state.
      *         - Contains [Unit] upon successful update of the permission.
@@ -46,7 +46,7 @@ interface PermissionReference<TReference> {
         actor: Actor,
         permission: String,
         enabled: Boolean = true,
-    ): Either<PermissionService.SetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.SetPermissionError>
 
     /**
      * Sets multiple permissions for the current entity.
@@ -58,7 +58,7 @@ interface PermissionReference<TReference> {
      * @param actor The actor performing the operation.
      * @param permissions A map where each key represents a permission name, and each value is a boolean
      *                     indicating whether the permission should be enabled (true) or disabled (false).
-     * @return An [Either] instance which:
+     * @return A [GradewayResult] instance which:
      *         - Contains a [PermissionService.BulkSetPermissionError] if the operation fails, detailing
      *           reasons such as the entity not being found, or an unexpected error.
      *         - Contains [Unit] upon successful update of the permissions.
@@ -66,7 +66,7 @@ interface PermissionReference<TReference> {
     fun setPermissions(
         actor: Actor,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError>
 
     /**
      * Removes the specified permission from the current entity.
@@ -78,12 +78,12 @@ interface PermissionReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param permission The name of the permission to be unset.
-     * @return An [Either] instance which:
+     * @return A [GradewayResult] instance which:
      *         - Contains a [PermissionService.UnsetPermissionError] if the operation fails, providing
      *           details about the failure.
      *         - Contains [Unit] upon successful removal of the permission.
      */
-    fun unsetPermission(actor: Actor, permission: String): Either<PermissionService.UnsetPermissionError, Unit>
+    fun unsetPermission(actor: Actor, permission: String): GradewayResult<Unit, PermissionService.UnsetPermissionError>
 
     /**
      * Removes multiple permissions from the current entity.
@@ -94,7 +94,7 @@ interface PermissionReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param permissions A collection of permission names to unset from the entity.
-     * @return An [Either] instance which:
+     * @return A [GradewayResult] instance which:
      *         - Contains a [PermissionService.BulkUnsetPermissionError] if the operation fails,
      *           providing details about the failure.
      *         - Contains [Unit] upon successful removal of the permissions.
@@ -102,7 +102,7 @@ interface PermissionReference<TReference> {
     fun unsetPermissions(
         actor: Actor,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError>
 
     /**
      * Clears all permissions associated with the current entity.
@@ -112,12 +112,12 @@ interface PermissionReference<TReference> {
      * associated with the permissions is not found, or due to an unexpected error.
      *
      * @param actor The actor performing the operation.
-     * @return An [Either] instance which:
+     * @return A [GradewayResult] instance which:
      *         - Contains a [PermissionService.ClearPermissionsError] if the operation fails, detailing
      *           reasons such as the entity not being found, or an unexpected error.
      *         - Contains [Unit] on successful removal of all permissions.
      */
-    fun clearPermissions(actor: Actor): Either<PermissionService.ClearPermissionsError, Unit>
+    fun clearPermissions(actor: Actor): GradewayResult<Unit, PermissionService.ClearPermissionsError>
 
     /**
      * Checks if the current entity has the specified permission.

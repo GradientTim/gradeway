@@ -4,10 +4,10 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.reference
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.services.GroupService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
@@ -36,22 +36,22 @@ interface GroupReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the group to be added.
-     * @return An instance of [Either], containing either a [GroupService.AddTargetError] indicating
+     * @return An instance of [GradewayResult], containing either a [GroupService.AddTargetError] indicating
      *         the error that occurred during the operation, or a [TReference] representing the
      *         reference to the added group upon success.
      */
-    fun addGroup(actor: Actor, id: UUID): Either<GroupService.AddTargetError, TReference>
+    fun addGroup(actor: Actor, id: UUID): GradewayResult<TReference, GroupService.AddTargetError>
 
     /**
      * Adds a group to the current entity using the specified unique identifier or name.
      *
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the group to be added.
-     * @return An instance of [Either], containing either a [GroupService.AddTargetError] indicating
+     * @return An instance of [GradewayResult], containing either a [GroupService.AddTargetError] indicating
      *         the error that occurred during the operation, or a [TReference] representing the
      *         reference to the added group upon success.
      */
-    fun addGroup(actor: Actor, idOrName: String): Either<GroupService.AddTargetError, TReference>
+    fun addGroup(actor: Actor, idOrName: String): GradewayResult<TReference, GroupService.AddTargetError>
 
     /**
      * Adds a group entity to the current collection of groups associated with the entity.
@@ -62,10 +62,10 @@ interface GroupReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param entity The [GroupEntity] instance representing the group to be added.
-     * @return An [Either] containing either a [GroupService.AddTargetError] in case of a failure or a
+     * @return A [GradewayResult] containing either a [GroupService.AddTargetError] in case of a failure or a
      *         [TReference] representing the reference to the added group upon success.
      */
-    fun addGroup(actor: Actor, entity: GroupEntity): Either<GroupService.AddTargetError, TReference>
+    fun addGroup(actor: Actor, entity: GroupEntity): GradewayResult<TReference, GroupService.AddTargetError>
 
     /**
      * Removes a group associated with the specified unique identifier.
@@ -76,10 +76,10 @@ interface GroupReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the group to be removed.
-     * @return An instance of [Either], containing either a [GroupService.RemoveTargetError]
+     * @return An instance of [GradewayResult], containing either a [GroupService.RemoveTargetError]
      *         indicating the reason for failure, or [Unit] upon successful removal.
      */
-    fun removeGroup(actor: Actor, id: UUID): Either<GroupService.RemoveTargetError, Unit>
+    fun removeGroup(actor: Actor, id: UUID): GradewayResult<Unit, GroupService.RemoveTargetError>
 
     /**
      * Removes a group associated with the specified unique identifier or name.
@@ -90,10 +90,10 @@ interface GroupReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the group to be removed.
-     * @return An instance of [Either], containing either a [GroupService.RemoveTargetError]
+     * @return An instance of [GradewayResult], containing either a [GroupService.RemoveTargetError]
      *         indicating the reason for failure, or [Unit] upon successful removal.
      */
-    fun removeGroup(actor: Actor, idOrName: String): Either<GroupService.RemoveTargetError, Unit>
+    fun removeGroup(actor: Actor, idOrName: String): GradewayResult<Unit, GroupService.RemoveTargetError>
 
     /**
      * Removes the specified group entity from the current collection of associated groups.
@@ -101,12 +101,12 @@ interface GroupReference<TReference> {
      * This method attempts to remove the given [GroupEntity] from the internally managed collection
      * of groups. The operation may fail for several reasons, such as the group not being found
      * or the entity not being associated with the group. The result of the operation is encapsulated
-     * in an [Either] type.
+     * in a [GradewayResult] type.
      *
      * @param actor The actor performing the operation.
      * @param entity The [GroupEntity] instance representing the group to be removed.
-     * @return An [Either] containing a [GroupService.RemoveTargetError] if the operation fails, or
+     * @return A [GradewayResult] containing a [GroupService.RemoveTargetError] if the operation fails, or
      *         [Unit] if the removal was successful.
      */
-    fun removeGroup(actor: Actor, entity: GroupEntity): Either<GroupService.RemoveTargetError, Unit>
+    fun removeGroup(actor: Actor, entity: GroupEntity): GradewayResult<Unit, GroupService.RemoveTargetError>
 }

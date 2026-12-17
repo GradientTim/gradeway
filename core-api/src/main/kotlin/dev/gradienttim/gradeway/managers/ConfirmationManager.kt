@@ -4,9 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.platform.Scheduler
 import dev.gradienttim.gradeway.utilities.lifecycle.Disableable
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
 /**
@@ -23,30 +23,34 @@ interface ConfirmationManager : Disableable {
      * @param sender The sender who requested the task.
      * @param handler The function representing the task to be scheduled for execution.
      * @param onTimeout The function to invoke when the task times out. Receives the task's unique identifier as a parameter.
-     * @return An Either containing a [RequestJobError] if the task scheduling fails,
+     * @return A GradewayResult containing a [RequestJobError] if the task scheduling fails,
      *         or a String representing the unique identifier of the scheduled task if successful.
      */
-    fun request(sender: UUID, handler: () -> Unit, onTimeout: (id: String) -> Unit): Either<RequestJobError, String>
+    fun request(
+        sender: UUID,
+        handler: () -> Unit,
+        onTimeout: (id: String) -> Unit,
+    ): GradewayResult<String, RequestJobError>
 
     /**
      * Confirms a scheduled task identified by its unique identifier.
      *
      * @param sender The sender who wants to confirm the task.
      * @param id The unique identifier of the scheduled confirmation task to confirm.
-     * @return An [Either] containing a [ConfirmJobError] if the confirmation fails,
+     * @return A [GradewayResult] containing a [ConfirmJobError] if the confirmation fails,
      *         or [Unit] if the confirmation is successful.
      */
-    fun confirm(sender: UUID, id: String): Either<ConfirmJobError, Unit>
+    fun confirm(sender: UUID, id: String): GradewayResult<Unit, ConfirmJobError>
 
     /**
      * Cancels a scheduled confirmation task identified by its unique identifier.
      *
      * @param sender The sender who wants to cancel the task.
      * @param id The unique identifier of the task to cancel.
-     * @return An [Either] containing a [CancelJobError] if the cancellation fails,
+     * @return A [GradewayResult] containing a [CancelJobError] if the cancellation fails,
      *         or [Unit] if the task is successfully canceled.
      */
-    fun cancel(sender: UUID, id: String): Either<CancelJobError, Unit>
+    fun cancel(sender: UUID, id: String): GradewayResult<Unit, CancelJobError>
 
     /**
      * Finds a scheduled confirmation task by its unique identifier.

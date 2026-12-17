@@ -4,8 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.ProjectMeta
 import dev.gradienttim.gradeway.database.models.group.DatabaseGroupEntity
@@ -24,6 +22,9 @@ import dev.gradienttim.gradeway.extensions.createDirectoryIfNotExists
 import dev.gradienttim.gradeway.extensions.limitedTo
 import dev.gradienttim.gradeway.extensions.resolveWithinDirectory
 import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.onSuccess
+import dev.gradienttim.gradeway.utilities.result.resulted
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -86,112 +87,114 @@ class CommonBackupManager(val gradeway: CommonGradeway<*>) : BackupManager {
         )
     }
 
-    override fun export(): Either<BackupManager.ExportError, Path> = either {
-        val format = LocalDateTime.now()
-            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
+    override fun export(): GradewayResult<Path, BackupManager.ExportError> =
+        resulted<_, BackupManager.ExportError>(BackupManager.ExportError::Unexpected) {
+            val format = LocalDateTime.now()
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
 
-        val file = directory.resolve("$format.tar.gz")
-        if (Files.exists(file)) {
-            raise(BackupManager.ExportError.FileAlreadyExists)
-        }
-
-        val temporaryArchive = directory.resolve("$format.tar.gz.tmp")
-        val temporaryFiles = mutableListOf<Path>()
-
-        try {
-            val exportedTables = transaction(gradeway.database) {
-                backupEntries.map { entry ->
-                    val temporaryFile = Files.createTempFile(directory, "export-${entry.name}-", ".jsonl.tmp")
-                        .also(temporaryFiles::add)
-                    val rows = temporaryFile.outputStream().buffered().use { entry.write(it) }
-                    ExportedTable(entry.name, temporaryFile, rows)
-                }
+            val file = directory.resolve("$format.tar.gz")
+            if (Files.exists(file)) {
+                fail(BackupManager.ExportError.FileAlreadyExists)
             }
 
-            val manifest = BackupManifest(
-                formatVersion = FORMAT_VERSION,
-                gradewayVersion = ProjectMeta.VERSION,
-                createdAt = Instant.now().toEpochMilli(),
-                tables = exportedTables.associate { it.name to it.rows }
-            )
+            val temporaryArchive = directory.resolve("$format.tar.gz.tmp")
+            val temporaryFiles = mutableListOf<Path>()
 
-            val archiveStream = GzipCompressorOutputStream(temporaryArchive.outputStream().buffered())
-            TarArchiveOutputStream(archiveStream).use { stream ->
-                stream.setLongFileMode(TarArchiveOutputStream.LONGFILE_GNU)
-                stream.putBytesEntry(MANIFEST_FILE_NAME, json.encodeToString(manifest).encodeToByteArray())
-                exportedTables.forEach { table ->
-                    stream.putFileEntry("${table.name}.$TABLE_FILE_EXTENSION", table.file)
-                }
-            }
-
-            Files.move(temporaryArchive, file, StandardCopyOption.ATOMIC_MOVE)
-        } catch (throwable: Throwable) {
-            Files.deleteIfExists(temporaryArchive)
-            raise(BackupManager.ExportError.Unexpected(throwable))
-        } finally {
-            temporaryFiles.forEach(Files::deleteIfExists)
-        }
-
-        file
-    }.onRight { path ->
-        gradeway.events.fire(BackupExportedEvent(path))
-    }
-
-    override fun import(fileName: String, wipe: Boolean): Either<BackupManager.ImportError, Unit> = either<_, Unit> {
-        val file = directory.resolveWithinDirectory(fileName)
-        if (file == null || !Files.exists(file)) {
-            raise(BackupManager.ImportError.FileNotFound)
-        }
-
-        try {
-            TarArchiveInputStream(
-                GzipCompressorInputStream(file.inputStream().buffered())
-                    .limitedTo(gradeway.configs.gradewayEntry.config.maxImportSizeBytes)
-            ).use { stream ->
-                transaction(gradeway.database) {
-                    var entry = stream.nextEntry
-                    val manifest = if (entry?.name == MANIFEST_FILE_NAME) {
-                        stream.readManifest().also { entry = stream.nextEntry }
-                    } else {
-                        null
-                    }
-
-                    if (wipe) {
-                        backupEntries.asReversed().forEach { it.wipe() }
-                    }
-
-                    val importedTables = mutableSetOf<String>()
-                    while (entry != null) {
-                        importEntry(fileName, stream, entry, manifest)?.let(importedTables::add)
-                        entry = stream.nextEntry
-                    }
-
-                    val missingTables = manifest?.tables?.keys.orEmpty() - importedTables
-                    if (missingTables.isNotEmpty()) {
-                        throw IOException("The backup is missing the entries for ${missingTables.joinToString()}.")
+            try {
+                val exportedTables = transaction(gradeway.database) {
+                    backupEntries.map { entry ->
+                        val temporaryFile = Files.createTempFile(directory, "export-${entry.name}-", ".jsonl.tmp")
+                            .also(temporaryFiles::add)
+                        val rows = temporaryFile.outputStream().buffered().use { entry.write(it) }
+                        ExportedTable(entry.name, temporaryFile, rows)
                     }
                 }
-            }
-        } catch (throwable: Throwable) {
-            when (throwable) {
-                is UnsupportedFormatVersionException -> raise(
-                    BackupManager.ImportError.UnsupportedFormatVersion(throwable.version, FORMAT_VERSION)
+
+                val manifest = BackupManifest(
+                    formatVersion = FORMAT_VERSION,
+                    gradewayVersion = ProjectMeta.VERSION,
+                    createdAt = Instant.now().toEpochMilli(),
+                    tables = exportedTables.associate { it.name to it.rows }
                 )
 
-                is IOException, is IllegalArgumentException ->
-                    raise(BackupManager.ImportError.CorruptArchive(throwable))
+                val archiveStream = GzipCompressorOutputStream(temporaryArchive.outputStream().buffered())
+                TarArchiveOutputStream(archiveStream).use { stream ->
+                    stream.setLongFileMode(TarArchiveOutputStream.LONGFILE_GNU)
+                    stream.putBytesEntry(MANIFEST_FILE_NAME, json.encodeToString(manifest).encodeToByteArray())
+                    exportedTables.forEach { table ->
+                        stream.putFileEntry("${table.name}.$TABLE_FILE_EXTENSION", table.file)
+                    }
+                }
 
-                else -> raise(BackupManager.ImportError.Unexpected(throwable))
+                Files.move(temporaryArchive, file, StandardCopyOption.ATOMIC_MOVE)
+            } catch (throwable: Throwable) {
+                Files.deleteIfExists(temporaryArchive)
+                fail(BackupManager.ExportError.Unexpected(throwable))
+            } finally {
+                temporaryFiles.forEach(Files::deleteIfExists)
             }
+
+            file
+        }.onSuccess { path ->
+            gradeway.events.fire(BackupExportedEvent(path))
         }
 
-        // Entries are deserialized directly via the DAO and never publish the fine-grained
-        // payloads the services normally would, so every server's effective-permission and
-        // effective-weight caches need to be dropped in full now that the import committed.
-        gradeway.messaging.publish(CacheFlushPayload)
-    }.onRight {
-        gradeway.events.fire(BackupImportedEvent(fileName, wipe))
-    }
+    override fun import(fileName: String, wipe: Boolean): GradewayResult<Unit, BackupManager.ImportError> =
+        resulted<Unit, BackupManager.ImportError>(BackupManager.ImportError::Unexpected) {
+            val file = directory.resolveWithinDirectory(fileName)
+            if (file == null || !Files.exists(file)) {
+                fail(BackupManager.ImportError.FileNotFound)
+            }
+
+            try {
+                TarArchiveInputStream(
+                    GzipCompressorInputStream(file.inputStream().buffered())
+                        .limitedTo(gradeway.configs.gradewayEntry.config.maxImportSizeBytes)
+                ).use { stream ->
+                    transaction(gradeway.database) {
+                        var entry = stream.nextEntry
+                        val manifest = if (entry?.name == MANIFEST_FILE_NAME) {
+                            stream.readManifest().also { entry = stream.nextEntry }
+                        } else {
+                            null
+                        }
+
+                        if (wipe) {
+                            backupEntries.asReversed().forEach { it.wipe() }
+                        }
+
+                        val importedTables = mutableSetOf<String>()
+                        while (entry != null) {
+                            importEntry(fileName, stream, entry, manifest)?.let(importedTables::add)
+                            entry = stream.nextEntry
+                        }
+
+                        val missingTables = manifest?.tables?.keys.orEmpty() - importedTables
+                        if (missingTables.isNotEmpty()) {
+                            throw IOException("The backup is missing the entries for ${missingTables.joinToString()}.")
+                        }
+                    }
+                }
+            } catch (throwable: Throwable) {
+                when (throwable) {
+                    is UnsupportedFormatVersionException -> fail(
+                        BackupManager.ImportError.UnsupportedFormatVersion(throwable.version, FORMAT_VERSION)
+                    )
+
+                    is IOException, is IllegalArgumentException ->
+                        fail(BackupManager.ImportError.CorruptArchive(throwable))
+
+                    else -> fail(BackupManager.ImportError.Unexpected(throwable))
+                }
+            }
+
+            // Entries are deserialized directly via the DAO and never publish the fine-grained
+            // payloads the services normally would, so every server's effective-permission and
+            // effective-weight caches need to be dropped in full now that the import committed.
+            gradeway.messaging.publish(CacheFlushPayload)
+        }.onSuccess {
+            gradeway.events.fire(BackupImportedEvent(fileName, wipe))
+        }
 
     @OptIn(ExperimentalSerializationApi::class)
     private fun JdbcTransaction.importEntry(

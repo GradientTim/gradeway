@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.driver.meta.DriverType
 import dev.gradienttim.gradeway.platform.CommonLogger
@@ -12,6 +11,9 @@ import dev.gradienttim.gradeway.platform.KnownPermissionSource
 import dev.gradienttim.gradeway.platform.Scheduler
 import dev.gradienttim.gradeway.platform.Stores
 import dev.gradienttim.gradeway.platform.stores.MemoryUuidBooleanStore
+import dev.gradienttim.gradeway.utilities.result.getOrElse
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
@@ -27,8 +29,8 @@ fun createTestGradeway(databaseDriver: Driver = TestDatabaseDriver()): CommonGra
     )
 
     gradeway.load()
-        .onLeft { error("Failed to load test Gradeway: $it") }
-        .onRight {
+        .onFailure { error("Failed to load test Gradeway: $it") }
+        .onSuccess {
             gradeway.drivers.registerDriver(
                 id = "test",
                 type = DriverType.DATABASE,
@@ -37,7 +39,7 @@ fun createTestGradeway(databaseDriver: Driver = TestDatabaseDriver()): CommonGra
             gradeway.configs.driversEntry.config.database.driver = "test"
             gradeway.configs.gradewayEntry.config.updateChecker.enabled = false
 
-            gradeway.enable().onLeft {
+            gradeway.enable().onFailure {
                 gradeway.unload()
                 error("Failed to enable test Gradeway: $it")
             }
@@ -48,10 +50,10 @@ fun createTestGradeway(databaseDriver: Driver = TestDatabaseDriver()): CommonGra
 
 fun CommonGradeway<TestPlatformConfig>.disposeTestGradeway() {
     disable()
-        .onLeft {
+        .onFailure {
             error("Failed to disable test Gradeway: $it")
         }
-        .onRight {
+        .onSuccess {
             unload().getOrElse { error("Failed to unload test Gradeway: $it") }
         }
 }

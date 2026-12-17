@@ -4,82 +4,70 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.managers.ConfirmationManager.*
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.resulted
 import java.util.*
 import java.util.concurrent.TimeUnit
 
 class CommonConfirmationManager(val gradeway: CommonGradeway<*>) : ConfirmationManager {
     override val jobs = mutableSetOf<Job>()
 
-    override fun disable(): Either<Throwable, Unit> = either {
-        try {
-            jobs.forEach { it.cancel() }
-            jobs.clear()
-        } catch (throwable: Throwable) {
-            raise(throwable)
-        }
+    override fun disable(): LifecycleResult = lifecycle {
+        jobs.forEach { it.cancel() }
+        jobs.clear()
     }
 
     override fun request(
         sender: UUID,
         handler: () -> Unit,
         onTimeout: (id: String) -> Unit
-    ): Either<RequestJobError, String> = either {
-        try {
-            val id = generateJobId()
+    ): GradewayResult<String, RequestJobError> = resulted<_, RequestJobError>(RequestJobError::Unexpected) {
+        val id = generateJobId()
 
-            val task = gradeway.scheduler.runTaskLater(
-                delay = 1L,
-                unit = TimeUnit.MINUTES
-            ) {
-                onTimeout(id)
-                cancel(sender, id)
-            }
-
-            if (!jobs.add(Job(id, task, handler, sender))) {
-                task.cancel()
-                raise(RequestJobError.FailedToRegister)
-            }
-
-            id
-        } catch (throwable: Throwable) {
-            raise(RequestJobError.Unexpected(throwable))
+        val task = gradeway.scheduler.runTaskLater(
+            delay = 1L,
+            unit = TimeUnit.MINUTES
+        ) {
+            onTimeout(id)
+            cancel(sender, id)
         }
+
+        if (!jobs.add(Job(id, task, handler, sender))) {
+            task.cancel()
+            fail(RequestJobError.FailedToRegister)
+        }
+
+        id
     }
 
-    override fun confirm(sender: UUID, id: String): Either<ConfirmJobError, Unit> = either {
-        val job = find(id) ?: raise(ConfirmJobError.NotRegistered)
+    override fun confirm(sender: UUID, id: String): GradewayResult<Unit, ConfirmJobError> =
+        resulted<_, ConfirmJobError>(ConfirmJobError::Unexpected) {
+            val job = find(id) ?: fail(ConfirmJobError.NotRegistered)
 
-        if (job.sender != sender) {
-            raise(ConfirmJobError.WrongSender)
-        }
+            if (job.sender != sender) {
+                fail(ConfirmJobError.WrongSender)
+            }
 
-        try {
             job.cancel()
             job.handler()
             jobs.remove(job)
-        } catch (throwable: Throwable) {
-            raise(ConfirmJobError.Unexpected(throwable))
-        }
-    }
-
-    override fun cancel(sender: UUID, id: String): Either<CancelJobError, Unit> = either {
-        val job = find(id) ?: raise(CancelJobError.NotRegistered)
-
-        if (job.sender != sender) {
-            raise(CancelJobError.WrongSender)
         }
 
-        try {
+    override fun cancel(sender: UUID, id: String): GradewayResult<Unit, CancelJobError> =
+        resulted<_, CancelJobError>(CancelJobError::Unexpected) {
+            val job = find(id) ?: fail(CancelJobError.NotRegistered)
+
+            if (job.sender != sender) {
+                fail(CancelJobError.WrongSender)
+            }
+
             job.cancel()
             jobs.remove(job)
-        } catch (throwable: Throwable) {
-            raise(CancelJobError.Unexpected(throwable))
         }
-    }
 
     private fun generateJobId(): String {
         var id: String

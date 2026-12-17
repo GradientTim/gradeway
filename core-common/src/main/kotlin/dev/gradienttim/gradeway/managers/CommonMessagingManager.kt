@@ -4,8 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.constants.MessagingConstants
 import dev.gradienttim.gradeway.database.models.group.DatabaseGroupEntity
@@ -22,6 +20,9 @@ import dev.gradienttim.gradeway.messaging.payloads.*
 import dev.gradienttim.gradeway.throwables.driver.DriverBlankIdentifierThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverNotFoundThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverUnsupportedAdapterThrowable
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleError
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
@@ -39,77 +40,62 @@ class CommonMessagingManager(val gradeway: CommonGradeway<*>) : MessagingManager
     private var broker: MessagingBroker? = null
     private var entityHookListener: ((EntityChange) -> Unit)? = null
 
-    override fun load(): Either<Throwable, Unit> = either {
-        try {
-            // Registered unconditionally, regardless of whether messaging is enabled or a broker
-            // ends up connecting: publish() already dispatches to local listeners synchronously
-            // without needing a broker, so whole-entity change sync (role rename/delete/etc.) must
-            // work on a single, non-clustered server too, not just when a broker is connected.
-            if (entityHookListener == null) {
-                entityHookListener = EntityHook.subscribe { change -> handleEntityChange(change) }
-            }
-        } catch (throwable: Throwable) {
-            raise(throwable)
+    override fun load(): LifecycleResult = lifecycle {
+        // Registered unconditionally, regardless of whether messaging is enabled or a broker
+        // ends up connecting: publish() already dispatches to local listeners synchronously
+        // without needing a broker, so whole-entity change sync (role rename/delete/etc.) must
+        // work on a single, non-clustered server too, not just when a broker is connected.
+        if (entityHookListener == null) {
+            entityHookListener = EntityHook.subscribe { change -> handleEntityChange(change) }
         }
     }
 
-    override fun unload(): Either<Throwable, Unit> = either {
-        try {
-            entityHookListener?.let { EntityHook.unsubscribe(it) }
-            entityHookListener = null
-        } catch (throwable: Throwable) {
-            raise(throwable)
-        }
+    override fun unload(): LifecycleResult = lifecycle {
+        entityHookListener?.let { EntityHook.unsubscribe(it) }
+        entityHookListener = null
     }
 
-    override fun enable(): Either<Throwable, Unit> = either {
+    override fun enable(): LifecycleResult = lifecycle {
         val config = gradeway.configs.driversEntry.config.messaging
         if (!config.enabled) {
-            return@either
+            return@lifecycle
         }
 
         val driverId = config.driver
         if (driverId.isBlank()) {
-            raise(DriverBlankIdentifierThrowable())
+            fail(LifecycleError.Unexpected(DriverBlankIdentifierThrowable()))
         }
 
         val messagingDriver = gradeway.drivers.findDriver(driverId, DriverType.MESSAGING)
-            ?: raise(DriverNotFoundThrowable(id = driverId))
+            ?: fail(LifecycleError.Unexpected(DriverNotFoundThrowable(id = driverId)))
 
         if (messagingDriver !is MessagingAdapter) {
-            raise(DriverUnsupportedAdapterThrowable(id = driverId, adapter = MessagingAdapter::class))
-        }
-
-        try {
-            val newBroker = messagingDriver.createMessagingBroker(gradeway.environment)
-            broker = CommonMessagingBroker(gradeway, newBroker)
-            broker!!.open().bind()
-
-            if (!broker!!.subscribe(MessagingConstants.SYNC_CHANNEL) { bytes -> handleIncoming(bytes) }) {
-                gradeway.logger.warn(
-                    "Failed to subscribe to the '${MessagingConstants.SYNC_CHANNEL}' messaging channel.",
+            fail(
+                LifecycleError.Unexpected(
+                    DriverUnsupportedAdapterThrowable(id = driverId, adapter = MessagingAdapter::class)
                 )
-            }
-        } catch (throwable: Throwable) {
-            raise(throwable)
+            )
+        }
+
+        val newBroker = messagingDriver.createMessagingBroker(gradeway.environment)
+        broker = CommonMessagingBroker(gradeway, newBroker)
+        broker!!.open().bind()
+
+        if (!broker!!.subscribe(MessagingConstants.SYNC_CHANNEL) { bytes -> handleIncoming(bytes) }) {
+            gradeway.logger.warn(
+                "Failed to subscribe to the '${MessagingConstants.SYNC_CHANNEL}' messaging channel.",
+            )
         }
     }
 
-    override fun disable(): Either<Throwable, Unit> = either {
-        try {
-            broker?.close()?.bind()
-            broker = null
-        } catch (throwable: Throwable) {
-            raise(throwable)
-        }
+    override fun disable(): LifecycleResult = lifecycle {
+        broker?.close()?.bind()
+        broker = null
     }
 
-    override fun reload(): Either<Throwable, Unit> = either {
-        disable()
-            .onLeft { raise(it) }
-            .onRight {
-                enable().bind()
-            }
+    override fun reload(): LifecycleResult = lifecycle {
+        disable().bind()
+        enable().bind()
     }
 
     @OptIn(ExperimentalSerializationApi::class)

@@ -15,6 +15,8 @@ import dev.gradienttim.gradeway.commands.extensions.requestConfirmation
 import dev.gradienttim.gradeway.commands.extensions.suggestStrings
 import dev.gradienttim.gradeway.managers.MigrationManager
 import dev.gradienttim.gradeway.registries.MigrationStrategyRegistry
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 
@@ -48,7 +50,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.migrationComman
 
                     requestConfirmation(source, commandContext, gradeway, rootLiteral) {
                         gradeway.migrations.migrate(strategy, file)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (error is MigrationManager.MigrateError.FileNotFound) {
                                     commandContext.sendTranslatedMessage(
                                         source,
@@ -70,7 +72,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.migrationComman
                                     return@requestConfirmation
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 commandContext.sendTranslatedMessage(
                                     source,
                                     Component.translatable(

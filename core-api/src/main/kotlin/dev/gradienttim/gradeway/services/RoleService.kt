@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
@@ -14,6 +13,7 @@ import dev.gradienttim.gradeway.event.EventCancelledError
 import dev.gradienttim.gradeway.services.shared.SharedAttributeService
 import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.spec.RoleCreateSpec
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
 /**
@@ -28,27 +28,27 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
      * @param actor The actor performing the operation.
      * @param name The name of the role to be created.
      * @param builder Configures further properties of the role before it is created.
-     * @return An instance of [Either] containing [CreateRoleError] if the creation fails,
+     * @return An instance of [GradewayResult] containing [CreateRoleError] if the creation fails,
      *         or the created role if the creation succeeds.
      */
     fun create(
         actor: Actor,
         name: String,
         builder: RoleCreateSpec.() -> Unit = {},
-    ): Either<CreateRoleError, RoleEntity>
+    ): GradewayResult<RoleEntity, CreateRoleError>
 
     /**
      * Deletes a role identified by the given unique identifier.
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the role to be deleted.
-     * @return An instance of [Either] containing [DeleteRoleError] if the deletion fails,
+     * @return An instance of [GradewayResult] containing [DeleteRoleError] if the deletion fails,
      *         or [Unit] if the deletion is successful.
      */
     fun delete(
         actor: Actor,
         id: UUID,
-    ): Either<DeleteRoleError, Unit>
+    ): GradewayResult<Unit, DeleteRoleError>
 
     /**
      * Updates the weight of a role identified by the specified unique identifier.
@@ -56,14 +56,14 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the role whose weight is to be updated.
      * @param weight The new weight to assign to the role.
-     * @return An instance of [Either] containing [SetWeightError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetWeightError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setWeight(
         actor: Actor,
         id: UUID,
         weight: Int,
-    ): Either<SetWeightError, Boolean>
+    ): GradewayResult<Boolean, SetWeightError>
 
     /**
      * Updates the weight of the specified role entity.
@@ -71,14 +71,14 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
      * @param actor The actor performing the operation.
      * @param entity The role entity whose weight is to be updated.
      * @param weight The new weight to assign to the role entity.
-     * @return An instance of [Either] containing [SetWeightError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetWeightError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setWeight(
         actor: Actor,
         entity: RoleEntity,
         weight: Int,
-    ): Either<SetWeightError, Boolean>
+    ): GradewayResult<Boolean, SetWeightError>
 
     /**
      * Updates the weight of a role identified by its unique identifier or name.
@@ -86,14 +86,14 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the role whose weight needs to be updated.
      * @param weight The new weight to assign to the role entity.
-     * @return An instance of [Either] containing [SetWeightError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetWeightError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setWeight(
         actor: Actor,
         idOrName: String,
         weight: Int,
-    ): Either<SetWeightError, Boolean>
+    ): GradewayResult<Boolean, SetWeightError>
 
     /**
      * Resolves the effective weight of a role, i.e., its own explicitly configured weight if set,
@@ -131,14 +131,14 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the role whose name is to be updated.
      * @param name The new name to assign to the role.
-     * @return An instance of [Either] containing [SetNameError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetNameError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setName(
         actor: Actor,
         id: UUID,
         name: String,
-    ): Either<SetNameError, Boolean>
+    ): GradewayResult<Boolean, SetNameError>
 
     /**
      * Updates the name of the specified role entity.
@@ -146,14 +146,14 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
      * @param actor The actor performing the operation.
      * @param entity The role entity whose name is to be updated.
      * @param name The new name to assign to the role entity.
-     * @return An instance of [Either] containing [SetNameError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetNameError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setName(
         actor: Actor,
         entity: RoleEntity,
         name: String,
-    ): Either<SetNameError, Boolean>
+    ): GradewayResult<Boolean, SetNameError>
 
     /**
      * Updates the name of the role identified by its current ID or name.
@@ -161,14 +161,14 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
      * @param actor The actor performing the operation.
      * @param idOrName The identifier or current name of the role whose name is to be updated.
      * @param name The new name to assign to the role.
-     * @return An instance of [Either] containing [SetNameError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetNameError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setName(
         actor: Actor,
         idOrName: String,
         name: String,
-    ): Either<SetNameError, Boolean>
+    ): GradewayResult<Boolean, SetNameError>
 
     /**
      * Retrieves a role entity by its unique identifier.
@@ -238,7 +238,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
     fun setDefault(
         actor: Actor,
         role: RoleEntity,
-    ): Either<SetDefaultError, Unit>
+    ): GradewayResult<Unit, SetDefaultError>
 
     /**
      * Makes the role identified by its ID or name the default role, replacing any previous default role.
@@ -250,7 +250,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
     fun setDefault(
         actor: Actor,
         idOrName: String,
-    ): Either<SetDefaultError, Unit>
+    ): GradewayResult<Unit, SetDefaultError>
 
     /**
      * Retrieves every role flagged as default, ordered by weight (highest first), then by name.
@@ -275,7 +275,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         role: RoleEntity,
         isDefault: Boolean,
-    ): Either<SetDefaultFlagError, Unit>
+    ): GradewayResult<Unit, SetDefaultFlagError>
 
     /**
      * Flags or unflags the role identified by its ID or name as default without touching any other role.
@@ -289,7 +289,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         idOrName: String,
         isDefault: Boolean,
-    ): Either<SetDefaultFlagError, Unit>
+    ): GradewayResult<Unit, SetDefaultFlagError>
 
     /**
      * Clears the default role, so new players no longer receive a role automatically.
@@ -299,7 +299,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
      */
     fun clearDefault(
         actor: Actor,
-    ): Either<ClearDefaultError, Unit>
+    ): GradewayResult<Unit, ClearDefaultError>
 
     /**
      * Adds an existing role as a parent of another role, so the child role inherits the parent's
@@ -315,7 +315,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         role: RoleEntity,
         parentId: UUID,
-    ): Either<AddParentError, RoleParentEntity>
+    ): GradewayResult<RoleParentEntity, AddParentError>
 
     /**
      * Adds an existing role as a parent of another role, so the child role inherits the parent's
@@ -331,7 +331,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         role: RoleEntity,
         parent: RoleEntity,
-    ): Either<AddParentError, RoleParentEntity>
+    ): GradewayResult<RoleParentEntity, AddParentError>
 
     /**
      * Adds an existing role as a parent of another role, identified by id or name, so the child role
@@ -347,7 +347,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         roleIdOrName: String,
         parentId: UUID,
-    ): Either<AddParentError, RoleParentEntity>
+    ): GradewayResult<RoleParentEntity, AddParentError>
 
     /**
      * Adds an existing role as a parent of another role, identified by id or name, so the child role
@@ -363,7 +363,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         roleIdOrName: String,
         parent: RoleEntity,
-    ): Either<AddParentError, RoleParentEntity>
+    ): GradewayResult<RoleParentEntity, AddParentError>
 
     /**
      * Adds an existing role as a child of another role, identified by id or name, so the new child
@@ -379,7 +379,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         parentIdOrName: String,
         childId: UUID,
-    ): Either<AddParentError, RoleParentEntity>
+    ): GradewayResult<RoleParentEntity, AddParentError>
 
     /**
      * Removes an existing parent-role relationship from a role.
@@ -393,7 +393,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         role: RoleEntity,
         parentId: UUID,
-    ): Either<RemoveParentError, Unit>
+    ): GradewayResult<Unit, RemoveParentError>
 
     /**
      * Removes an existing parent-role relationship from a role.
@@ -407,7 +407,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         role: RoleEntity,
         parent: RoleEntity,
-    ): Either<RemoveParentError, Unit>
+    ): GradewayResult<Unit, RemoveParentError>
 
     /**
      * Removes an existing parent-role relationship from a role, identified by id or name.
@@ -421,7 +421,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         roleIdOrName: String,
         parentId: UUID,
-    ): Either<RemoveParentError, Unit>
+    ): GradewayResult<Unit, RemoveParentError>
 
     /**
      * Removes an existing parent-role relationship from a role, identified by id or name.
@@ -435,7 +435,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         roleIdOrName: String,
         parent: RoleEntity,
-    ): Either<RemoveParentError, Unit>
+    ): GradewayResult<Unit, RemoveParentError>
 
     /**
      * Removes an existing parent-role relationship from a role, identified by id or name from the
@@ -450,7 +450,7 @@ interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
         actor: Actor,
         parentIdOrName: String,
         childId: UUID,
-    ): Either<RemoveParentError, Unit>
+    ): GradewayResult<Unit, RemoveParentError>
 
     sealed interface CreateRoleError {
         object Cancelled : CreateRoleError, EventCancelledError

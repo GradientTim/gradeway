@@ -4,9 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services.shared
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.services.PermissionService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
 /**
@@ -22,7 +22,7 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param id The unique identifier of the entity for which the permission is being set.
      * @param permission The name of the permission to set.
      * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
-     * @return An instance of [Either] containing either a [PermissionService.SetPermissionError] if an error occurs,
+     * @return An instance of [GradewayResult] containing either a [PermissionService.SetPermissionError] if an error occurs,
      *         or `true` if the update succeeds.
      */
     fun setPermission(
@@ -30,7 +30,7 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
         id: UUID,
         permission: String,
         enabled: Boolean = true,
-    ): Either<PermissionService.SetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.SetPermissionError>
 
     /**
      * Sets the specified permission for the given entity.
@@ -39,7 +39,7 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param entity The entity for which the permission is being set.
      * @param permission The name of the permission to set.
      * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
-     * @return An instance of [Either] containing either a [PermissionService.SetPermissionError] if an error occurs,
+     * @return An instance of [GradewayResult] containing either a [PermissionService.SetPermissionError] if an error occurs,
      *         or `true` if the update succeeds.
      */
     fun setPermission(
@@ -47,7 +47,7 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
         entity: TEntity,
         permission: String,
         enabled: Boolean = true,
-    ): Either<PermissionService.SetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.SetPermissionError>
 
     /**
      * Sets the specified permission for the entity identified by the given unique identifier or name.
@@ -56,7 +56,7 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param idOrName The unique identifier or name of the entity for which the permission is being set.
      * @param permission The name of the permission to set.
      * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
-     * @return An instance of [Either] containing either a [PermissionService.SetPermissionError] if an error occurs,
+     * @return An instance of [GradewayResult] containing either a [PermissionService.SetPermissionError] if an error occurs,
      *         or `true` if the update succeeds.
      */
     fun setPermission(
@@ -64,7 +64,7 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
         idOrName: String,
         permission: String,
         enabled: Boolean = true,
-    ): Either<PermissionService.SetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.SetPermissionError>
 
     /**
      * Sets multiple permissions for the entity identified by the given ID.
@@ -74,14 +74,14 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param permissions A map of permission names to their enabled states, where the map key represents the
      *                    permission name and the value represents whether the permission should be enabled (true)
      *                    or disabled (false).
-     * @return An [Either] containing either a [PermissionService.BulkSetPermissionError] if an error occurs
+     * @return A [GradewayResult] containing either a [PermissionService.BulkSetPermissionError] if an error occurs
      *         or `true` if the update succeeds.
      */
     fun setPermissions(
         actor: Actor,
         id: UUID,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError>
 
     /**
      * Sets multiple permissions for the specified entity.
@@ -91,14 +91,14 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param permissions A map of permission names to their enabled states, where the map key represents the
      *                    permission name and the value represents whether the permission should be enabled (true)
      *                    or disabled (false).
-     * @return An [Either] containing either a [PermissionService.BulkSetPermissionError] if an error occurs
+     * @return A [GradewayResult] containing either a [PermissionService.BulkSetPermissionError] if an error occurs
      *         or `true` if the update succeeds.
      */
     fun setPermissions(
         actor: Actor,
         entity: TEntity,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError>
 
     /**
      * Sets multiple permissions for the entity identified by the given unique identifier or name.
@@ -108,14 +108,14 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param permissions A map of permission names to their enabled states, where the map key represents the
      *                    permission name and the value represents whether the permission should be enabled (true)
      *                    or disabled (false).
-     * @return An [Either] containing either a [PermissionService.BulkSetPermissionError] if an error occurs
+     * @return A [GradewayResult] containing either a [PermissionService.BulkSetPermissionError] if an error occurs
      *         or `true` if the update succeeds.
      */
     fun setPermissions(
         actor: Actor,
         idOrName: String,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError>
 
     /**
      * Removes the specified permission for the entity identified by the given ID.
@@ -123,14 +123,14 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the entity whose permission is to be removed.
      * @param permission The name of the permission to unset.
-     * @return An [Either] containing either a [PermissionService.UnsetPermissionError] if an error occurs
+     * @return A [GradewayResult] containing either a [PermissionService.UnsetPermissionError] if an error occurs
      *         or `true` if the update succeeds.
      */
     fun unsetPermission(
         actor: Actor,
         id: UUID,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError>
 
     /**
      * Removes the specified permission for the given entity.
@@ -138,14 +138,14 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param actor The actor performing the operation.
      * @param entity The entity for which the permission is to be removed.
      * @param permission The name of the permission to unset.
-     * @return An [Either] containing either a [PermissionService.UnsetPermissionError] if an error occurs
+     * @return A [GradewayResult] containing either a [PermissionService.UnsetPermissionError] if an error occurs
      *         or `true` if the update succeeds.
      */
     fun unsetPermission(
         actor: Actor,
         entity: TEntity,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError>
 
     /**
      * Removes the specified permission for the entity identified by the given unique identifier or name.
@@ -153,14 +153,14 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the entity whose permission is to be removed.
      * @param permission The name of the permission to unset.
-     * @return An [Either] containing either a [PermissionService.UnsetPermissionError] if an error occurs
+     * @return A [GradewayResult] containing either a [PermissionService.UnsetPermissionError] if an error occurs
      *         or `true` if the update succeeds.
      */
     fun unsetPermission(
         actor: Actor,
         idOrName: String,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError>
 
     /**
      * Removes multiple permissions for the entity identified by the given ID.
@@ -168,14 +168,14 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the entity whose permissions are to be removed.
      * @param permissions A list of permission names to unset.
-     * @return An [Either] containing either a [PermissionService.BulkUnsetPermissionError] if an error occurs
+     * @return A [GradewayResult] containing either a [PermissionService.BulkUnsetPermissionError] if an error occurs
      *         or `true` if the update succeeds.
      */
     fun unsetPermissions(
         actor: Actor,
         id: UUID,
         permissions: List<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError>
 
     /**
      * Removes multiple permissions for the specified entity.
@@ -183,14 +183,14 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param actor The actor performing the operation.
      * @param entity The entity for which permissions are to be removed.
      * @param permissions A list of permission names to unset from the specified entity.
-     * @return An [Either] containing either a [PermissionService.BulkUnsetPermissionError] if an error occurs
+     * @return A [GradewayResult] containing either a [PermissionService.BulkUnsetPermissionError] if an error occurs
      *         or `true` if the update succeeds.
      */
     fun unsetPermissions(
         actor: Actor,
         entity: TEntity,
         permissions: List<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError>
 
     /**
      * Removes multiple permissions for the entity identified by the given unique identifier or name.
@@ -198,53 +198,53 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the entity whose permissions are to be removed.
      * @param permissions A list of permission names to unset from the specified entity.
-     * @return An [Either] containing either a [PermissionService.BulkUnsetPermissionError] if an error occurs
+     * @return A [GradewayResult] containing either a [PermissionService.BulkUnsetPermissionError] if an error occurs
      *         or `true` if the update succeeds.
      */
     fun unsetPermissions(
         actor: Actor,
         idOrName: String,
         permissions: List<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError>
 
     /**
      * Clears all permissions associated with the entity identified by the given unique identifier.
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the entity whose permissions are to be cleared.
-     * @return An [Either] containing either a [PermissionService.ClearPermissionsError] if an error occurs
+     * @return A [GradewayResult] containing either a [PermissionService.ClearPermissionsError] if an error occurs
      *         or `true` if the update succeeds.
      */
     fun clearPermissions(
         actor: Actor,
         id: UUID,
-    ): Either<PermissionService.ClearPermissionsError, Unit>
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError>
 
     /**
      * Clears all permissions associated with the specified entity.
      *
      * @param actor The actor performing the operation.
      * @param entity The entity whose permissions are to be cleared.
-     * @return An [Either] containing either a [PermissionService.ClearPermissionsError] if an error occurs during
+     * @return A [GradewayResult] containing either a [PermissionService.ClearPermissionsError] if an error occurs during
      *         or `true` if the update succeeds.
      */
     fun clearPermissions(
         actor: Actor,
         entity: TEntity,
-    ): Either<PermissionService.ClearPermissionsError, Unit>
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError>
 
     /**
      * Clears all permissions associated with the entity identified by the given unique identifier or name.
      *
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the entity whose permissions are to be cleared.
-     * @return An [Either] containing either a [PermissionService.ClearPermissionsError] if an error occurs during
+     * @return A [GradewayResult] containing either a [PermissionService.ClearPermissionsError] if an error occurs during
      *         or `true` if the update succeeds.
      */
     fun clearPermissions(
         actor: Actor,
         idOrName: String,
-    ): Either<PermissionService.ClearPermissionsError, Unit>
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError>
 
     /**
      * Checks whether the entity identified by the given ID has the specified permission.

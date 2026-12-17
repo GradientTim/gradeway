@@ -4,12 +4,12 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.reference
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.track.TrackEntity
 import dev.gradienttim.gradeway.entity.track.TrackStageEntity
 import dev.gradienttim.gradeway.services.track.PlayerTrackService.DemotePlayerError
 import dev.gradienttim.gradeway.services.track.PlayerTrackService.PromotePlayerError
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
 /**
@@ -31,10 +31,10 @@ interface TrackReference {
      *
      * @param actor The actor performing the operation.
      * @param trackId The unique identifier of the track to be promoted.
-     * @return An [Either] containing either a [PromotePlayerError] if the promotion fails,
+     * @return A [GradewayResult] containing either a [PromotePlayerError] if the promotion fails,
      *         or [Unit] if the promotion is successful.
      */
-    fun promote(actor: Actor, trackId: UUID): Either<PromotePlayerError, Unit>
+    fun promote(actor: Actor, trackId: UUID): GradewayResult<Unit, PromotePlayerError>
 
     /**
      * Promotes the given track to its next stage.
@@ -46,10 +46,10 @@ interface TrackReference {
      *
      * @param actor The actor performing the operation.
      * @param track The [TrackEntity] representing the track to be promoted.
-     * @return An [Either] containing a [PromotePlayerError] if the promotion fails, or [Unit]
+     * @return A [GradewayResult] containing a [PromotePlayerError] if the promotion fails, or [Unit]
      *         if the promotion is successful.
      */
-    fun promote(actor: Actor, track: TrackEntity): Either<PromotePlayerError, Unit>
+    fun promote(actor: Actor, track: TrackEntity): GradewayResult<Unit, PromotePlayerError>
 
     /**
      * Demotes the track identified by the given track ID to its previous stage.
@@ -61,9 +61,9 @@ interface TrackReference {
      *
      * @param actor The actor performing the operation.
      * @param trackId The unique identifier of the track to be demoted.
-     * @return An [Either] containing a [DemotePlayerError] if the demotion fails, or [Unit] if the demotion is successful.
+     * @return A [GradewayResult] containing a [DemotePlayerError] if the demotion fails, or [Unit] if the demotion is successful.
      */
-    fun demote(actor: Actor, trackId: UUID): Either<DemotePlayerError, Unit>
+    fun demote(actor: Actor, trackId: UUID): GradewayResult<Unit, DemotePlayerError>
 
     /**
      * Demotes the given track to its previous stage.
@@ -75,9 +75,9 @@ interface TrackReference {
      *
      * @param actor The actor performing the operation.
      * @param track The [TrackEntity] representing the track to be demoted.
-     * @return An [Either] containing a [DemotePlayerError] if the demotion fails, or [Unit] if the demotion is successful.
+     * @return A [GradewayResult] containing a [DemotePlayerError] if the demotion fails, or [Unit] if the demotion is successful.
      */
-    fun demote(actor: Actor, track: TrackEntity): Either<DemotePlayerError, Unit>
+    fun demote(actor: Actor, track: TrackEntity): GradewayResult<Unit, DemotePlayerError>
 
     /**
      * Retrieves the current stage of the track specified by the given track ID.

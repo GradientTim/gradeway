@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.track.TrackEntity
@@ -12,6 +11,7 @@ import dev.gradienttim.gradeway.entity.track.TrackStageEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
 import dev.gradienttim.gradeway.services.track.PlayerTrackService
 import dev.gradienttim.gradeway.spec.TrackCreateSpec
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
 interface TrackService : PlayerTrackService {
@@ -33,7 +33,7 @@ interface TrackService : PlayerTrackService {
         actor: Actor,
         slug: String,
         builder: TrackCreateSpec.() -> Unit = {},
-    ): Either<CreateTrackError, TrackEntity>
+    ): GradewayResult<TrackEntity, CreateTrackError>
 
     /**
      * Deletes a track identified by the given UUID.
@@ -49,7 +49,7 @@ interface TrackService : PlayerTrackService {
     fun deleteTrack(
         actor: Actor,
         id: UUID,
-    ): Either<DeleteTrackError, Unit>
+    ): GradewayResult<Unit, DeleteTrackError>
 
     /**
      * Deletes the specified track from the system.
@@ -64,7 +64,7 @@ interface TrackService : PlayerTrackService {
     fun deleteTrack(
         actor: Actor,
         track: TrackEntity,
-    ): Either<DeleteTrackError, Unit>
+    ): GradewayResult<Unit, DeleteTrackError>
 
     /**
      * Deletes a track identified by the given ID or slug.
@@ -80,7 +80,7 @@ interface TrackService : PlayerTrackService {
     fun deleteTrack(
         actor: Actor,
         idOrSlug: String,
-    ): Either<DeleteTrackError, Unit>
+    ): GradewayResult<Unit, DeleteTrackError>
 
     /**
      * Changes the slug of the track identified by the given UUID.
@@ -94,7 +94,7 @@ interface TrackService : PlayerTrackService {
         actor: Actor,
         id: UUID,
         slug: String,
-    ): Either<SetSlugError, Unit>
+    ): GradewayResult<Unit, SetSlugError>
 
     /**
      * Changes the slug of the specified track.
@@ -108,7 +108,7 @@ interface TrackService : PlayerTrackService {
         actor: Actor,
         track: TrackEntity,
         slug: String,
-    ): Either<SetSlugError, Unit>
+    ): GradewayResult<Unit, SetSlugError>
 
     /**
      * Changes the slug of the track identified by the given ID or current slug.
@@ -122,7 +122,7 @@ interface TrackService : PlayerTrackService {
         actor: Actor,
         idOrSlug: String,
         slug: String,
-    ): Either<SetSlugError, Unit>
+    ): GradewayResult<Unit, SetSlugError>
 
     /**
      * Adds a stage to the specified track using the provided track and role identifiers.
@@ -140,7 +140,7 @@ interface TrackService : PlayerTrackService {
         actor: Actor,
         trackId: UUID,
         roleId: UUID,
-    ): Either<AddStageError, TrackStageEntity>
+    ): GradewayResult<TrackStageEntity, AddStageError>
 
     /**
      * Adds a stage to the specified track using the given `TrackEntity` and `RoleEntity` references.
@@ -159,7 +159,7 @@ interface TrackService : PlayerTrackService {
         actor: Actor,
         track: TrackEntity,
         role: RoleEntity,
-    ): Either<AddStageError, TrackStageEntity>
+    ): GradewayResult<TrackStageEntity, AddStageError>
 
     /**
      * Adds a stage to a track using the specified track identifier (or slug) and role identifier.
@@ -179,7 +179,7 @@ interface TrackService : PlayerTrackService {
         actor: Actor,
         trackIdOrSlug: String,
         roleId: UUID,
-    ): Either<AddStageError, TrackStageEntity>
+    ): GradewayResult<TrackStageEntity, AddStageError>
 
     /**
      * Removes a stage identified by the specified unique identifier.
@@ -195,7 +195,7 @@ interface TrackService : PlayerTrackService {
     fun removeStage(
         actor: Actor,
         stageId: UUID,
-    ): Either<RemoveStageError, Unit>
+    ): GradewayResult<Unit, RemoveStageError>
 
     /**
      * Removes the specified stage from the system.
@@ -210,7 +210,7 @@ interface TrackService : PlayerTrackService {
     fun removeStage(
         actor: Actor,
         stage: TrackStageEntity,
-    ): Either<RemoveStageError, Unit>
+    ): GradewayResult<Unit, RemoveStageError>
 
     /**
      * Moves the stage identified by the given UUID to a new position within its track.
@@ -227,7 +227,7 @@ interface TrackService : PlayerTrackService {
         actor: Actor,
         stageId: UUID,
         index: Int,
-    ): Either<MoveStageError, TrackStageEntity>
+    ): GradewayResult<TrackStageEntity, MoveStageError>
 
     /**
      * Moves the specified stage to a new position within its track.
@@ -244,7 +244,7 @@ interface TrackService : PlayerTrackService {
         actor: Actor,
         stage: TrackStageEntity,
         index: Int,
-    ): Either<MoveStageError, TrackStageEntity>
+    ): GradewayResult<TrackStageEntity, MoveStageError>
 
     /**
      * Retrieves a track entity by its unique identifier.

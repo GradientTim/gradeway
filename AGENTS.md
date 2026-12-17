@@ -120,9 +120,12 @@ also deregisters from Koin's global context, which a plain `close()` doesn't, so
 
 ### Error handling
 
-Manager/service methods that can fail return Arrow's `Either<Throwable, T>`, composed with
-`either { ... }` / `raise(...)` blocks rather than thrown exceptions - follow this convention for new manager/service
-code instead of introducing exceptions or nullable-return error signaling.
+Manager/service methods that can fail return `GradewayResult<T, E>` (`core-api/.../utilities/result/`) with a sealed
+error type, composed with `resulted(onException) { ... }` / `fail(...)` / `bind()` rather than thrown exceptions.
+Lifecycle methods return `LifecycleResult` and use `lifecycle { ... }`; audited service operations use
+`gradeway.audited(actor, onException) { ... }`. Follow this convention for new manager/service code instead of
+introducing exceptions or nullable-return error signaling. Never call `fail`/`bind` inside a `try` that catches
+`Throwable`, it swallows the failure - map exceptions in `onException` instead.
 
 ### Persistence
 

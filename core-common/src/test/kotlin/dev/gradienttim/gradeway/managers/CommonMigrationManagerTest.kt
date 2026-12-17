@@ -4,8 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.TestScheduler
@@ -17,6 +15,9 @@ import dev.gradienttim.gradeway.platform.KnownPermissionSource
 import dev.gradienttim.gradeway.registries.MigrationStrategyRegistry
 import dev.gradienttim.gradeway.strategies.LuckPermsMigrationStrategy
 import dev.gradienttim.gradeway.strategy.MigrationStrategy
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import java.io.File
 import java.nio.file.Files
 import java.util.*
@@ -29,9 +30,9 @@ import kotlin.test.assertSame
 private class FakeMigrationStrategy(override val type: String) : MigrationStrategy {
     var migratedFile: File? = null
 
-    override fun migrate(file: File): Either<Throwable, Unit> {
+    override fun migrate(file: File): GradewayResult<Unit, Throwable> {
         migratedFile = file
-        return Either.Right(Unit)
+        return GradewayResult.Success(Unit)
     }
 }
 
@@ -69,7 +70,7 @@ class CommonMigrationManagerTest {
 
         val result = manager.migrate("unregistered-${UUID.randomUUID()}", "data.tar.gz")
 
-        assertEquals(MigrationManager.MigrateError.StrategyNotRegistered, result.leftOrNull())
+        assertEquals(MigrationManager.MigrateError.StrategyNotRegistered, result.errorOrNull())
     }
 
     @Test
@@ -80,7 +81,7 @@ class CommonMigrationManagerTest {
 
         val result = manager.migrate(type, "does-not-exist.tar.gz")
 
-        assertEquals(MigrationManager.MigrateError.FileNotFound, result.leftOrNull())
+        assertEquals(MigrationManager.MigrateError.FileNotFound, result.errorOrNull())
     }
 
     @Test
@@ -91,7 +92,7 @@ class CommonMigrationManagerTest {
 
         val result = manager.migrate(type, "../../etc/passwd")
 
-        assertEquals(MigrationManager.MigrateError.FileNotFound, result.leftOrNull())
+        assertEquals(MigrationManager.MigrateError.FileNotFound, result.errorOrNull())
     }
 
     @Test

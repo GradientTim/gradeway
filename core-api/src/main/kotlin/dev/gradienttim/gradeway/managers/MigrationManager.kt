@@ -4,9 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.strategy.MigrationStrategy
 import dev.gradienttim.gradeway.utilities.lifecycle.Unloadable
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 
 /**
  * Interface for managing migration operations.
@@ -41,9 +41,9 @@ interface MigrationManager : Unloadable {
      *             identify the appropriate migration strategy.
      * @param fileName The name of the file to which the migration operation will be applied.
      *                 The file serves as the input for the migration process.
-     * @return An `Either` containing a `MigrateError` on failure, or `Unit` on successful migration.
+     * @return A `GradewayResult` containing a `MigrateError` on failure, or `Unit` on successful migration.
      */
-    fun migrate(type: String, fileName: String): Either<MigrateError, Unit>
+    fun migrate(type: String, fileName: String): GradewayResult<Unit, MigrateError>
 
     /**
      * Executes a migration operation based on the provided migration strategy and file name.
@@ -56,9 +56,9 @@ interface MigrationManager : Unloadable {
      * @param strategy The migration strategy to be applied. This parameter defines the specific rules
      *                 and behavior for processing the migration.
      * @param fileName The name of the file on which the migration operation is to be performed.
-     * @return An `Either` containing a `MigrateError` if the migration fails, or `Unit` if it succeeds.
+     * @return A `GradewayResult` containing a `MigrateError` if the migration fails, or `Unit` if it succeeds.
      */
-    fun migrate(strategy: MigrationStrategy, fileName: String): Either<MigrateError, Unit>
+    fun migrate(strategy: MigrationStrategy, fileName: String): GradewayResult<Unit, MigrateError>
 
     sealed interface MigrateError {
         object FileNotFound : MigrateError

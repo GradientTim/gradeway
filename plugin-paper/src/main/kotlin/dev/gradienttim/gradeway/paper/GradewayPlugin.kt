@@ -19,6 +19,8 @@ import dev.gradienttim.gradeway.paper.notification.PaperIngameNotificationPlatfo
 import dev.gradienttim.gradeway.paper.platform.FoliaScheduler
 import dev.gradienttim.gradeway.paper.platform.PaperKnownPermissionSource
 import dev.gradienttim.gradeway.platform.CommonLogger
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import io.papermc.paper.ServerBuildInfo
 import io.papermc.paper.command.brigadier.Commands
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
@@ -41,10 +43,10 @@ class GradewayPlugin : JavaPlugin() {
 
     override fun onEnable() {
         gradeway.load()
-            .onLeft { throwable ->
-                slF4JLogger.error("Failed to load Gradeway: ${throwable.message}")
+            .onFailure { throwable ->
+                slF4JLogger.error("Failed to load Gradeway: ${throwable.cause().message}")
             }
-            .onRight {
+            .onSuccess {
                 gradeway.drivers.registerDriver(
                     id = "plugin-message",
                     type = DriverType.MESSAGING,
@@ -58,10 +60,10 @@ class GradewayPlugin : JavaPlugin() {
                 )
 
                 gradeway.enable()
-                    .onLeft { throwable ->
-                        slF4JLogger.error("Failed to enable Gradeway: ${throwable.message}")
+                    .onFailure { throwable ->
+                        slF4JLogger.error("Failed to enable Gradeway: ${throwable.cause().message}")
                     }
-                    .onRight {
+                    .onSuccess {
                         registerEvents()
                         registerCommands()
                     }
@@ -70,10 +72,10 @@ class GradewayPlugin : JavaPlugin() {
 
     override fun onDisable() {
         gradeway.disable()
-            .onLeft { slF4JLogger.error("Failed to disable Gradeway: ${it.message}") }
-            .onRight {
+            .onFailure { slF4JLogger.error("Failed to disable Gradeway: ${it.cause().message}") }
+            .onSuccess {
                 gradeway.unload()
-                    .onLeft { slF4JLogger.error("Failed to unload Gradeway: ${it.message}") }
+                    .onFailure { slF4JLogger.error("Failed to unload Gradeway: ${it.cause().message}") }
             }
     }
 

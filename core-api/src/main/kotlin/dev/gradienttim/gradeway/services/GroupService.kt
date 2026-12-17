@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.entity.group.GroupPermissionEntity
@@ -13,6 +12,7 @@ import dev.gradienttim.gradeway.entity.role.RoleGroupEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
 import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.spec.GroupCreateSpec
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -33,53 +33,53 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param name The name of the group to be created. It must be unique and non-empty.
      * @param builder Configures further properties of the group before it is created.
-     * @return An `Either` instance containing a `CreateGroupError` if there was an error during creation,
+     * @return A `GradewayResult` instance containing a `CreateGroupError` if there was an error during creation,
      *         or the successfully created `GroupEntity` object.
      */
     fun create(
         actor: Actor,
         name: String,
         builder: GroupCreateSpec.() -> Unit = {},
-    ): Either<CreateGroupError, GroupEntity>
+    ): GradewayResult<GroupEntity, CreateGroupError>
 
     /**
      * Deletes a group entity identified by the provided UUID.
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the group to be deleted.
-     * @return An `Either` instance containing a `DeleteGroupError` if the deletion fails,
+     * @return A `GradewayResult` instance containing a `DeleteGroupError` if the deletion fails,
      *         or `Unit` if the operation is successful.
      */
     fun delete(
         actor: Actor,
         id: UUID,
-    ): Either<DeleteGroupError, Unit>
+    ): GradewayResult<Unit, DeleteGroupError>
 
     /**
      * Deletes the specified group entity.
      *
      * @param actor The actor performing the operation.
      * @param entity The `GroupEntity` instance to be deleted.
-     * @return An `Either` containing a `DeleteGroupError` if the deletion fails,
+     * @return A `GradewayResult` containing a `DeleteGroupError` if the deletion fails,
      *         or `Unit` if the operation is successful.
      */
     fun delete(
         actor: Actor,
         entity: GroupEntity,
-    ): Either<DeleteGroupError, Unit>
+    ): GradewayResult<Unit, DeleteGroupError>
 
     /**
      * Deletes a group entity identified by its name or unique identifier.
      *
      * @param actor The actor performing the operation.
      * @param idOrName The name or unique identifier of the group to delete. It must be a non-empty string.
-     * @return An `Either` instance containing a `DeleteGroupError` if the deletion fails,
+     * @return A `GradewayResult` instance containing a `DeleteGroupError` if the deletion fails,
      *         or `Unit` if the operation is successful.
      */
     fun delete(
         actor: Actor,
         idOrName: String,
-    ): Either<DeleteGroupError, Unit>
+    ): GradewayResult<Unit, DeleteGroupError>
 
     /**
      * Updates the name of a group entity identified by the given UUID.
@@ -87,14 +87,14 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the group whose name is to be updated.
      * @param name The new name to be assigned to the group. It must be unique and non-empty.
-     * @return An `Either` instance containing a `SetNameError` if there is a failure during the operation,
+     * @return A `GradewayResult` instance containing a `SetNameError` if there is a failure during the operation,
      *         or `Unit` if the name is successfully updated.
      */
     fun setName(
         actor: Actor,
         id: UUID,
         name: String,
-    ): Either<SetNameError, Unit>
+    ): GradewayResult<Unit, SetNameError>
 
     /**
      * Updates the name of the specified group entity.
@@ -102,14 +102,14 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param entity The `GroupEntity` instance whose name is to be updated.
      * @param name The new name to be assigned to the group. It must be unique and non-empty.
-     * @return An `Either` instance containing a `SetNameError` if the operation fails,
+     * @return A `GradewayResult` instance containing a `SetNameError` if the operation fails,
      *         or `Unit` if the name is successfully updated.
      */
     fun setName(
         actor: Actor,
         entity: GroupEntity,
         name: String,
-    ): Either<SetNameError, Unit>
+    ): GradewayResult<Unit, SetNameError>
 
     /**
      * Updates the name of a group entity identified by its name or unique identifier.
@@ -117,13 +117,13 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param idOrName A string representing the name or unique identifier of the group. It must be non-empty.
      * @param name The new name to be assigned to the group. It must be unique and non-empty.
-     * @return An `Either` instance containing a `SetNameError` if the operation fails, or `Unit` if the name is successfully updated.
+     * @return A `GradewayResult` instance containing a `SetNameError` if the operation fails, or `Unit` if the name is successfully updated.
      */
     fun setName(
         actor: Actor,
         idOrName: String,
         name: String,
-    ): Either<SetNameError, Unit>
+    ): GradewayResult<Unit, SetNameError>
 
     /**
      * Sets the default weight for a group entity identified by the given UUID.
@@ -131,14 +131,14 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the group for which the default weight is to be set.
      * @param defaultWeight The default weight value to be assigned to the group.
-     * @return An `Either` instance containing a `SetDefaultWeightError` if an error occurs during the operation,
+     * @return A `GradewayResult` instance containing a `SetDefaultWeightError` if an error occurs during the operation,
      *         or `Unit` if the default weight is successfully set.
      */
     fun setDefaultWeight(
         actor: Actor,
         id: UUID,
         defaultWeight: Int,
-    ): Either<SetDefaultWeightError, Unit>
+    ): GradewayResult<Unit, SetDefaultWeightError>
 
     /**
      * Sets the default weight for a given group entity.
@@ -146,14 +146,14 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param entity The `GroupEntity` instance whose default weight is to be set.
      * @param defaultWeight The default weight value to assign to the group.
-     * @return An `Either` containing a `SetDefaultWeightError` if an error occurs during the operation,
+     * @return A `GradewayResult` containing a `SetDefaultWeightError` if an error occurs during the operation,
      *         or `Unit` if the default weight is successfully set.
      */
     fun setDefaultWeight(
         actor: Actor,
         entity: GroupEntity,
         defaultWeight: Int,
-    ): Either<SetDefaultWeightError, Unit>
+    ): GradewayResult<Unit, SetDefaultWeightError>
 
     /**
      * Sets the default weight for a group entity identified by its name or unique identifier.
@@ -161,14 +161,14 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param idOrName A string representing the name or unique identifier of the group. It must be non-empty.
      * @param defaultWeight The default weight value to assign to the group entity.
-     * @return An `Either` containing a `SetDefaultWeightError` if an error occurs during the operation,
+     * @return A `GradewayResult` containing a `SetDefaultWeightError` if an error occurs during the operation,
      *         or `Unit` if the default weight is successfully set.
      */
     fun setDefaultWeight(
         actor: Actor,
         idOrName: String,
         defaultWeight: Int,
-    ): Either<SetDefaultWeightError, Unit>
+    ): GradewayResult<Unit, SetDefaultWeightError>
 
     /**
      * Retrieves a group entity based on its unique identifier.
@@ -209,14 +209,14 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param groupId The unique identifier of the group to which the role will be added.
      * @param roleId The unique identifier of the role to be added to the group.
-     * @return An `Either` instance containing an `AddTargetError` if an error occurs during the operation,
+     * @return A `GradewayResult` instance containing an `AddTargetError` if an error occurs during the operation,
      *         or the resulting `RoleGroupEntity` if the association is successful.
      */
     fun addRoleToGroup(
         actor: Actor,
         groupId: UUID,
         roleId: UUID,
-    ): Either<AddTargetError, RoleGroupEntity>
+    ): GradewayResult<RoleGroupEntity, AddTargetError>
 
     /**
      * Associates a role with a group, linking them together in the system.
@@ -224,14 +224,14 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param groupId The unique identifier of the group to which the role will be added.
      * @param role The role entity to be added to the specified group.
-     * @return An `Either` containing `RoleGroupEntity` if the operation is successful,
+     * @return A `GradewayResult` containing `RoleGroupEntity` if the operation is successful,
      *         or `AddTargetError` if there is an error during the process.
      */
     fun addRoleToGroup(
         actor: Actor,
         groupId: UUID,
         role: RoleEntity,
-    ): Either<AddTargetError, RoleGroupEntity>
+    ): GradewayResult<RoleGroupEntity, AddTargetError>
 
     /**
      * Associates a role with a group identified by its ID or name.
@@ -249,7 +249,7 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
         actor: Actor,
         groupIdOrName: String,
         roleId: UUID,
-    ): Either<AddTargetError, RoleGroupEntity>
+    ): GradewayResult<RoleGroupEntity, AddTargetError>
 
     /**
      * Adds a role to a specified group by its ID or name.
@@ -263,7 +263,7 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
         actor: Actor,
         groupIdOrName: String,
         role: RoleEntity,
-    ): Either<AddTargetError, RoleGroupEntity>
+    ): GradewayResult<RoleGroupEntity, AddTargetError>
 
     /**
      * Associates a role with a specified group.
@@ -277,7 +277,7 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
         actor: Actor,
         group: GroupEntity,
         roleId: UUID,
-    ): Either<AddTargetError, RoleGroupEntity>
+    ): GradewayResult<RoleGroupEntity, AddTargetError>
 
     /**
      * Associates a specified role with a specified group.
@@ -291,7 +291,7 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
         actor: Actor,
         group: GroupEntity,
         role: RoleEntity,
-    ): Either<AddTargetError, RoleGroupEntity>
+    ): GradewayResult<RoleGroupEntity, AddTargetError>
 
     /**
      * Removes a role from a specified group.
@@ -305,7 +305,7 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
         actor: Actor,
         groupId: UUID,
         roleId: UUID,
-    ): Either<RemoveTargetError, Unit>
+    ): GradewayResult<Unit, RemoveTargetError>
 
     /**
      * Removes a specified role from a group identified by its unique ID.
@@ -313,13 +313,13 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param groupId The unique identifier of the group from which the role will be removed.
      * @param role The role entity to be removed from the group.
-     * @return An `Either` type that contains a RemoveTargetError on failure or Unit on success.
+     * @return A `GradewayResult` type that contains a RemoveTargetError on failure or Unit on success.
      */
     fun removeRoleFromGroup(
         actor: Actor,
         groupId: UUID,
         role: RoleEntity,
-    ): Either<RemoveTargetError, Unit>
+    ): GradewayResult<Unit, RemoveTargetError>
 
     /**
      * Removes a role from a specified group.
@@ -327,13 +327,13 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param groupIdOrName The identifier or name of the group from which the role should be removed.
      * @param roleId The unique identifier of the role to be removed.
-     * @return An `Either` containing a `RemoveTargetError` if the operation fails, or `Unit` if the role is successfully removed.
+     * @return A `GradewayResult` containing a `RemoveTargetError` if the operation fails, or `Unit` if the role is successfully removed.
      */
     fun removeRoleFromGroup(
         actor: Actor,
         groupIdOrName: String,
         roleId: UUID,
-    ): Either<RemoveTargetError, Unit>
+    ): GradewayResult<Unit, RemoveTargetError>
 
     /**
      * Removes a specific role from a group identified by its ID or name.
@@ -341,13 +341,13 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @param actor The actor performing the operation.
      * @param groupIdOrName The unique identifier or name of the group from which the role will be removed.
      * @param role The role entity to be removed from the group.
-     * @return An `Either` containing a `RemoveTargetError` if the operation fails, or `Unit` if the role is successfully removed.
+     * @return A `GradewayResult` containing a `RemoveTargetError` if the operation fails, or `Unit` if the role is successfully removed.
      */
     fun removeRoleFromGroup(
         actor: Actor,
         groupIdOrName: String,
         role: RoleEntity,
-    ): Either<RemoveTargetError, Unit>
+    ): GradewayResult<Unit, RemoveTargetError>
 
     /**
      * Removes a role with the specified roleId from the given group.
@@ -361,7 +361,7 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
         actor: Actor,
         group: GroupEntity,
         roleId: UUID,
-    ): Either<RemoveTargetError, Unit>
+    ): GradewayResult<Unit, RemoveTargetError>
 
     /**
      * Removes the specified role from the given group.
@@ -379,7 +379,7 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
         actor: Actor,
         group: GroupEntity,
         role: RoleEntity,
-    ): Either<RemoveTargetError, Unit>
+    ): GradewayResult<Unit, RemoveTargetError>
 
     sealed interface CreateGroupError {
         object Cancelled : CreateGroupError, EventCancelledError

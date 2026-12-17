@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
@@ -14,6 +13,8 @@ import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.messaging.payloads.*
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -42,14 +43,14 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.roles.create(Actor.System, name)
 
-        assertEquals(RoleService.CreateRoleError.EntityAlreadyExists, result.leftOrNull())
+        assertEquals(RoleService.CreateRoleError.EntityAlreadyExists, result.errorOrNull())
     }
 
     @Test
     fun `create rejects an invalid name`() {
         val result = gradeway.roles.create(Actor.System, "")
 
-        assertEquals(RoleService.CreateRoleError.InvalidName, result.leftOrNull())
+        assertEquals(RoleService.CreateRoleError.InvalidName, result.errorOrNull())
     }
 
     @Test
@@ -67,7 +68,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.roles.addParent(Actor.System, role, role)
 
-        assertEquals(RoleService.AddParentError.SelfReference, result.leftOrNull())
+        assertEquals(RoleService.AddParentError.SelfReference, result.errorOrNull())
     }
 
     @Test
@@ -78,7 +79,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.roles.addParent(Actor.System, role, parent)
 
-        assertEquals(RoleService.AddParentError.AlreadyParent, result.leftOrNull())
+        assertEquals(RoleService.AddParentError.AlreadyParent, result.errorOrNull())
     }
 
     @Test
@@ -92,7 +93,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.roles.addParent(Actor.System, grandparent, child)
 
-        assertEquals(RoleService.AddParentError.CyclicRelation, result.leftOrNull())
+        assertEquals(RoleService.AddParentError.CyclicRelation, result.errorOrNull())
     }
 
     @Test
@@ -120,7 +121,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.roles.removeParent(Actor.System, role, parent)
 
-        assertEquals(RoleService.RemoveParentError.NotParent, result.leftOrNull())
+        assertEquals(RoleService.RemoveParentError.NotParent, result.errorOrNull())
     }
 
     @Test
@@ -217,11 +218,11 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             RoleService.SetDefaultError.AlreadyDefault,
-            gradeway.roles.setDefault(Actor.System, role).leftOrNull(),
+            gradeway.roles.setDefault(Actor.System, role).errorOrNull(),
         )
         assertEquals(
             RoleService.SetDefaultError.EntityNotFound,
-            gradeway.roles.setDefault(Actor.System, UUID.randomUUID().toString()).leftOrNull()
+            gradeway.roles.setDefault(Actor.System, UUID.randomUUID().toString()).errorOrNull()
         )
     }
 
@@ -235,7 +236,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
         assertNull(gradeway.roles.getDefaultRole())
         assertEquals(
             RoleService.ClearDefaultError.NoDefaultRole,
-            gradeway.roles.clearDefault(Actor.System).leftOrNull(),
+            gradeway.roles.clearDefault(Actor.System).errorOrNull(),
         )
     }
 
@@ -307,17 +308,17 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             RoleService.SetDefaultFlagError.FlagAlreadySet,
-            gradeway.roles.setDefaultFlag(Actor.System, role, true).leftOrNull()
+            gradeway.roles.setDefaultFlag(Actor.System, role, true).errorOrNull()
         )
         gradeway.roles.setDefaultFlag(Actor.System, role, false).getOrElse { error(it.toString()) }
         assertTrue(gradeway.roles.getDefaultRoles().isEmpty())
         assertEquals(
             RoleService.SetDefaultFlagError.FlagAlreadySet,
-            gradeway.roles.setDefaultFlag(Actor.System, role, false).leftOrNull()
+            gradeway.roles.setDefaultFlag(Actor.System, role, false).errorOrNull()
         )
         assertEquals(
             RoleService.SetDefaultFlagError.EntityNotFound,
-            gradeway.roles.setDefaultFlag(Actor.System, UUID.randomUUID().toString(), true).leftOrNull()
+            gradeway.roles.setDefaultFlag(Actor.System, UUID.randomUUID().toString(), true).errorOrNull()
         )
     }
 
@@ -336,18 +337,18 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
         val role = createRole()
         val other = createRole()
 
-        assertEquals(RoleService.SetNameError.InvalidName, gradeway.roles.setName(Actor.System, role, "").leftOrNull())
+        assertEquals(RoleService.SetNameError.InvalidName, gradeway.roles.setName(Actor.System, role, "").errorOrNull())
         assertEquals(
             RoleService.SetNameError.NameAlreadySet,
-            gradeway.roles.setName(Actor.System, role, role.name).leftOrNull(),
+            gradeway.roles.setName(Actor.System, role, role.name).errorOrNull(),
         )
         assertEquals(
             RoleService.SetNameError.NameAlreadyExists,
-            gradeway.roles.setName(Actor.System, role, other.name).leftOrNull(),
+            gradeway.roles.setName(Actor.System, role, other.name).errorOrNull(),
         )
         assertEquals(
             RoleService.SetNameError.EntityNotFound,
-            gradeway.roles.setName(Actor.System, UUID.randomUUID().toString(), uniqueName("role")).leftOrNull()
+            gradeway.roles.setName(Actor.System, UUID.randomUUID().toString(), uniqueName("role")).errorOrNull()
         )
     }
 }

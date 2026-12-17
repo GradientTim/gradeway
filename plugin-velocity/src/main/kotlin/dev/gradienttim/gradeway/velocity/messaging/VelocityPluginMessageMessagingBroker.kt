@@ -4,9 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.velocity.messaging
 
-import arrow.core.Either
-import arrow.core.raise.context.either
-import arrow.core.raise.context.raise
 import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.event.connection.PluginMessageEvent
 import com.velocitypowered.api.proxy.ProxyServer
@@ -14,6 +11,8 @@ import com.velocitypowered.api.proxy.ServerConnection
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier
 import dev.gradienttim.gradeway.constants.MessagingConstants
 import dev.gradienttim.gradeway.messaging.MessagingBroker
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -39,22 +38,14 @@ class VelocityPluginMessageMessagingBroker(
 
     private val syncIdentifier = MinecraftChannelIdentifier.from(MessagingConstants.SYNC_CHANNEL)
 
-    override fun open(): Either<Throwable, Unit> = either {
-        try {
-            server.channelRegistrar.register(syncIdentifier)
-            server.eventManager.register(plugin, this)
-        } catch (throwable: Throwable) {
-            raise(throwable)
-        }
+    override fun open(): LifecycleResult = lifecycle {
+        server.channelRegistrar.register(syncIdentifier)
+        server.eventManager.register(plugin, this)
     }
 
-    override fun close(): Either<Throwable, Unit> = either {
-        try {
-            server.eventManager.unregisterListener(plugin, this)
-            server.channelRegistrar.unregister(syncIdentifier)
-        } catch (throwable: Throwable) {
-            raise(throwable)
-        }
+    override fun close(): LifecycleResult = lifecycle {
+        server.eventManager.unregisterListener(plugin, this)
+        server.channelRegistrar.unregister(syncIdentifier)
     }
 
     override fun publish(channel: String, payload: ByteArray): Boolean {

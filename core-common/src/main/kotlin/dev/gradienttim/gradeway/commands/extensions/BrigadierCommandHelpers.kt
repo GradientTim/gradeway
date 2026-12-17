@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.commands.extensions
 
-import arrow.core.Either
 import com.mojang.brigadier.builder.ArgumentBuilder
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.attribute.Attribute
@@ -21,6 +20,9 @@ import dev.gradienttim.gradeway.services.AttributeService.*
 import dev.gradienttim.gradeway.services.PermissionService.*
 import dev.gradienttim.gradeway.services.RoleService.AddParentError
 import dev.gradienttim.gradeway.services.RoleService.RemoveParentError
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ComponentLike
@@ -49,8 +51,8 @@ internal fun <TCommandSource> requestConfirmation(
                 )
             )
         }
-    ).onLeft { error ->
-        if (context.sendIfCancelled(source, error)) return@onLeft
+    ).onFailure { error ->
+        if (context.sendIfCancelled(source, error)) return@onFailure
         if (error is ConfirmationManager.RequestJobError.FailedToRegister) {
             context.sendTranslatedMessage(
                 source,
@@ -68,7 +70,7 @@ internal fun <TCommandSource> requestConfirmation(
             )
             return
         }
-    }.onRight { jobId ->
+    }.onSuccess { jobId ->
         context.sendTranslatedMessage(
             source,
             Component.translatable(
@@ -234,8 +236,8 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
     literalName: String,
     relationKey: String,
     targetKey: String,
-    handleAdd: (actor: Actor, idOrName: String, targetId: UUID) -> Either<AddParentError, RoleParentEntity>,
-    handleRemove: (actor: Actor, idOrName: String, targetId: UUID) -> Either<RemoveParentError, Unit>,
+    handleAdd: (actor: Actor, idOrName: String, targetId: UUID) -> GradewayResult<RoleParentEntity, AddParentError>,
+    handleRemove: (actor: Actor, idOrName: String, targetId: UUID) -> GradewayResult<Unit, RemoveParentError>,
     handleListQuery: (scope: String, page: Int, limit: Int) -> TListResult,
     handleListRender: (source: TCommandSource, page: Int, limit: Int, result: TListResult) -> Unit
 ) {
@@ -265,7 +267,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                     }
 
                     handleAdd(context.sourceToActor(source), idOrName, targetUniqueId)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is AddParentError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -334,7 +336,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -373,7 +375,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                     }
 
                     handleRemove(context.sourceToActor(source), idOrName, targetUniqueId)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is RemoveParentError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -421,7 +423,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -451,13 +453,13 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
     rootLiteral: String,
     gradeway: CommonGradeway<*>,
     entityType: String,
-    handleSetPermission: (actor: Actor, idOrName: String, permission: String, status: Boolean) -> Either<SetPermissionError, Unit>,
-    handleUnsetPermission: (actor: Actor, idOrName: String, permission: String) -> Either<UnsetPermissionError, Unit>,
-    handleClearPermissions: (actor: Actor, idOrName: String) -> Either<ClearPermissionsError, Unit>,
-    handleLinkTemplate: (actor: Actor, idOrName: String, templateIdOrName: String) -> Either<LinkTemplateError, Unit>,
-    handleUnlinkTemplate: (actor: Actor, idOrName: String, templateIdOrName: String) -> Either<UnlinkTemplateError, Unit>,
-    handleApplyTemplate: (actor: Actor, idOrName: String, templateIdOrName: String) -> Either<ApplyTemplateError, Boolean>,
-    handleRevokeTemplate: (actor: Actor, idOrName: String, templateIdOrName: String) -> Either<RevokeTemplateError, Boolean>,
+    handleSetPermission: (actor: Actor, idOrName: String, permission: String, status: Boolean) -> GradewayResult<Unit, SetPermissionError>,
+    handleUnsetPermission: (actor: Actor, idOrName: String, permission: String) -> GradewayResult<Unit, UnsetPermissionError>,
+    handleClearPermissions: (actor: Actor, idOrName: String) -> GradewayResult<Unit, ClearPermissionsError>,
+    handleLinkTemplate: (actor: Actor, idOrName: String, templateIdOrName: String) -> GradewayResult<Unit, LinkTemplateError>,
+    handleUnlinkTemplate: (actor: Actor, idOrName: String, templateIdOrName: String) -> GradewayResult<Unit, UnlinkTemplateError>,
+    handleApplyTemplate: (actor: Actor, idOrName: String, templateIdOrName: String) -> GradewayResult<Boolean, ApplyTemplateError>,
+    handleRevokeTemplate: (actor: Actor, idOrName: String, templateIdOrName: String) -> GradewayResult<Boolean, RevokeTemplateError>,
     handleListQuery: (scope: String, page: Int, limit: Int) -> TListResult,
     handleListRender: (source: TCommandSource, page: Int, limit: Int, result: TListResult) -> Unit
 ) {
@@ -473,8 +475,8 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                     val permission = stringParam("permission")
 
                     handleSetPermission(context.sourceToActor(source), idOrName, permission, true)
-                        .onLeft { error ->
-                            if (context.sendIfCancelled(source, error)) return@onLeft
+                        .onFailure { error ->
+                            if (context.sendIfCancelled(source, error)) return@onFailure
                             renderSetPermissionError(
                                 source,
                                 context,
@@ -484,7 +486,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                 error
                             )
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -503,11 +505,11 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                         val status = param("status", Boolean::class)
 
                         handleSetPermission(context.sourceToActor(source), idOrName, permission, status)
-                            .onLeft { error ->
-                                if (context.sendIfCancelled(source, error)) return@onLeft
+                            .onFailure { error ->
+                                if (context.sendIfCancelled(source, error)) return@onFailure
                                 renderSetPermissionError(source, context, entityType, idOrName, permission, error)
                             }
-                            .onRight {
+                            .onSuccess {
                                 context.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -531,7 +533,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                     val permission = stringParam("permission")
 
                     handleUnsetPermission(context.sourceToActor(source), idOrName, permission)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is UnsetPermissionError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -568,7 +570,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -590,7 +592,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
 
                 requestConfirmation(source, context, gradeway, rootLiteral) {
                     handleClearPermissions(context.sourceToActor(source), idOrName)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@requestConfirmation
                             if (error is ClearPermissionsError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -614,7 +616,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                 return@requestConfirmation
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -648,7 +650,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                         val templateIdOrName = stringParam("templateIdOrName")
 
                         handleLinkTemplate(context.sourceToActor(source), idOrName, templateIdOrName)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (context.sendIfCancelled(source, error)) return@execute
                                 if (error is LinkTemplateError.TargetNotFound) {
                                     context.sendTranslatedMessage(
@@ -707,7 +709,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                     return@execute
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 context.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -732,7 +734,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                         val templateIdOrName = stringParam("templateIdOrName")
 
                         handleUnlinkTemplate(context.sourceToActor(source), idOrName, templateIdOrName)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (context.sendIfCancelled(source, error)) return@execute
                                 if (error is UnlinkTemplateError.TargetNotFound) {
                                     context.sendTranslatedMessage(
@@ -780,7 +782,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                     return@execute
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 context.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -805,7 +807,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                         val templateIdOrName = stringParam("templateIdOrName")
 
                         handleApplyTemplate(context.sourceToActor(source), idOrName, templateIdOrName)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (context.sendIfCancelled(source, error)) return@execute
                                 if (error is ApplyTemplateError.TargetNotFound) {
                                     context.sendTranslatedMessage(
@@ -853,7 +855,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                     return@execute
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 context.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -878,7 +880,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                         val templateIdOrName = stringParam("templateIdOrName")
 
                         handleRevokeTemplate(context.sourceToActor(source), idOrName, templateIdOrName)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (context.sendIfCancelled(source, error)) return@execute
                                 if (error is RevokeTemplateError.TargetNotFound) {
                                     context.sendTranslatedMessage(
@@ -915,7 +917,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                     return@execute
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 context.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -1003,10 +1005,10 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
     gradeway: CommonGradeway<*>,
     entityType: String,
     context: CommandContext<TCommandSource>,
-    handleAddAttribute: (actor: Actor, idOrName: String, attribute: Attribute<Any>) -> Either<AddAttributeError, SharedAttributeEntity>,
-    handleUpdateAttribute: (actor: Actor, idOrName: String, key: Key, value: Any) -> Either<UpdateAttributeError, SharedAttributeEntity>,
-    handleRemoveAttribute: (actor: Actor, idOrName: String, key: Key) -> Either<RemoveAttributeError, Unit>,
-    handleClearAttributes: (actor: Actor, idOrName: String) -> Either<ClearAttributesError, Unit>,
+    handleAddAttribute: (actor: Actor, idOrName: String, attribute: Attribute<Any>) -> GradewayResult<SharedAttributeEntity, AddAttributeError>,
+    handleUpdateAttribute: (actor: Actor, idOrName: String, key: Key, value: Any) -> GradewayResult<SharedAttributeEntity, UpdateAttributeError>,
+    handleRemoveAttribute: (actor: Actor, idOrName: String, key: Key) -> GradewayResult<Unit, RemoveAttributeError>,
+    handleClearAttributes: (actor: Actor, idOrName: String) -> GradewayResult<Unit, ClearAttributesError>,
     handleListQuery: (scope: String, page: Int, limit: Int) -> TListResult,
     handleListRender: (source: TCommandSource, page: Int, limit: Int, result: TListResult) -> Unit
 ) {
@@ -1043,7 +1045,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                             val attribute = Attribute(attributeType, key, attributeValue)
 
                             handleAddAttribute(context.sourceToActor(source), idOrName, attribute)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (context.sendIfCancelled(source, error)) return@execute
                                     if (error is AddAttributeError.EntityNotFound) {
                                         context.sendTranslatedMessage(
@@ -1094,7 +1096,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     context.sendTranslatedMessage(
                                         source,
                                         Component.translatable(
@@ -1122,7 +1124,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                         val value = stringParam("value")
 
                         handleUpdateAttribute(context.sourceToActor(source), idOrName, key, value)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (context.sendIfCancelled(source, error)) return@execute
                                 if (error is UpdateAttributeError.EntityNotFound) {
                                     context.sendTranslatedMessage(
@@ -1170,7 +1172,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                     return@execute
                                 }
                             }
-                            .onRight { attributeEntity ->
+                            .onSuccess { attributeEntity ->
                                 context.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -1195,7 +1197,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                     val key = Key.key(stringParam("key"))
 
                     handleRemoveAttribute(context.sourceToActor(source), idOrName, key)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is RemoveAttributeError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -1232,7 +1234,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -1254,7 +1256,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
 
                 requestConfirmation(source, context, gradeway, rootLiteral) {
                     handleClearAttributes(context.sourceToActor(source), idOrName)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@requestConfirmation
                             if (error is ClearAttributesError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -1288,7 +1290,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                                 return@requestConfirmation
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(

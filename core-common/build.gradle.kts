@@ -14,7 +14,6 @@ dependencies {
     api(project(":core-api"))
 
     api(libs.koin.core)
-    api(libs.arrow.core)
     api(libs.mojang.brigadier)
     api(libs.akuleshov7.ktoml.core)
 

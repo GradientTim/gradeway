@@ -89,8 +89,8 @@ Additional checks depending on what you touched:
   generic entity-permission/attribute helpers. User-facing text must never be hardcoded.
 - **Any change to `en.properties`** needs the same keys in every other shipped language file (see
   [Translations](#translations)); `ShippedLanguageFilesTest` checks this.
-- **Manager/service methods that can fail** should return Arrow's `Either<Throwable, T>`
-  (`either { ... }` / `raise(...)`), not throw exceptions or return null - follow the existing convention.
+- **Manager/service methods that can fail** should return `GradewayResult<T, E>`
+  (`resulted(...) { ... }` / `fail(...)`), not throw exceptions or return null - follow the existing convention.
 
 ## Translations
 

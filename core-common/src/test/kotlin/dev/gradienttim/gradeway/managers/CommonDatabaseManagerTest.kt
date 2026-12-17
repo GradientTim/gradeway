@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.*
 import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.database.models.role.RolesTable
@@ -18,6 +17,8 @@ import dev.gradienttim.gradeway.throwables.database.ColumnValuesTooLongThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverBlankIdentifierThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverNotFoundThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverUnsupportedAdapterThrowable
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -83,7 +84,7 @@ class CommonDatabaseManagerTest {
 
         val result = gradeway.databases.enable()
 
-        assertIs<DriverBlankIdentifierThrowable>(result.leftOrNull())
+        assertIs<DriverBlankIdentifierThrowable>(result.errorOrNull()?.cause())
     }
 
     @Test
@@ -93,7 +94,7 @@ class CommonDatabaseManagerTest {
 
         val result = gradeway.databases.enable()
 
-        assertIs<DriverNotFoundThrowable>(result.leftOrNull())
+        assertIs<DriverNotFoundThrowable>(result.errorOrNull()?.cause())
     }
 
     @Test
@@ -108,7 +109,7 @@ class CommonDatabaseManagerTest {
 
         val result = gradeway.databases.enable()
 
-        assertIs<DriverUnsupportedAdapterThrowable>(result.leftOrNull())
+        assertIs<DriverUnsupportedAdapterThrowable>(result.errorOrNull()?.cause())
     }
 
     @Test
@@ -191,7 +192,7 @@ class CommonDatabaseManagerTest {
         )
         gradeway.configs.driversEntry.config.database.driver = "test"
 
-        val error = gradeway.databases.enable().leftOrNull()
+        val error = gradeway.databases.enable().errorOrNull()?.cause()
 
         assertIs<ColumnValuesTooLongThrowable>(error)
         assertEquals(1, error.count)

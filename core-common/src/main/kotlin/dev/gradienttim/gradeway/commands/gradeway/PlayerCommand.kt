@@ -18,6 +18,8 @@ import dev.gradienttim.gradeway.extensions.eqUuidStr
 import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.PlayerService
 import dev.gradienttim.gradeway.utilities.TimeParser
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 import org.jetbrains.exposed.v1.core.*
@@ -59,7 +61,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                         }
 
                         gradeway.players.create(actor, uniqueId, name)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@execute
                                 if (error is PlayerService.CreatePlayerError.EntityAlreadyExists) {
                                     commandContext.sendTranslatedMessage(
@@ -93,7 +95,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                                     return@execute
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 commandContext.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -132,7 +134,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
 
                     requestConfirmation(source, commandContext, gradeway, rootLiteral) {
                         gradeway.players.delete(actor, player.id.value)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@requestConfirmation
                                 if (error is PlayerService.DeletePlayerError.EntityNotFound) {
                                     commandContext.sendTranslatedMessage(
@@ -156,7 +158,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                                     return@requestConfirmation
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 commandContext.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -437,7 +439,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                             val weight = intParam("value")
 
                             gradeway.players.setWeight(actor, idOrName, weight)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (commandContext.sendIfCancelled(source, error)) return@execute
                                     if (error is PlayerService.SetWeightError.EntityNotFound) {
                                         commandContext.sendTranslatedMessage(
@@ -461,7 +463,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     commandContext.sendTranslatedMessage(
                                         source,
                                         Component.translatable(
@@ -561,8 +563,8 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
         }
 
         gradeway.players.addRole(actor, playerIdOrName, roleUniqueId, until)
-            .onLeft { error ->
-                if (context.sendIfCancelled(source, error)) return@onLeft
+            .onFailure { error ->
+                if (context.sendIfCancelled(source, error)) return@onFailure
                 if (error is PlayerService.AddRoleError.EntityNotFound) {
                     context.sendTranslatedMessage(
                         source,
@@ -619,7 +621,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                     return
                 }
             }
-            .onRight {
+            .onSuccess {
                 context.sendTranslatedMessage(
                     source,
                     Component.translatable(
@@ -696,7 +698,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                     }
 
                     gradeway.players.removeRole(actor, idOrName, roleUniqueId)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is PlayerService.RemoveRoleError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -744,7 +746,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -783,7 +785,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                     }
 
                     gradeway.players.pauseRole(actor, idOrName, role)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             val key = when (error) {
                                 PlayerService.PauseRoleError.EntityNotFound -> "gradeway.command.player.pauseRole.entityNotFound"
                                 PlayerService.PauseRoleError.TargetNotFound -> "gradeway.command.player.pauseRole.targetNotFound"
@@ -806,7 +808,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                                 )
                             )
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -845,7 +847,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                     }
 
                     gradeway.players.resumeRole(actor, idOrName, role)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             val key = when (error) {
                                 PlayerService.ResumeRoleError.EntityNotFound -> "gradeway.command.player.resumeRole.entityNotFound"
                                 PlayerService.ResumeRoleError.TargetNotFound -> "gradeway.command.player.resumeRole.targetNotFound"
@@ -868,7 +870,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                                 )
                             )
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -908,7 +910,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                     }
 
                     gradeway.players.setPrimaryRole(actor, idOrName, roleUniqueId)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is PlayerService.SetPrimaryRoleError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -955,7 +957,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -977,7 +979,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                 val idOrName = stringParam("idOrName")
 
                 gradeway.players.clearPrimaryRole(actor, idOrName)
-                    .onLeft { error ->
+                    .onFailure { error ->
                         if (context.sendIfCancelled(source, error)) return@execute
                         if (error is PlayerService.ClearPrimaryRoleError.EntityNotFound) {
                             context.sendTranslatedMessage(
@@ -1011,7 +1013,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                             return@execute
                         }
                     }
-                    .onRight {
+                    .onSuccess {
                         context.sendTranslatedMessage(
                             source,
                             Component.translatable(

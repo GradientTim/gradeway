@@ -4,11 +4,10 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.update
 
-import arrow.core.Either
-import arrow.core.raise.either
-import arrow.core.raise.ensure
 import dev.gradienttim.gradeway.managers.UpdateManager
 import dev.gradienttim.gradeway.utilities.SemVer
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.resulted
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -36,7 +35,7 @@ class GitHubReleaseSource(
         .followRedirects(HttpClient.Redirect.NORMAL)
         .build()
 
-    override fun fetchLatest(): CompletableFuture<Either<Throwable, UpdateManager.Release>> {
+    override fun fetchLatest(): CompletableFuture<GradewayResult<UpdateManager.Release, Throwable>> {
         val request = HttpRequest.newBuilder(uri)
             .timeout(TIMEOUT)
             .header("Accept", "application/vnd.github+json")
@@ -45,12 +44,12 @@ class GitHubReleaseSource(
             .build()
 
         return client.sendAsync(request, HttpResponse.BodyHandlers.ofString()).handle { response, throwable ->
-            either {
+            resulted<_, Throwable>({ it }) {
                 if (throwable != null) {
-                    raise((throwable as? CompletionException)?.cause ?: throwable)
+                    fail((throwable as? CompletionException)?.cause ?: throwable)
                 }
-                ensure(response.statusCode() in SUCCESS_STATUS_CODES) {
-                    IllegalStateException("GitHub responded with status ${response.statusCode()}")
+                if (response.statusCode() !in SUCCESS_STATUS_CODES) {
+                    fail(IllegalStateException("GitHub responded with status ${response.statusCode()}"))
                 }
                 parseRelease(response.body()).bind()
             }
@@ -62,7 +61,7 @@ class GitHubReleaseSource(
         private val SUCCESS_STATUS_CODES = 200..299
         private val JSON = Json { ignoreUnknownKeys = true }
 
-        fun parseRelease(body: String): Either<Throwable, UpdateManager.Release> = Either.catch {
+        fun parseRelease(body: String): GradewayResult<UpdateManager.Release, Throwable> = resulted({ it }) {
             val release = JSON.parseToJsonElement(body).jsonObject
             UpdateManager.Release(SemVer.parse(release.getValue("tag_name").jsonPrimitive.content))
         }

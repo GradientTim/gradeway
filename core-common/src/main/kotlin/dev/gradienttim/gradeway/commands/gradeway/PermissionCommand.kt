@@ -21,6 +21,8 @@ import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
 import dev.gradienttim.gradeway.extensions.eqUuidStr
 import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.PermissionService.*
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 import org.jetbrains.exposed.v1.core.eq
@@ -37,8 +39,8 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
     fun handleAddPermission(source: TCommandSource, value: String, type: PermissionEntity.Type) {
         val actor = commandContext.sourceToActor(source)
         gradeway.permissions.createPermission(actor, value, type)
-            .onLeft { error ->
-                if (commandContext.sendIfCancelled(source, error)) return@onLeft
+            .onFailure { error ->
+                if (commandContext.sendIfCancelled(source, error)) return@onFailure
                 if (error is CreatePermissionError.AlreadyExists) {
                     commandContext.sendTranslatedMessage(
                         source,
@@ -71,7 +73,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
                     return
                 }
             }
-            .onRight {
+            .onSuccess {
                 commandContext.sendTranslatedMessage(
                     source,
                     Component.translatable(
@@ -135,7 +137,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
 
                     requestConfirmation(source, commandContext, gradeway, rootLiteral) {
                         gradeway.permissions.deletePermission(actor, idOrValue)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@requestConfirmation
                                 if (error is DeletePermissionError.EntityNotFound) {
                                     commandContext.sendTranslatedMessage(
@@ -159,7 +161,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
                                     return@requestConfirmation
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 commandContext.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -187,7 +189,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
                             val value = stringParam("value")
 
                             gradeway.permissions.updatePermissionValue(actor, idOrValue, value)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (commandContext.sendIfCancelled(source, error)) return@execute
                                     if (error is UpdatePermissionValueError.EntityNotFound) {
                                         commandContext.sendTranslatedMessage(
@@ -237,7 +239,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     commandContext.sendTranslatedMessage(
                                         source,
                                         Component.translatable(
@@ -276,7 +278,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
                             }
 
                             gradeway.permissions.updatePermissionType(actor, idOrValue, type)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (commandContext.sendIfCancelled(source, error)) return@execute
                                     if (error is UpdatePermissionTypeError.EntityNotFound) {
                                         commandContext.sendTranslatedMessage(
@@ -312,7 +314,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     commandContext.sendTranslatedMessage(
                                         source,
                                         Component.translatable(
@@ -398,7 +400,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                     val name = stringParam("name")
 
                     gradeway.permissions.createTemplate(actor, name)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is CreateTemplateError.InvalidName) {
                                 context.sendTranslatedMessage(
@@ -422,7 +424,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -459,7 +461,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
 
                     requestConfirmation(source, context, gradeway, rootLiteral) {
                         gradeway.permissions.deleteTemplate(actor, template.id.value)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (context.sendIfCancelled(source, error)) return@requestConfirmation
                                 if (error is DeleteTemplateError.EntityNotFound) {
                                     context.sendTranslatedMessage(
@@ -483,7 +485,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                                     return@requestConfirmation
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 context.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -511,7 +513,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                             val value = stringParam("value")
 
                             gradeway.permissions.setTemplateName(actor, idOrName, value)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (context.sendIfCancelled(source, error)) return@execute
                                     if (error is SetNameTemplateError.EntityNotFound) {
                                         context.sendTranslatedMessage(
@@ -557,7 +559,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     context.sendTranslatedMessage(
                                         source,
                                         Component.translatable(
@@ -599,7 +601,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                             }
 
                             gradeway.permissions.setTemplateAssignedTo(actor, idOrName, assignedTo)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (context.sendIfCancelled(source, error)) return@execute
                                     if (error is SetAssignedToTemplateError.EntityNotFound) {
                                         context.sendTranslatedMessage(
@@ -635,7 +637,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     context.sendTranslatedMessage(
                                         source,
                                         Component.translatable(
@@ -720,7 +722,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                     val permissionIdOrValue = stringParam("permissionIdOrValue")
 
                     gradeway.permissions.addPermissionToTemplate(actor, idOrName, permissionIdOrValue)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is AddPermissionToTemplateError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -768,7 +770,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -794,7 +796,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                     val permissionIdOrValue = stringParam("permissionIdOrValue")
 
                     gradeway.permissions.removePermissionFromTemplate(actor, idOrName, permissionIdOrValue)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is RemovePermissionFromTemplateError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -842,7 +844,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -865,7 +867,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
 
                 requestConfirmation(source, context, gradeway, rootLiteral) {
                     gradeway.permissions.clearPermissionsFromTemplate(actor, idOrName)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@requestConfirmation
                             if (error is ClearPermissionsFromTemplateError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -889,7 +891,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                                 return@requestConfirmation
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(

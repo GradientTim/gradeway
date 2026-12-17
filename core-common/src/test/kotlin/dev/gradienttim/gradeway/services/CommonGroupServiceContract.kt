@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
@@ -15,6 +14,8 @@ import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.GroupRoleChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingAction
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import java.util.*
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -35,21 +36,21 @@ abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
     fun `create rejects a blank name`() {
         val result = gradeway.groups.create(Actor.System, "")
 
-        assertEquals(GroupService.CreateGroupError.InvalidName, result.leftOrNull())
+        assertEquals(GroupService.CreateGroupError.InvalidName, result.errorOrNull())
     }
 
     @Test
     fun `create rejects a name exceeding the max length`() {
         val result = gradeway.groups.create(Actor.System, "a".repeat(64))
 
-        assertEquals(GroupService.CreateGroupError.InvalidName, result.leftOrNull())
+        assertEquals(GroupService.CreateGroupError.InvalidName, result.errorOrNull())
     }
 
     @Test
     fun `delete fails when the group does not exist`() {
         val result = gradeway.groups.delete(Actor.System, UUID.randomUUID())
 
-        assertEquals(GroupService.DeleteGroupError.EntityNotFound, result.leftOrNull())
+        assertEquals(GroupService.DeleteGroupError.EntityNotFound, result.errorOrNull())
     }
 
     @Test
@@ -68,7 +69,7 @@ abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.groups.setName(Actor.System, group, name)
 
-        assertEquals(GroupService.SetNameError.NameAlreadySet, result.leftOrNull())
+        assertEquals(GroupService.SetNameError.NameAlreadySet, result.errorOrNull())
     }
 
     @Test
@@ -77,7 +78,7 @@ abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.groups.setName(Actor.System, group, "")
 
-        assertEquals(GroupService.SetNameError.InvalidName, result.leftOrNull())
+        assertEquals(GroupService.SetNameError.InvalidName, result.errorOrNull())
     }
 
     @Test
@@ -89,7 +90,7 @@ abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.groups.setDefaultWeight(Actor.System, group, 5)
 
-        assertEquals(GroupService.SetDefaultWeightError.WeightAlreadySet, result.leftOrNull())
+        assertEquals(GroupService.SetDefaultWeightError.WeightAlreadySet, result.errorOrNull())
     }
 
     @Test
@@ -109,7 +110,7 @@ abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
         gradeway.groups.addRoleToGroup(Actor.System, group, role).getOrElse { error(it.toString()) }
         val result = gradeway.groups.addRoleToGroup(Actor.System, group, role)
 
-        assertEquals(GroupService.AddTargetError.AlreadyInGroup, result.leftOrNull())
+        assertEquals(GroupService.AddTargetError.AlreadyInGroup, result.errorOrNull())
     }
 
     @Test
@@ -137,7 +138,7 @@ abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.groups.removeRoleFromGroup(Actor.System, group, role)
 
-        assertEquals(GroupService.RemoveTargetError.NotInGroup, result.leftOrNull())
+        assertEquals(GroupService.RemoveTargetError.NotInGroup, result.errorOrNull())
     }
 
     @Test

@@ -114,7 +114,7 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
         if (!state.allowUnload) fail(LifecycleError.AlreadyUnloaded)
         state = GradewayState.PROCESSING
 
-        stores.clearAll().onLeft { error ->
+        stores.clearAll().onFailure { error ->
             // use log warnings instead of panic/error as some stores
             // like BukkitPersistentNotificationStore has a legitimate reason to fail
             when (error) {
@@ -169,7 +169,7 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
             interval = ScheduleConstants.EXPIRED_ROLE_SWEEP_INTERVAL_SECONDS,
             intervalUnit = TimeUnit.SECONDS
         ) {
-            players.removeExpiredRoles(Actor.System).onLeft {
+            players.removeExpiredRoles(Actor.System).onFailure {
                 logger.warn("Failed to sweep expired player roles: $it")
             }
         }

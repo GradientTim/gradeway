@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
@@ -16,6 +15,9 @@ import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.track.TrackEntity
 import dev.gradienttim.gradeway.messaging.payloads.*
 import dev.gradienttim.gradeway.services.track.PlayerTrackService
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
+import dev.gradienttim.gradeway.utilities.result.isSuccess
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.*
 import kotlin.test.*
@@ -66,18 +68,18 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.tracks.createTrack(Actor.System, slug)
 
-        assertEquals(TrackService.CreateTrackError.EntityAlreadyExists, result.leftOrNull())
+        assertEquals(TrackService.CreateTrackError.EntityAlreadyExists, result.errorOrNull())
     }
 
     @Test
     fun `createTrack rejects an invalid slug`() {
         assertEquals(
             TrackService.CreateTrackError.InvalidSlug,
-            gradeway.tracks.createTrack(Actor.System, "").leftOrNull(),
+            gradeway.tracks.createTrack(Actor.System, "").errorOrNull(),
         )
         assertEquals(
             TrackService.CreateTrackError.InvalidSlug,
-            gradeway.tracks.createTrack(Actor.System, "a".repeat(64)).leftOrNull()
+            gradeway.tracks.createTrack(Actor.System, "a".repeat(64)).errorOrNull()
         )
     }
 
@@ -118,15 +120,15 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             TrackService.SetSlugError.InvalidSlug,
-            gradeway.tracks.setSlug(Actor.System, track, "").leftOrNull(),
+            gradeway.tracks.setSlug(Actor.System, track, "").errorOrNull(),
         )
         assertEquals(
             TrackService.SetSlugError.SlugAlreadySet,
-            gradeway.tracks.setSlug(Actor.System, track, track.slug).leftOrNull(),
+            gradeway.tracks.setSlug(Actor.System, track, track.slug).errorOrNull(),
         )
         assertEquals(
             TrackService.SetSlugError.SlugAlreadyExists,
-            gradeway.tracks.setSlug(Actor.System, track, other.slug).leftOrNull()
+            gradeway.tracks.setSlug(Actor.System, track, other.slug).errorOrNull()
         )
     }
 
@@ -134,7 +136,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
     fun `setSlug fails for an unknown track`() {
         val result = gradeway.tracks.setSlug(Actor.System, UUID.randomUUID(), uniqueName("track"))
 
-        assertEquals(TrackService.SetSlugError.EntityNotFound, result.leftOrNull())
+        assertEquals(TrackService.SetSlugError.EntityNotFound, result.errorOrNull())
     }
 
     @Test
@@ -165,7 +167,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
     fun `deleteTrack fails for an unknown track`() {
         val result = gradeway.tracks.deleteTrack(Actor.System, UUID.randomUUID())
 
-        assertEquals(TrackService.DeleteTrackError.EntityNotFound, result.leftOrNull())
+        assertEquals(TrackService.DeleteTrackError.EntityNotFound, result.errorOrNull())
     }
 
     @Test
@@ -213,7 +215,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.tracks.addStage(Actor.System, track, role)
 
-        assertEquals(TrackService.AddStageError.AlreadyExists, result.leftOrNull())
+        assertEquals(TrackService.AddStageError.AlreadyExists, result.errorOrNull())
     }
 
     @Test
@@ -224,7 +226,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.tracks.addStage(Actor.System, otherTrack, role)
 
-        assertTrue(result.isRight())
+        assertTrue(result.isSuccess)
     }
 
     @Test
@@ -234,11 +236,11 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             TrackService.AddStageError.EntityNotFound,
-            gradeway.tracks.addStage(Actor.System, UUID.randomUUID(), role.id.value).leftOrNull()
+            gradeway.tracks.addStage(Actor.System, UUID.randomUUID(), role.id.value).errorOrNull()
         )
         assertEquals(
             TrackService.AddStageError.TargetNotFound,
-            gradeway.tracks.addStage(Actor.System, track.id.value, UUID.randomUUID()).leftOrNull()
+            gradeway.tracks.addStage(Actor.System, track.id.value, UUID.randomUUID()).errorOrNull()
         )
     }
 
@@ -261,7 +263,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
     fun `removeStage fails for an unknown stage`() {
         val result = gradeway.tracks.removeStage(Actor.System, UUID.randomUUID())
 
-        assertEquals(TrackService.RemoveStageError.EntityNotFound, result.leftOrNull())
+        assertEquals(TrackService.RemoveStageError.EntityNotFound, result.errorOrNull())
     }
 
     private fun stageOrderOf(track: TrackEntity, vararg roles: RoleEntity): List<Pair<UUID, Int>> =
@@ -327,15 +329,15 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             TrackService.MoveStageError.InvalidPosition(2),
-            gradeway.tracks.moveStage(Actor.System, stage, 2).leftOrNull(),
+            gradeway.tracks.moveStage(Actor.System, stage, 2).errorOrNull(),
         )
         assertEquals(
             TrackService.MoveStageError.InvalidPosition(2),
-            gradeway.tracks.moveStage(Actor.System, stage, -1).leftOrNull(),
+            gradeway.tracks.moveStage(Actor.System, stage, -1).errorOrNull(),
         )
         assertEquals(
             TrackService.MoveStageError.AlreadyAtPosition,
-            gradeway.tracks.moveStage(Actor.System, stage, 0).leftOrNull(),
+            gradeway.tracks.moveStage(Actor.System, stage, 0).errorOrNull(),
         )
     }
 
@@ -343,7 +345,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
     fun `moveStage fails for an unknown stage`() {
         val result = gradeway.tracks.moveStage(Actor.System, UUID.randomUUID(), 0)
 
-        assertEquals(TrackService.MoveStageError.EntityNotFound, result.leftOrNull())
+        assertEquals(TrackService.MoveStageError.EntityNotFound, result.errorOrNull())
     }
 
     @Test
@@ -415,14 +417,14 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.tracks.promotePlayer(Actor.System, player, track)
 
-        assertEquals(PlayerTrackService.PromotePlayerError.MaximumStageReached, result.leftOrNull())
+        assertEquals(PlayerTrackService.PromotePlayerError.MaximumStageReached, result.errorOrNull())
     }
 
     @Test
     fun `promotePlayer fails on a track without stages`() {
         val result = gradeway.tracks.promotePlayer(Actor.System, createPlayer(), createTrack())
 
-        assertEquals(PlayerTrackService.PromotePlayerError.NoStages, result.leftOrNull())
+        assertEquals(PlayerTrackService.PromotePlayerError.NoStages, result.errorOrNull())
     }
 
     @Test
@@ -432,11 +434,11 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             PlayerTrackService.PromotePlayerError.EntityNotFound,
-            gradeway.tracks.promotePlayer(Actor.System, UUID.randomUUID(), track.id.value).leftOrNull()
+            gradeway.tracks.promotePlayer(Actor.System, UUID.randomUUID(), track.id.value).errorOrNull()
         )
         assertEquals(
             PlayerTrackService.PromotePlayerError.TargetNotFound,
-            gradeway.tracks.promotePlayer(Actor.System, player, UUID.randomUUID()).leftOrNull()
+            gradeway.tracks.promotePlayer(Actor.System, player, UUID.randomUUID()).errorOrNull()
         )
     }
 
@@ -465,7 +467,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.tracks.demotePlayer(Actor.System, player, track)
 
-        assertEquals(PlayerTrackService.DemotePlayerError.MinimumStageReached, result.leftOrNull())
+        assertEquals(PlayerTrackService.DemotePlayerError.MinimumStageReached, result.errorOrNull())
     }
 
     @Test
@@ -474,7 +476,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.tracks.demotePlayer(Actor.System, createPlayer(), track)
 
-        assertEquals(PlayerTrackService.DemotePlayerError.MinimumStageReached, result.leftOrNull())
+        assertEquals(PlayerTrackService.DemotePlayerError.MinimumStageReached, result.errorOrNull())
     }
 
     @Test

@@ -4,12 +4,12 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services.player
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.player.PlayerRoleEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.services.PlayerService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.time.Instant
 import java.util.*
 
@@ -33,7 +33,7 @@ interface RolePlayerService {
         playerId: UUID,
         roleId: UUID,
         until: Instant? = null,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity>
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
 
     /**
      * Assigns a specified role to a player with an optional expiration date.
@@ -50,7 +50,7 @@ interface RolePlayerService {
         playerId: UUID,
         role: RoleEntity,
         until: Instant? = null,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity>
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
 
     /**
      * Assigns a specified role to a player in the system with an optional expiration date.
@@ -67,7 +67,7 @@ interface RolePlayerService {
         player: PlayerEntity,
         roleId: UUID,
         until: Instant? = null,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity>
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
 
     /**
      * Assigns a role to a player with an optional expiration date.
@@ -84,7 +84,7 @@ interface RolePlayerService {
         player: PlayerEntity,
         role: RoleEntity,
         until: Instant? = null,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity>
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
 
     /**
      * Adds a role to a player identified by their ID or name, with an optional expiration time.
@@ -100,7 +100,7 @@ interface RolePlayerService {
         playerIdOrName: String,
         roleId: UUID,
         untilAt: Instant?,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity>
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
 
     /**
      * Adds a role to a player either by their unique identifier or by their name.
@@ -117,7 +117,7 @@ interface RolePlayerService {
         playerIdOrName: String,
         role: RoleEntity,
         untilAt: Instant?,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity>
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
 
     /**
      * Removes a role from a player in the system.
@@ -132,7 +132,7 @@ interface RolePlayerService {
         actor: Actor,
         playerId: UUID,
         roleId: UUID,
-    ): Either<PlayerService.RemoveRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError>
 
     /**
      * Removes a specific role from a player in the system.
@@ -147,7 +147,7 @@ interface RolePlayerService {
         actor: Actor,
         playerId: UUID,
         role: RoleEntity,
-    ): Either<PlayerService.RemoveRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError>
 
     /**
      * Removes a specified role from a player in the system.
@@ -162,7 +162,7 @@ interface RolePlayerService {
         actor: Actor,
         player: PlayerEntity,
         roleId: UUID,
-    ): Either<PlayerService.RemoveRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError>
 
     /**
      * Removes a specific role from a player in the system.
@@ -177,7 +177,7 @@ interface RolePlayerService {
         actor: Actor,
         player: PlayerEntity,
         role: RoleEntity,
-    ): Either<PlayerService.RemoveRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError>
 
     /**
      * Removes a specified role from a player identified by their ID or name.
@@ -192,7 +192,7 @@ interface RolePlayerService {
         actor: Actor,
         playerIdOrName: String,
         roleId: UUID,
-    ): Either<PlayerService.RemoveRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError>
 
     /**
      * Removes a specific role from a player identified by their ID or name.
@@ -206,7 +206,7 @@ interface RolePlayerService {
         actor: Actor,
         playerIdOrName: String,
         role: RoleEntity,
-    ): Either<PlayerService.RemoveRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError>
 
     /**
      * Sets the expiration date and time for a specific role assigned to a player.
@@ -215,7 +215,7 @@ interface RolePlayerService {
      * @param playerId The unique identifier of the player whose role is being updated.
      * @param roleId The unique identifier of the role to be updated.
      * @param untilAt The instant specifying when the role will expire.
-     * @return An [Either] instance containing [PlayerService.SetRoleUntilAtError] if an error occurs during the operation,
+     * @return A [GradewayResult] instance containing [PlayerService.SetRoleUntilAtError] if an error occurs during the operation,
      *         or [Unit] if the operation completes successfully.
      */
     fun setRoleUntilAt(
@@ -223,7 +223,7 @@ interface RolePlayerService {
         playerId: UUID,
         roleId: UUID,
         untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError>
 
     /**
      * Updates the expiration date for a specific role assigned to a player.
@@ -232,7 +232,7 @@ interface RolePlayerService {
      * @param playerId The unique identifier of the player whose role expiration date is being updated.
      * @param role The role entity whose expiration date is being set.
      * @param untilAt The timestamp specifying the new expiration date and time for the role.
-     * @return An [Either] containing [PlayerService.SetRoleUntilAtError] if an error occurs during the operation,
+     * @return A [GradewayResult] containing [PlayerService.SetRoleUntilAtError] if an error occurs during the operation,
      *         or [Unit] if the operation is successful.
      */
     fun setRoleUntilAt(
@@ -240,7 +240,7 @@ interface RolePlayerService {
         playerId: UUID,
         role: RoleEntity,
         untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError>
 
     /**
      * Updates the expiration date and time for a specific role assigned to a player.
@@ -249,7 +249,7 @@ interface RolePlayerService {
      * @param player The player entity to whom the role is assigned.
      * @param roleId The unique identifier of the role whose expiration date is being updated.
      * @param untilAt The timestamp specifying the new expiration date and time for the role.
-     * @return An [Either] containing [PlayerService.SetRoleUntilAtError] if an error occurs during the operation,
+     * @return A [GradewayResult] containing [PlayerService.SetRoleUntilAtError] if an error occurs during the operation,
      *         or [Unit] if the operation completes successfully.
      */
     fun setRoleUntilAt(
@@ -257,7 +257,7 @@ interface RolePlayerService {
         player: PlayerEntity,
         roleId: UUID,
         untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError>
 
     /**
      * Assigns a specific role to a player until a given point in time.
@@ -273,7 +273,7 @@ interface RolePlayerService {
         player: PlayerEntity,
         role: RoleEntity,
         untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError>
 
     /**
      * Assigns a specific role to a player until a specified expiration time.
@@ -289,7 +289,7 @@ interface RolePlayerService {
         playerIdOrName: String,
         roleId: UUID,
         untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError>
 
     /**
      * Assigns a specific role to a player until a defined expiration time.
@@ -306,7 +306,7 @@ interface RolePlayerService {
         playerIdOrName: String,
         role: RoleEntity,
         untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError>
 
     /**
      * Sets the paused state for a role associated with a specific player at a given timestamp.
@@ -315,14 +315,14 @@ interface RolePlayerService {
      * @param playerId The unique identifier of the player whose role is being updated.
      * @param roleId The unique identifier of the role to be paused.
      * @param pausedAt The timestamp indicating when the role was paused.
-     * @return An Either type containing a [PlayerService.SetRolePausedAtError] on failure or Unit on success.
+     * @return A GradewayResult type containing a [PlayerService.SetRolePausedAtError] on failure or Unit on success.
      */
     fun setRolePausedAt(
         actor: Actor,
         playerId: UUID,
         roleId: UUID,
         pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError>
 
     /**
      * Sets the paused timestamp of a role for a specific player.
@@ -339,7 +339,7 @@ interface RolePlayerService {
         playerId: UUID,
         role: RoleEntity,
         pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError>
 
     /**
      * Updates the paused timestamp for a specific role assigned to a player.
@@ -355,7 +355,7 @@ interface RolePlayerService {
         player: PlayerEntity,
         roleId: UUID,
         pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError>
 
     /**
      * Sets the paused timestamp for a specific role assigned to a player.
@@ -371,7 +371,7 @@ interface RolePlayerService {
         player: PlayerEntity,
         role: RoleEntity,
         pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError>
 
     /**
      * Sets the paused timestamp for a specific role of a player.
@@ -387,7 +387,7 @@ interface RolePlayerService {
         playerIdOrName: String,
         roleId: UUID,
         pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError>
 
     /**
      * Updates the paused time for a specific role associated with a player.
@@ -403,7 +403,7 @@ interface RolePlayerService {
         playerIdOrName: String,
         role: RoleEntity,
         pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError>
 
     /**
      * Pauses the specified role for the given player.
@@ -418,7 +418,7 @@ interface RolePlayerService {
         actor: Actor,
         playerId: UUID,
         roleId: UUID,
-    ): Either<PlayerService.PauseRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.PauseRoleError>
 
     /**
      * Pauses the specified role for a player.
@@ -432,7 +432,7 @@ interface RolePlayerService {
         actor: Actor,
         playerId: UUID,
         role: RoleEntity,
-    ): Either<PlayerService.PauseRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.PauseRoleError>
 
     /**
      * Pauses the role associated with the given role ID for the specified player.
@@ -446,7 +446,7 @@ interface RolePlayerService {
         actor: Actor,
         player: PlayerEntity,
         roleId: UUID,
-    ): Either<PlayerService.PauseRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.PauseRoleError>
 
     /**
      * Pauses the specified role for the given player.
@@ -460,7 +460,7 @@ interface RolePlayerService {
         actor: Actor,
         player: PlayerEntity,
         role: RoleEntity,
-    ): Either<PlayerService.PauseRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.PauseRoleError>
 
     /**
      * Pauses the specified role for a given player.
@@ -474,7 +474,7 @@ interface RolePlayerService {
         actor: Actor,
         playerIdOrName: String,
         roleId: UUID,
-    ): Either<PlayerService.PauseRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.PauseRoleError>
 
     /**
      * Pauses the specified role for a player identified by their ID or name.
@@ -488,7 +488,7 @@ interface RolePlayerService {
         actor: Actor,
         playerIdOrName: String,
         role: RoleEntity,
-    ): Either<PlayerService.PauseRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.PauseRoleError>
 
     /**
      * Resumes a previously assigned role for the specified player.
@@ -503,7 +503,7 @@ interface RolePlayerService {
         actor: Actor,
         playerId: UUID,
         roleId: UUID,
-    ): Either<PlayerService.ResumeRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError>
 
     /**
      * Resumes the specified role for the given player.
@@ -518,7 +518,7 @@ interface RolePlayerService {
         actor: Actor,
         playerId: UUID,
         role: RoleEntity,
-    ): Either<PlayerService.ResumeRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError>
 
     /**
      * Resumes the specified role for the given player.
@@ -532,7 +532,7 @@ interface RolePlayerService {
         actor: Actor,
         player: PlayerEntity,
         roleId: UUID,
-    ): Either<PlayerService.ResumeRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError>
 
     /**
      * Resumes the specified role for the given player.
@@ -547,7 +547,7 @@ interface RolePlayerService {
         actor: Actor,
         player: PlayerEntity,
         role: RoleEntity,
-    ): Either<PlayerService.ResumeRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError>
 
     /**
      * Resumes a role for a specified player.
@@ -561,7 +561,7 @@ interface RolePlayerService {
         actor: Actor,
         playerIdOrName: String,
         roleId: UUID,
-    ): Either<PlayerService.ResumeRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError>
 
     /**
      * Resumes the specified role for a player identified by their ID or name.
@@ -576,7 +576,7 @@ interface RolePlayerService {
         actor: Actor,
         playerIdOrName: String,
         role: RoleEntity,
-    ): Either<PlayerService.ResumeRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError>
 
     /**
      * Sets the primary role of a player identified by the provided player ID.
@@ -590,7 +590,7 @@ interface RolePlayerService {
         actor: Actor,
         playerId: UUID,
         roleId: UUID,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError>
 
     /**
      * Sets the primary role for a player indicated by their unique identifier.
@@ -598,13 +598,13 @@ interface RolePlayerService {
      * @param actor The actor performing the operation.
      * @param playerId The unique identifier of the player whose primary role is to be set.
      * @param role The role to be assigned as the primary role for the specified player.
-     * @return An instance of Either that contains a SetPrimaryRoleError on failure or Unit on success.
+     * @return An instance of GradewayResult that contains a SetPrimaryRoleError on failure or Unit on success.
      */
     fun setPrimaryRole(
         actor: Actor,
         playerId: UUID,
         role: RoleEntity,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError>
 
     /**
      * Sets the primary role for a specified player.
@@ -618,7 +618,7 @@ interface RolePlayerService {
         actor: Actor,
         player: PlayerEntity,
         roleId: UUID,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError>
 
     /**
      * Sets the primary role for a given player.
@@ -633,7 +633,7 @@ interface RolePlayerService {
         actor: Actor,
         player: PlayerEntity,
         role: RoleEntity,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError>
 
     /**
      * Assigns a primary role to a player identified by either their ID or name.
@@ -647,7 +647,7 @@ interface RolePlayerService {
         actor: Actor,
         playerIdOrName: String,
         roleId: UUID,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError>
 
     /**
      * Assigns a primary role to a player identified by their ID or name.
@@ -662,7 +662,7 @@ interface RolePlayerService {
         actor: Actor,
         playerIdOrName: String,
         role: RoleEntity,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError>
 
     /**
      * Clears the primary role of the player identified by the given unique identifier.
@@ -676,7 +676,7 @@ interface RolePlayerService {
     fun clearPrimaryRole(
         actor: Actor,
         playerId: UUID,
-    ): Either<PlayerService.ClearPrimaryRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.ClearPrimaryRoleError>
 
     /**
      * Clears the primary role of the given player.
@@ -690,7 +690,7 @@ interface RolePlayerService {
     fun clearPrimaryRole(
         actor: Actor,
         player: PlayerEntity,
-    ): Either<PlayerService.ClearPrimaryRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.ClearPrimaryRoleError>
 
     /**
      * Clears the primary role of the player identified by their ID or name.
@@ -704,7 +704,7 @@ interface RolePlayerService {
     fun clearPrimaryRole(
         actor: Actor,
         playerIdOrName: String,
-    ): Either<PlayerService.ClearPrimaryRoleError, Unit>
+    ): GradewayResult<Unit, PlayerService.ClearPrimaryRoleError>
 
     /**
      * Assigns the default role to the player identified by the given unique identifier when the
@@ -724,7 +724,7 @@ interface RolePlayerService {
         actor: Actor,
         playerId: UUID,
         firstJoin: Boolean,
-    ): Either<PlayerService.ApplyDefaultRoleError, RoleEntity?>
+    ): GradewayResult<RoleEntity?, PlayerService.ApplyDefaultRoleError>
 
     /**
      * Removes every role assigned to the player identified by the given unique identifier that has
@@ -738,7 +738,7 @@ interface RolePlayerService {
     fun removeExpiredRoles(
         actor: Actor,
         playerId: UUID,
-    ): Either<PlayerService.RemoveExpiredRolesError, List<RoleEntity>>
+    ): GradewayResult<List<RoleEntity>, PlayerService.RemoveExpiredRolesError>
 
     /**
      * Removes every role assigned to the specified player that has expired (its `untilAt` has passed)
@@ -752,7 +752,7 @@ interface RolePlayerService {
     fun removeExpiredRoles(
         actor: Actor,
         player: PlayerEntity,
-    ): Either<PlayerService.RemoveExpiredRolesError, List<RoleEntity>>
+    ): GradewayResult<List<RoleEntity>, PlayerService.RemoveExpiredRolesError>
 
     /**
      * Removes every role assigned to the player identified by their ID or name that has expired
@@ -766,5 +766,5 @@ interface RolePlayerService {
     fun removeExpiredRoles(
         actor: Actor,
         playerIdOrName: String,
-    ): Either<PlayerService.RemoveExpiredRolesError, List<RoleEntity>>
+    ): GradewayResult<List<RoleEntity>, PlayerService.RemoveExpiredRolesError>
 }

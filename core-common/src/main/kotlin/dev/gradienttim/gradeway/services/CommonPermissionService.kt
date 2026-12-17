@@ -4,8 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.AuditRecorder
@@ -49,6 +47,10 @@ import dev.gradienttim.gradeway.reference.PermissionTemplateReference
 import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.*
 import dev.gradienttim.gradeway.spec.PermissionCreateSpec
 import dev.gradienttim.gradeway.spec.TemplateCreateSpec
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.isSuccess
+import dev.gradienttim.gradeway.utilities.result.onSuccess
+import dev.gradienttim.gradeway.utilities.result.resulted
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.dao.Entity
 import org.jetbrains.exposed.v1.jdbc.SizedIterable
@@ -69,17 +71,26 @@ class CommonPermissionService(
         actor: Actor,
         value: String,
         type: PermissionEntity.Type,
-    ): Either<PermissionService.CreatePermissionError, PermissionEntity> = gradeway.audited(actor) { audit ->
-        if (!value.isPermissionValueValid()) {
-            raise(PermissionService.CreatePermissionError.InvalidValue)
-        }
-        val spec = PermissionCreateSpec(value, type)
-        fireCancellable(
-            gradeway,
-            PermissionNodeCreateEvent(actor, spec),
-            PermissionService.CreatePermissionError.Cancelled,
-        )
-        try {
+    ): GradewayResult<PermissionEntity, PermissionService.CreatePermissionError> =
+        gradeway.audited<_, PermissionService.CreatePermissionError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    PermissionService.CreatePermissionError.AlreadyExists
+                } else {
+                    PermissionService.CreatePermissionError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            if (!value.isPermissionValueValid()) {
+                fail(PermissionService.CreatePermissionError.InvalidValue)
+            }
+            val spec = PermissionCreateSpec(value, type)
+            fireCancellable(
+                gradeway,
+                PermissionNodeCreateEvent(actor, spec),
+                PermissionService.CreatePermissionError.Cancelled,
+            )
             transaction(gradeway.database) {
                 DatabasePermissionEntity.new {
                     this.value = spec.value
@@ -89,88 +100,90 @@ class CommonPermissionService(
                     audit.emit(PermissionNodeCreatedEvent(actor, it.id.value, it.value, it.type))
                 }
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(PermissionService.CreatePermissionError.AlreadyExists)
-            }
-            raise(PermissionService.CreatePermissionError.Unexpected(throwable))
         }
-    }
 
     override fun deletePermission(
         actor: Actor,
         id: UUID,
-    ): Either<PermissionService.DeletePermissionError, Unit> = either {
-        val entity = findPermissionById(id) ?: raise(PermissionService.DeletePermissionError.EntityNotFound)
-        return deletePermission(actor, entity)
-    }
+    ): GradewayResult<Unit, PermissionService.DeletePermissionError> =
+        resulted<_, PermissionService.DeletePermissionError>(PermissionService.DeletePermissionError::Unexpected) {
+            val entity = findPermissionById(id) ?: fail(PermissionService.DeletePermissionError.EntityNotFound)
+            deletePermission(actor, entity).bind()
+        }
 
     override fun deletePermission(
         actor: Actor,
         entity: PermissionEntity,
-    ): Either<PermissionService.DeletePermissionError, Unit> = gradeway.audited(actor) { audit ->
-        if (entity !is DatabasePermissionEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionEntity")
-            raise(PermissionService.DeletePermissionError.Unexpected(throwable))
-        }
-        fireCancellable(
-            gradeway,
-            PermissionNodeDeleteEvent(actor, entity),
-            PermissionService.DeletePermissionError.Cancelled,
-        )
+    ): GradewayResult<Unit, PermissionService.DeletePermissionError> =
+        gradeway.audited<_, PermissionService.DeletePermissionError>(
+            actor = actor,
+            onException = PermissionService.DeletePermissionError::Unexpected,
+        ) { audit ->
+            if (entity !is DatabasePermissionEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionEntity")
+                fail(PermissionService.DeletePermissionError.Unexpected(throwable))
+            }
+            fireCancellable(
+                gradeway,
+                PermissionNodeDeleteEvent(actor, entity),
+                PermissionService.DeletePermissionError.Cancelled,
+            )
 
-        try {
             transaction(gradeway.database) {
                 audit.deleted(entity)
                 audit.emit(PermissionNodeDeletedEvent(actor, entity.id.value, entity.value))
                 entity.delete()
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.DeletePermissionError.Unexpected(throwable))
         }
-    }
 
     override fun deletePermission(
         actor: Actor,
         idOrValue: String,
-    ): Either<PermissionService.DeletePermissionError, Unit> = either {
-        val entity = findPermissionByIdOrValue(idOrValue)
-            ?: raise(PermissionService.DeletePermissionError.EntityNotFound)
-        return deletePermission(actor, entity)
-    }
+    ): GradewayResult<Unit, PermissionService.DeletePermissionError> =
+        resulted<_, PermissionService.DeletePermissionError>(PermissionService.DeletePermissionError::Unexpected) {
+            val entity = findPermissionByIdOrValue(idOrValue)
+                ?: fail(PermissionService.DeletePermissionError.EntityNotFound)
+            deletePermission(actor, entity).bind()
+        }
 
     override fun updatePermissionValue(
         actor: Actor,
         id: UUID,
         value: String,
-    ): Either<PermissionService.UpdatePermissionValueError, Boolean> = either {
-        val entity = findPermissionById(id) ?: raise(PermissionService.UpdatePermissionValueError.EntityNotFound)
-        return updatePermissionValue(actor, entity, value)
-    }
+    ): GradewayResult<Boolean, PermissionService.UpdatePermissionValueError> =
+        resulted<_, PermissionService.UpdatePermissionValueError>(
+            onException = PermissionService.UpdatePermissionValueError::Unexpected,
+        ) {
+            val entity = findPermissionById(id) ?: fail(PermissionService.UpdatePermissionValueError.EntityNotFound)
+            updatePermissionValue(actor, entity, value).bind()
+        }
 
     override fun updatePermissionValue(
         actor: Actor,
         entity: PermissionEntity,
         value: String,
-    ): Either<PermissionService.UpdatePermissionValueError, Boolean> = gradeway.audited(actor) { audit ->
-        if (entity.value == value) {
-            raise(PermissionService.UpdatePermissionValueError.ValueAlreadySet)
-        }
-        if (!value.isPermissionValueValid()) {
-            raise(PermissionService.UpdatePermissionValueError.InvalidValue)
-        }
+    ): GradewayResult<Boolean, PermissionService.UpdatePermissionValueError> =
+        gradeway.audited<_, PermissionService.UpdatePermissionValueError>(
+            actor = actor,
+            onException = PermissionService.UpdatePermissionValueError::Unexpected,
+        ) { audit ->
+            if (entity.value == value) {
+                fail(PermissionService.UpdatePermissionValueError.ValueAlreadySet)
+            }
+            if (!value.isPermissionValueValid()) {
+                fail(PermissionService.UpdatePermissionValueError.InvalidValue)
+            }
 
-        if (entity !is DatabasePermissionEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionEntity")
-            raise(PermissionService.UpdatePermissionValueError.Unexpected(throwable))
-        }
-        fireCancellable(
-            gradeway,
-            PermissionNodeValueChangeEvent(actor, entity, value),
-            PermissionService.UpdatePermissionValueError.Cancelled,
-        )
+            if (entity !is DatabasePermissionEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionEntity")
+                fail(PermissionService.UpdatePermissionValueError.Unexpected(throwable))
+            }
+            fireCancellable(
+                gradeway,
+                PermissionNodeValueChangeEvent(actor, entity, value),
+                PermissionService.UpdatePermissionValueError.Cancelled,
+            )
 
-        try {
             transaction(gradeway.database) {
                 val before = entity.snapshot()
                 audit.emit(PermissionNodeValueChangedEvent(actor, entity.id.value, entity.value, value))
@@ -179,50 +192,56 @@ class CommonPermissionService(
                 audit.updated(entity, before)
                 flushed
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.UpdatePermissionValueError.Unexpected(throwable))
         }
-    }
 
     override fun updatePermissionValue(
         actor: Actor,
         idOrValue: String,
         value: String,
-    ): Either<PermissionService.UpdatePermissionValueError, Boolean> = either {
-        val entity = findPermissionByIdOrValue(idOrValue)
-            ?: raise(PermissionService.UpdatePermissionValueError.EntityNotFound)
-        return updatePermissionValue(actor, entity, value)
-    }
+    ): GradewayResult<Boolean, PermissionService.UpdatePermissionValueError> =
+        resulted<_, PermissionService.UpdatePermissionValueError>(
+            onException = PermissionService.UpdatePermissionValueError::Unexpected,
+        ) {
+            val entity = findPermissionByIdOrValue(idOrValue)
+                ?: fail(PermissionService.UpdatePermissionValueError.EntityNotFound)
+            updatePermissionValue(actor, entity, value).bind()
+        }
 
     override fun updatePermissionType(
         actor: Actor,
         id: UUID,
         type: PermissionEntity.Type,
-    ): Either<PermissionService.UpdatePermissionTypeError, Boolean> = either {
-        val entity = findPermissionById(id) ?: raise(PermissionService.UpdatePermissionTypeError.EntityNotFound)
-        return updatePermissionType(actor, entity, type)
-    }
+    ): GradewayResult<Boolean, PermissionService.UpdatePermissionTypeError> =
+        resulted<_, PermissionService.UpdatePermissionTypeError>(
+            onException = PermissionService.UpdatePermissionTypeError::Unexpected,
+        ) {
+            val entity = findPermissionById(id) ?: fail(PermissionService.UpdatePermissionTypeError.EntityNotFound)
+            updatePermissionType(actor, entity, type).bind()
+        }
 
     override fun updatePermissionType(
         actor: Actor,
         entity: PermissionEntity,
         type: PermissionEntity.Type,
-    ): Either<PermissionService.UpdatePermissionTypeError, Boolean> = gradeway.audited(actor) { audit ->
-        if (entity.type == type) {
-            raise(PermissionService.UpdatePermissionTypeError.TypeAlreadySet)
-        }
+    ): GradewayResult<Boolean, PermissionService.UpdatePermissionTypeError> =
+        gradeway.audited<_, PermissionService.UpdatePermissionTypeError>(
+            actor = actor,
+            onException = PermissionService.UpdatePermissionTypeError::Unexpected,
+        ) { audit ->
+            if (entity.type == type) {
+                fail(PermissionService.UpdatePermissionTypeError.TypeAlreadySet)
+            }
 
-        if (entity !is DatabasePermissionEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionEntity")
-            raise(PermissionService.UpdatePermissionTypeError.Unexpected(throwable))
-        }
-        fireCancellable(
-            gradeway,
-            PermissionNodeTypeChangeEvent(actor, entity, type),
-            PermissionService.UpdatePermissionTypeError.Cancelled,
-        )
+            if (entity !is DatabasePermissionEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionEntity")
+                fail(PermissionService.UpdatePermissionTypeError.Unexpected(throwable))
+            }
+            fireCancellable(
+                gradeway,
+                PermissionNodeTypeChangeEvent(actor, entity, type),
+                PermissionService.UpdatePermissionTypeError.Cancelled,
+            )
 
-        try {
             transaction(gradeway.database) {
                 val before = entity.snapshot()
                 audit.emit(PermissionNodeTypeChangedEvent(actor, entity.id.value, entity.type, type))
@@ -231,20 +250,20 @@ class CommonPermissionService(
                 audit.updated(entity, before)
                 flushed
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.UpdatePermissionTypeError.Unexpected(throwable))
         }
-    }
 
     override fun updatePermissionType(
         actor: Actor,
         idOrValue: String,
         type: PermissionEntity.Type,
-    ): Either<PermissionService.UpdatePermissionTypeError, Boolean> = either {
-        val entity = findPermissionByIdOrValue(idOrValue)
-            ?: raise(PermissionService.UpdatePermissionTypeError.EntityNotFound)
-        return updatePermissionType(actor, entity, type)
-    }
+    ): GradewayResult<Boolean, PermissionService.UpdatePermissionTypeError> =
+        resulted<_, PermissionService.UpdatePermissionTypeError>(
+            onException = PermissionService.UpdatePermissionTypeError::Unexpected,
+        ) {
+            val entity = findPermissionByIdOrValue(idOrValue)
+                ?: fail(PermissionService.UpdatePermissionTypeError.EntityNotFound)
+            updatePermissionType(actor, entity, type).bind()
+        }
 
     override fun findPermissionById(id: UUID): PermissionEntity? {
         return try {
@@ -285,14 +304,17 @@ class CommonPermissionService(
         actor: Actor,
         name: String,
         builder: TemplateCreateSpec.() -> Unit,
-    ): Either<PermissionService.CreateTemplateError, PermissionTemplateEntity> = gradeway.audited(actor) { audit ->
-        val spec = TemplateCreateSpec(name).apply(builder)
-        fireCancellable(gradeway, TemplateCreateEvent(actor, spec), PermissionService.CreateTemplateError.Cancelled)
-        if (!spec.name.isNameValid(TableConstants.PERMISSION_TEMPLATES_TABLE_MAX_NAME_LENGTH)) {
-            raise(PermissionService.CreateTemplateError.InvalidName)
-        }
+    ): GradewayResult<PermissionTemplateEntity, PermissionService.CreateTemplateError> =
+        gradeway.audited<_, PermissionService.CreateTemplateError>(
+            actor = actor,
+            onException = PermissionService.CreateTemplateError::Unexpected,
+        ) { audit ->
+            val spec = TemplateCreateSpec(name).apply(builder)
+            fireCancellable(gradeway, TemplateCreateEvent(actor, spec), PermissionService.CreateTemplateError.Cancelled)
+            if (!spec.name.isNameValid(TableConstants.PERMISSION_TEMPLATES_TABLE_MAX_NAME_LENGTH)) {
+                fail(PermissionService.CreateTemplateError.InvalidName)
+            }
 
-        try {
             transaction(gradeway.database) {
                 DatabasePermissionTemplateEntity.new {
                     this.name = spec.name
@@ -302,64 +324,69 @@ class CommonPermissionService(
                     audit.emit(TemplateCreatedEvent(actor, it.id.value, it.name, it.assignedTo))
                 }
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.CreateTemplateError.Unexpected(throwable))
         }
-    }
 
     override fun deleteTemplate(
         actor: Actor,
         id: UUID,
-    ): Either<PermissionService.DeleteTemplateError, PermissionTemplateEntity> = gradeway.audited(actor) { audit ->
-        val entity = findTemplateById(id) as? DatabasePermissionTemplateEntity
-            ?: raise(PermissionService.DeleteTemplateError.EntityNotFound)
-        fireCancellable(gradeway, TemplateDeleteEvent(actor, entity), PermissionService.DeleteTemplateError.Cancelled)
+    ): GradewayResult<PermissionTemplateEntity, PermissionService.DeleteTemplateError> =
+        gradeway.audited<_, PermissionService.DeleteTemplateError>(
+            actor = actor,
+            onException = PermissionService.DeleteTemplateError::Unexpected,
+        ) { audit ->
+            val entity = findTemplateById(id) as? DatabasePermissionTemplateEntity
+                ?: fail(PermissionService.DeleteTemplateError.EntityNotFound)
+            fireCancellable(
+                gradeway,
+                TemplateDeleteEvent(actor, entity),
+                PermissionService.DeleteTemplateError.Cancelled,
+            )
 
-        try {
             transaction(gradeway.database) {
                 audit.deleted(entity)
                 audit.emit(TemplateDeletedEvent(actor, entity.id.value, entity.name))
                 entity.delete()
                 entity
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.DeleteTemplateError.Unexpected(throwable))
         }
-    }
 
     override fun setTemplateName(
         actor: Actor,
         id: UUID,
         name: String,
-    ): Either<PermissionService.SetNameTemplateError, Boolean> = either {
-        val entity = findTemplateById(id) ?: raise(PermissionService.SetNameTemplateError.EntityNotFound)
-        return setTemplateName(actor, entity, name)
-    }
+    ): GradewayResult<Boolean, PermissionService.SetNameTemplateError> =
+        resulted<_, PermissionService.SetNameTemplateError>(PermissionService.SetNameTemplateError::Unexpected) {
+            val entity = findTemplateById(id) ?: fail(PermissionService.SetNameTemplateError.EntityNotFound)
+            setTemplateName(actor, entity, name).bind()
+        }
 
     override fun setTemplateName(
         actor: Actor,
         entity: PermissionTemplateEntity,
         name: String,
-    ): Either<PermissionService.SetNameTemplateError, Boolean> = gradeway.audited(actor) { audit ->
-        if (entity !is DatabasePermissionTemplateEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
-            raise(PermissionService.SetNameTemplateError.Unexpected(throwable))
-        }
+    ): GradewayResult<Boolean, PermissionService.SetNameTemplateError> =
+        gradeway.audited<_, PermissionService.SetNameTemplateError>(
+            actor = actor,
+            onException = PermissionService.SetNameTemplateError::Unexpected,
+        ) { audit ->
+            if (entity !is DatabasePermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+                fail(PermissionService.SetNameTemplateError.Unexpected(throwable))
+            }
 
-        if (!name.isNameValid(TableConstants.PERMISSION_TEMPLATES_TABLE_MAX_NAME_LENGTH)) {
-            raise(PermissionService.SetNameTemplateError.InvalidName)
-        }
+            if (!name.isNameValid(TableConstants.PERMISSION_TEMPLATES_TABLE_MAX_NAME_LENGTH)) {
+                fail(PermissionService.SetNameTemplateError.InvalidName)
+            }
 
-        if (entity.name == name) {
-            raise(PermissionService.SetNameTemplateError.NameAlreadySet)
-        }
-        fireCancellable(
-            gradeway,
-            TemplateRenameEvent(actor, entity, name),
-            PermissionService.SetNameTemplateError.Cancelled,
-        )
+            if (entity.name == name) {
+                fail(PermissionService.SetNameTemplateError.NameAlreadySet)
+            }
+            fireCancellable(
+                gradeway,
+                TemplateRenameEvent(actor, entity, name),
+                PermissionService.SetNameTemplateError.Cancelled,
+            )
 
-        try {
             transaction(gradeway.database) {
                 val before = entity.snapshot()
                 audit.emit(TemplateRenamedEvent(actor, entity.id.value, entity.name, name))
@@ -368,49 +395,53 @@ class CommonPermissionService(
                 audit.updated(entity, before)
                 flushed
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.SetNameTemplateError.Unexpected(throwable))
         }
-    }
 
     override fun setTemplateName(
         actor: Actor,
         idOrName: String,
         name: String,
-    ): Either<PermissionService.SetNameTemplateError, Boolean> = either {
-        val entity = findTemplateByIdOrName(idOrName) ?: raise(PermissionService.SetNameTemplateError.EntityNotFound)
-        return setTemplateName(actor, entity, name)
-    }
+    ): GradewayResult<Boolean, PermissionService.SetNameTemplateError> =
+        resulted<_, PermissionService.SetNameTemplateError>(PermissionService.SetNameTemplateError::Unexpected) {
+            val entity = findTemplateByIdOrName(idOrName) ?: fail(PermissionService.SetNameTemplateError.EntityNotFound)
+            setTemplateName(actor, entity, name).bind()
+        }
 
     override fun setTemplateAssignedTo(
         actor: Actor,
         id: UUID,
         assignedTo: PermissionTemplateEntity.AssignedTo,
-    ): Either<PermissionService.SetAssignedToTemplateError, Boolean> = either {
-        val entity = findTemplateById(id) ?: raise(PermissionService.SetAssignedToTemplateError.EntityNotFound)
-        return setTemplateAssignedTo(actor, entity, assignedTo)
-    }
+    ): GradewayResult<Boolean, PermissionService.SetAssignedToTemplateError> =
+        resulted<_, PermissionService.SetAssignedToTemplateError>(
+            onException = PermissionService.SetAssignedToTemplateError::Unexpected,
+        ) {
+            val entity = findTemplateById(id) ?: fail(PermissionService.SetAssignedToTemplateError.EntityNotFound)
+            setTemplateAssignedTo(actor, entity, assignedTo).bind()
+        }
 
     override fun setTemplateAssignedTo(
         actor: Actor,
         entity: PermissionTemplateEntity,
         assignedTo: PermissionTemplateEntity.AssignedTo,
-    ): Either<PermissionService.SetAssignedToTemplateError, Boolean> = gradeway.audited(actor) { audit ->
-        if (entity !is DatabasePermissionTemplateEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
-            raise(PermissionService.SetAssignedToTemplateError.Unexpected(throwable))
-        }
+    ): GradewayResult<Boolean, PermissionService.SetAssignedToTemplateError> =
+        gradeway.audited<_, PermissionService.SetAssignedToTemplateError>(
+            actor = actor,
+            onException = PermissionService.SetAssignedToTemplateError::Unexpected,
+        ) { audit ->
+            if (entity !is DatabasePermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+                fail(PermissionService.SetAssignedToTemplateError.Unexpected(throwable))
+            }
 
-        if (entity.assignedTo == assignedTo) {
-            raise(PermissionService.SetAssignedToTemplateError.AlreadyAssignedTo)
-        }
-        fireCancellable(
-            gradeway,
-            TemplateAssignedToChangeEvent(actor, entity, assignedTo),
-            PermissionService.SetAssignedToTemplateError.Cancelled,
-        )
+            if (entity.assignedTo == assignedTo) {
+                fail(PermissionService.SetAssignedToTemplateError.AlreadyAssignedTo)
+            }
+            fireCancellable(
+                gradeway,
+                TemplateAssignedToChangeEvent(actor, entity, assignedTo),
+                PermissionService.SetAssignedToTemplateError.Cancelled,
+            )
 
-        try {
             transaction(gradeway.database) {
                 val before = entity.snapshot()
                 audit.emit(TemplateAssignedToChangedEvent(actor, entity.id.value, entity.assignedTo, assignedTo))
@@ -419,20 +450,20 @@ class CommonPermissionService(
                 audit.updated(entity, before)
                 flushed
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.SetAssignedToTemplateError.Unexpected(throwable))
         }
-    }
 
     override fun setTemplateAssignedTo(
         actor: Actor,
         idOrName: String,
         assignedTo: PermissionTemplateEntity.AssignedTo,
-    ): Either<PermissionService.SetAssignedToTemplateError, Boolean> = either {
-        val entity = findTemplateByIdOrName(idOrName)
-            ?: raise(PermissionService.SetAssignedToTemplateError.EntityNotFound)
-        return setTemplateAssignedTo(actor, entity, assignedTo)
-    }
+    ): GradewayResult<Boolean, PermissionService.SetAssignedToTemplateError> =
+        resulted<_, PermissionService.SetAssignedToTemplateError>(
+            onException = PermissionService.SetAssignedToTemplateError::Unexpected,
+        ) {
+            val entity = findTemplateByIdOrName(idOrName)
+                ?: fail(PermissionService.SetAssignedToTemplateError.EntityNotFound)
+            setTemplateAssignedTo(actor, entity, assignedTo).bind()
+        }
 
     override fun findTemplateById(id: UUID): PermissionTemplateEntity? {
         return try {
@@ -479,125 +510,151 @@ class CommonPermissionService(
         actor: Actor,
         templateId: UUID,
         permissionId: UUID,
-    ): Either<PermissionService.AddPermissionToTemplateError, PermissionTemplatePermissionEntity> = either {
-        val template = findTemplateById(templateId)
-            ?: raise(PermissionService.AddPermissionToTemplateError.EntityNotFound)
-        val permission = findPermissionById(permissionId)
-            ?: raise(PermissionService.AddPermissionToTemplateError.TargetNotFound)
-        return addPermissionToTemplate(actor, template, permission)
-    }
+    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError> =
+        resulted<_, PermissionService.AddPermissionToTemplateError>(
+            onException = PermissionService.AddPermissionToTemplateError::Unexpected,
+        ) {
+            val template = findTemplateById(templateId)
+                ?: fail(PermissionService.AddPermissionToTemplateError.EntityNotFound)
+            val permission = findPermissionById(permissionId)
+                ?: fail(PermissionService.AddPermissionToTemplateError.TargetNotFound)
+            addPermissionToTemplate(actor, template, permission).bind()
+        }
 
     override fun addPermissionToTemplate(
         actor: Actor,
         template: PermissionTemplateEntity,
         permissionId: UUID,
-    ): Either<PermissionService.AddPermissionToTemplateError, PermissionTemplatePermissionEntity> = either {
-        val permission = findPermissionById(permissionId)
-            ?: raise(PermissionService.AddPermissionToTemplateError.TargetNotFound)
-        return addPermissionToTemplate(actor, template, permission)
-    }
+    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError> =
+        resulted<_, PermissionService.AddPermissionToTemplateError>(
+            onException = PermissionService.AddPermissionToTemplateError::Unexpected,
+        ) {
+            val permission = findPermissionById(permissionId)
+                ?: fail(PermissionService.AddPermissionToTemplateError.TargetNotFound)
+            addPermissionToTemplate(actor, template, permission).bind()
+        }
 
     override fun addPermissionToTemplate(
         actor: Actor,
         templateId: UUID,
         permission: PermissionEntity,
-    ): Either<PermissionService.AddPermissionToTemplateError, PermissionTemplatePermissionEntity> = either {
-        val template = findTemplateById(templateId)
-            ?: raise(PermissionService.AddPermissionToTemplateError.EntityNotFound)
-        return addPermissionToTemplate(actor, template, permission)
-    }
+    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError> =
+        resulted<_, PermissionService.AddPermissionToTemplateError>(
+            onException = PermissionService.AddPermissionToTemplateError::Unexpected,
+        ) {
+            val template = findTemplateById(templateId)
+                ?: fail(PermissionService.AddPermissionToTemplateError.EntityNotFound)
+            addPermissionToTemplate(actor, template, permission).bind()
+        }
 
     override fun addPermissionToTemplate(
         actor: Actor,
         templateIdOrName: String,
         permissionId: UUID,
-    ): Either<PermissionService.AddPermissionToTemplateError, PermissionTemplatePermissionEntity> = either {
-        val template = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.AddPermissionToTemplateError.EntityNotFound)
-        val permission = findPermissionById(permissionId)
-            ?: raise(PermissionService.AddPermissionToTemplateError.TargetNotFound)
-        return addPermissionToTemplate(actor, template, permission)
-    }
+    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError> =
+        resulted<_, PermissionService.AddPermissionToTemplateError>(
+            onException = PermissionService.AddPermissionToTemplateError::Unexpected,
+        ) {
+            val template = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.AddPermissionToTemplateError.EntityNotFound)
+            val permission = findPermissionById(permissionId)
+                ?: fail(PermissionService.AddPermissionToTemplateError.TargetNotFound)
+            addPermissionToTemplate(actor, template, permission).bind()
+        }
 
     override fun addPermissionToTemplate(
         actor: Actor,
         templateIdOrName: String,
         permission: PermissionEntity,
-    ): Either<PermissionService.AddPermissionToTemplateError, PermissionTemplatePermissionEntity> = either {
-        val template = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.AddPermissionToTemplateError.EntityNotFound)
-        return addPermissionToTemplate(actor, template, permission)
-    }
+    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError> =
+        resulted<_, PermissionService.AddPermissionToTemplateError>(
+            onException = PermissionService.AddPermissionToTemplateError::Unexpected,
+        ) {
+            val template = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.AddPermissionToTemplateError.EntityNotFound)
+            addPermissionToTemplate(actor, template, permission).bind()
+        }
 
     override fun addPermissionToTemplate(
         actor: Actor,
         templateId: UUID,
         permissionIdOrValue: String,
-    ): Either<PermissionService.AddPermissionToTemplateError, PermissionTemplatePermissionEntity> = either {
-        val template = findTemplateById(templateId)
-            ?: raise(PermissionService.AddPermissionToTemplateError.EntityNotFound)
-        val permission = findPermissionByIdOrValue(permissionIdOrValue)
-            ?: raise(PermissionService.AddPermissionToTemplateError.TargetNotFound)
-        return addPermissionToTemplate(actor, template, permission)
-    }
+    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError> =
+        resulted<_, PermissionService.AddPermissionToTemplateError>(
+            onException = PermissionService.AddPermissionToTemplateError::Unexpected,
+        ) {
+            val template = findTemplateById(templateId)
+                ?: fail(PermissionService.AddPermissionToTemplateError.EntityNotFound)
+            val permission = findPermissionByIdOrValue(permissionIdOrValue)
+                ?: fail(PermissionService.AddPermissionToTemplateError.TargetNotFound)
+            addPermissionToTemplate(actor, template, permission).bind()
+        }
 
     override fun addPermissionToTemplate(
         actor: Actor,
         template: PermissionTemplateEntity,
         permissionIdOrValue: String,
-    ): Either<PermissionService.AddPermissionToTemplateError, PermissionTemplatePermissionEntity> = either {
-        val permission = findPermissionByIdOrValue(permissionIdOrValue)
-            ?: raise(PermissionService.AddPermissionToTemplateError.TargetNotFound)
-        return addPermissionToTemplate(actor, template, permission)
-    }
+    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError> =
+        resulted<_, PermissionService.AddPermissionToTemplateError>(
+            onException = PermissionService.AddPermissionToTemplateError::Unexpected,
+        ) {
+            val permission = findPermissionByIdOrValue(permissionIdOrValue)
+                ?: fail(PermissionService.AddPermissionToTemplateError.TargetNotFound)
+            addPermissionToTemplate(actor, template, permission).bind()
+        }
 
     override fun addPermissionToTemplate(
         actor: Actor,
         templateIdOrName: String,
         permissionIdOrValue: String,
-    ): Either<PermissionService.AddPermissionToTemplateError, PermissionTemplatePermissionEntity> = either {
-        val template = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.AddPermissionToTemplateError.EntityNotFound)
-        val permission = findPermissionByIdOrValue(permissionIdOrValue)
-            ?: raise(PermissionService.AddPermissionToTemplateError.TargetNotFound)
-        return addPermissionToTemplate(actor, template, permission)
-    }
+    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError> =
+        resulted<_, PermissionService.AddPermissionToTemplateError>(
+            onException = PermissionService.AddPermissionToTemplateError::Unexpected,
+        ) {
+            val template = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.AddPermissionToTemplateError.EntityNotFound)
+            val permission = findPermissionByIdOrValue(permissionIdOrValue)
+                ?: fail(PermissionService.AddPermissionToTemplateError.TargetNotFound)
+            addPermissionToTemplate(actor, template, permission).bind()
+        }
 
     override fun addPermissionToTemplate(
         actor: Actor,
         template: PermissionTemplateEntity,
         permission: PermissionEntity,
-    ): Either<PermissionService.AddPermissionToTemplateError, PermissionTemplatePermissionEntity> =
-        gradeway.audited(actor) { audit ->
+    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError> =
+        gradeway.audited<_, PermissionService.AddPermissionToTemplateError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    PermissionService.AddPermissionToTemplateError.PermissionAlreadyExists
+                } else {
+                    PermissionService.AddPermissionToTemplateError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
             fireCancellable(
                 gradeway,
                 TemplatePermissionAddEvent(actor, template, permission),
                 PermissionService.AddPermissionToTemplateError.Cancelled,
             )
-            try {
-                transaction(gradeway.database) {
-                    DatabasePermissionTemplatePermissionEntity.new {
-                        this.templateId = template.id
-                        this.permissionId = permission.id
-                    }.also {
-                        audit.created(it)
-                        audit.emit(
-                            TemplatePermissionAddedEvent(
-                                actor,
-                                template.id.value,
-                                permission.id.value,
-                                permission.value,
-                            )
+            transaction(gradeway.database) {
+                DatabasePermissionTemplatePermissionEntity.new {
+                    this.templateId = template.id
+                    this.permissionId = permission.id
+                }.also {
+                    audit.created(it)
+                    audit.emit(
+                        TemplatePermissionAddedEvent(
+                            actor,
+                            template.id.value,
+                            permission.id.value,
+                            permission.value,
                         )
-                    }
+                    )
                 }
-            } catch (throwable: Throwable) {
-                if (throwable.isIntegrityConstraintViolation()) {
-                    raise(PermissionService.AddPermissionToTemplateError.PermissionAlreadyExists)
-                }
-                raise(PermissionService.AddPermissionToTemplateError.Unexpected(throwable))
             }
-        }.onRight {
+        }.onSuccess {
             gradeway.messaging.publish(
                 PermissionTemplatePermissionChangedPayload(
                     template.id.value.toString(),
@@ -611,174 +668,212 @@ class CommonPermissionService(
         actor: Actor,
         templateId: UUID,
         permissionId: UUID,
-    ): Either<PermissionService.RemovePermissionFromTemplateError, Unit> = either {
-        val template = findTemplateById(templateId)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
-        val permission = findPermissionById(permissionId)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
-        return removePermissionFromTemplate(actor, template, permission)
-    }
-
-    override fun removePermissionFromTemplate(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        permissionId: UUID,
-    ): Either<PermissionService.RemovePermissionFromTemplateError, Unit> = either {
-        val permission = findPermissionById(permissionId)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
-        return removePermissionFromTemplate(actor, template, permission)
-    }
-
-    override fun removePermissionFromTemplate(
-        actor: Actor,
-        templateId: UUID,
-        permission: PermissionEntity,
-    ): Either<PermissionService.RemovePermissionFromTemplateError, Unit> = either {
-        val template = findTemplateById(templateId)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
-        return removePermissionFromTemplate(actor, template, permission)
-    }
-
-    override fun removePermissionFromTemplate(
-        actor: Actor,
-        templateIdOrName: String,
-        permissionId: UUID,
-    ): Either<PermissionService.RemovePermissionFromTemplateError, Unit> = either {
-        val template = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
-        val permission = findPermissionById(permissionId)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
-        return removePermissionFromTemplate(actor, template, permission)
-    }
-
-    override fun removePermissionFromTemplate(
-        actor: Actor,
-        templateIdOrName: String,
-        permission: PermissionEntity,
-    ): Either<PermissionService.RemovePermissionFromTemplateError, Unit> = either {
-        val template = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
-        return removePermissionFromTemplate(actor, template, permission)
-    }
-
-    override fun removePermissionFromTemplate(
-        actor: Actor,
-        templateId: UUID,
-        permissionIdOrValue: String,
-    ): Either<PermissionService.RemovePermissionFromTemplateError, Unit> = either {
-        val template =
-            findTemplateById(templateId) ?: raise(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
-        val permission = findPermissionByIdOrValue(permissionIdOrValue)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
-        return removePermissionFromTemplate(actor, template, permission)
-    }
-
-    override fun removePermissionFromTemplate(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        permissionIdOrValue: String,
-    ): Either<PermissionService.RemovePermissionFromTemplateError, Unit> = either {
-        val permission = findPermissionByIdOrValue(permissionIdOrValue)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
-        return removePermissionFromTemplate(actor, template, permission)
-    }
-
-    override fun removePermissionFromTemplate(
-        actor: Actor,
-        templateIdOrName: String,
-        permissionIdOrValue: String,
-    ): Either<PermissionService.RemovePermissionFromTemplateError, Unit> = either {
-        val template = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
-        val permission = findPermissionByIdOrValue(permissionIdOrValue)
-            ?: raise(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
-        return removePermissionFromTemplate(actor, template, permission)
-    }
-
-    override fun removePermissionFromTemplate(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        permission: PermissionEntity,
-    ): Either<PermissionService.RemovePermissionFromTemplateError, Unit> = gradeway.audited(actor) { audit ->
-        transaction(gradeway.database) {
-            val templatePermission = template.permissions.find { it.permissionId == permission.id }
-            if (templatePermission == null) {
-                raise(PermissionService.RemovePermissionFromTemplateError.PermissionNotExists)
-            }
-
-            if (templatePermission !is DatabasePermissionTemplatePermissionEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplatePermissionEntity")
-                raise(PermissionService.RemovePermissionFromTemplateError.Unexpected(throwable))
-            }
-
-            fireCancellable(
-                gradeway,
-                TemplatePermissionRemoveEvent(actor, template, permission),
-                PermissionService.RemovePermissionFromTemplateError.Cancelled,
-            )
-            try {
-                audit.deleted(templatePermission)
-                audit.emit(
-                    TemplatePermissionRemovedEvent(actor, template.id.value, permission.id.value, permission.value)
-                )
-                templatePermission.delete()
-            } catch (throwable: Throwable) {
-                raise(PermissionService.RemovePermissionFromTemplateError.Unexpected(throwable))
-            }
+    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError> =
+        resulted<_, PermissionService.RemovePermissionFromTemplateError>(
+            onException = PermissionService.RemovePermissionFromTemplateError::Unexpected,
+        ) {
+            val template = findTemplateById(templateId)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
+            val permission = findPermissionById(permissionId)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
+            removePermissionFromTemplate(actor, template, permission).bind()
         }
-    }.onRight {
-        gradeway.messaging.publish(
-            PermissionTemplatePermissionChangedPayload(
-                template.id.value.toString(),
-                permission.id.value.toString(),
-                MessagingAction.DELETED
-            )
-        )
-    }
 
-    override fun clearPermissionsFromTemplate(
-        actor: Actor,
-        templateId: UUID,
-    ): Either<PermissionService.ClearPermissionsFromTemplateError, Unit> = either {
-        val template = findTemplateById(templateId)
-            ?: raise(PermissionService.ClearPermissionsFromTemplateError.EntityNotFound)
-        return clearPermissionsFromTemplate(actor, template)
-    }
-
-    override fun clearPermissionsFromTemplate(
+    override fun removePermissionFromTemplate(
         actor: Actor,
         template: PermissionTemplateEntity,
-    ): Either<PermissionService.ClearPermissionsFromTemplateError, Unit> = gradeway.audited(actor) { audit ->
-        fireCancellable(
-            gradeway,
-            TemplatePermissionsClearEvent(actor, template),
-            PermissionService.ClearPermissionsFromTemplateError.Cancelled,
-        )
-        transaction(gradeway.database) {
-            try {
-                audit.emit(TemplatePermissionsClearedEvent(actor, template.id.value))
-                template.permissions.filterIsInstance<DatabasePermissionTemplatePermissionEntity>().forEach {
-                    audit.deleted(it)
-                    it.delete()
+        permissionId: UUID,
+    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError> =
+        resulted<_, PermissionService.RemovePermissionFromTemplateError>(
+            onException = PermissionService.RemovePermissionFromTemplateError::Unexpected,
+        ) {
+            val permission = findPermissionById(permissionId)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
+            removePermissionFromTemplate(actor, template, permission).bind()
+        }
+
+    override fun removePermissionFromTemplate(
+        actor: Actor,
+        templateId: UUID,
+        permission: PermissionEntity,
+    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError> =
+        resulted<_, PermissionService.RemovePermissionFromTemplateError>(
+            onException = PermissionService.RemovePermissionFromTemplateError::Unexpected,
+        ) {
+            val template = findTemplateById(templateId)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
+            removePermissionFromTemplate(actor, template, permission).bind()
+        }
+
+    override fun removePermissionFromTemplate(
+        actor: Actor,
+        templateIdOrName: String,
+        permissionId: UUID,
+    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError> =
+        resulted<_, PermissionService.RemovePermissionFromTemplateError>(
+            onException = PermissionService.RemovePermissionFromTemplateError::Unexpected,
+        ) {
+            val template = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
+            val permission = findPermissionById(permissionId)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
+            removePermissionFromTemplate(actor, template, permission).bind()
+        }
+
+    override fun removePermissionFromTemplate(
+        actor: Actor,
+        templateIdOrName: String,
+        permission: PermissionEntity,
+    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError> =
+        resulted<_, PermissionService.RemovePermissionFromTemplateError>(
+            onException = PermissionService.RemovePermissionFromTemplateError::Unexpected,
+        ) {
+            val template = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
+            removePermissionFromTemplate(actor, template, permission).bind()
+        }
+
+    override fun removePermissionFromTemplate(
+        actor: Actor,
+        templateId: UUID,
+        permissionIdOrValue: String,
+    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError> =
+        resulted<_, PermissionService.RemovePermissionFromTemplateError>(
+            onException = PermissionService.RemovePermissionFromTemplateError::Unexpected,
+        ) {
+            val template =
+                findTemplateById(templateId) ?: fail(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
+            val permission = findPermissionByIdOrValue(permissionIdOrValue)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
+            removePermissionFromTemplate(actor, template, permission).bind()
+        }
+
+    override fun removePermissionFromTemplate(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        permissionIdOrValue: String,
+    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError> =
+        resulted<_, PermissionService.RemovePermissionFromTemplateError>(
+            onException = PermissionService.RemovePermissionFromTemplateError::Unexpected,
+        ) {
+            val permission = findPermissionByIdOrValue(permissionIdOrValue)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
+            removePermissionFromTemplate(actor, template, permission).bind()
+        }
+
+    override fun removePermissionFromTemplate(
+        actor: Actor,
+        templateIdOrName: String,
+        permissionIdOrValue: String,
+    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError> =
+        resulted<_, PermissionService.RemovePermissionFromTemplateError>(
+            onException = PermissionService.RemovePermissionFromTemplateError::Unexpected,
+        ) {
+            val template = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.EntityNotFound)
+            val permission = findPermissionByIdOrValue(permissionIdOrValue)
+                ?: fail(PermissionService.RemovePermissionFromTemplateError.TargetNotFound)
+            removePermissionFromTemplate(actor, template, permission).bind()
+        }
+
+    override fun removePermissionFromTemplate(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        permission: PermissionEntity,
+    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError> =
+        gradeway.audited<_, PermissionService.RemovePermissionFromTemplateError>(
+            actor = actor,
+            onException = PermissionService.RemovePermissionFromTemplateError::Unexpected,
+        ) { audit ->
+            transaction(gradeway.database) {
+                val templatePermission = template.permissions.find { it.permissionId == permission.id }
+                if (templatePermission == null) {
+                    fail(PermissionService.RemovePermissionFromTemplateError.PermissionNotExists)
                 }
 
-                gradeway.messaging.publish(
-                    PermissionTemplatePermissionsClearedPayload(template.id.value.toString())
+                if (templatePermission !is DatabasePermissionTemplatePermissionEntity) {
+                    val throwable = Throwable("Entity is not a type of DatabasePermissionTemplatePermissionEntity")
+                    fail(PermissionService.RemovePermissionFromTemplateError.Unexpected(throwable))
+                }
+
+                fireCancellable(
+                    gradeway,
+                    TemplatePermissionRemoveEvent(actor, template, permission),
+                    PermissionService.RemovePermissionFromTemplateError.Cancelled,
                 )
-            } catch (throwable: Throwable) {
-                raise(PermissionService.ClearPermissionsFromTemplateError.Unexpected(throwable))
+                try {
+                    audit.deleted(templatePermission)
+                    audit.emit(
+                        TemplatePermissionRemovedEvent(actor, template.id.value, permission.id.value, permission.value)
+                    )
+                    templatePermission.delete()
+                } catch (throwable: Throwable) {
+                    fail(PermissionService.RemovePermissionFromTemplateError.Unexpected(throwable))
+                }
+            }
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PermissionTemplatePermissionChangedPayload(
+                    template.id.value.toString(),
+                    permission.id.value.toString(),
+                    MessagingAction.DELETED
+                )
+            )
+        }
+
+    override fun clearPermissionsFromTemplate(
+        actor: Actor,
+        templateId: UUID,
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsFromTemplateError> =
+        resulted<_, PermissionService.ClearPermissionsFromTemplateError>(
+            onException = PermissionService.ClearPermissionsFromTemplateError::Unexpected,
+        ) {
+            val template = findTemplateById(templateId)
+                ?: fail(PermissionService.ClearPermissionsFromTemplateError.EntityNotFound)
+            clearPermissionsFromTemplate(actor, template).bind()
+        }
+
+    override fun clearPermissionsFromTemplate(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsFromTemplateError> =
+        gradeway.audited<_, PermissionService.ClearPermissionsFromTemplateError>(
+            actor = actor,
+            onException = PermissionService.ClearPermissionsFromTemplateError::Unexpected,
+        ) { audit ->
+            fireCancellable(
+                gradeway,
+                TemplatePermissionsClearEvent(actor, template),
+                PermissionService.ClearPermissionsFromTemplateError.Cancelled,
+            )
+            transaction(gradeway.database) {
+                try {
+                    audit.emit(TemplatePermissionsClearedEvent(actor, template.id.value))
+                    template.permissions.filterIsInstance<DatabasePermissionTemplatePermissionEntity>().forEach {
+                        audit.deleted(it)
+                        it.delete()
+                    }
+
+                    gradeway.messaging.publish(
+                        PermissionTemplatePermissionsClearedPayload(template.id.value.toString())
+                    )
+                } catch (throwable: Throwable) {
+                    fail(PermissionService.ClearPermissionsFromTemplateError.Unexpected(throwable))
+                }
             }
         }
-    }
 
     override fun clearPermissionsFromTemplate(
         actor: Actor,
         idOrName: String,
-    ): Either<PermissionService.ClearPermissionsFromTemplateError, Unit> = either {
-        val template = findTemplateByIdOrName(idOrName)
-            ?: raise(PermissionService.ClearPermissionsFromTemplateError.EntityNotFound)
-        return clearPermissionsFromTemplate(actor, template)
-    }
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsFromTemplateError> =
+        resulted<_, PermissionService.ClearPermissionsFromTemplateError>(
+            onException = PermissionService.ClearPermissionsFromTemplateError::Unexpected,
+        ) {
+            val template = findTemplateByIdOrName(idOrName)
+                ?: fail(PermissionService.ClearPermissionsFromTemplateError.EntityNotFound)
+            clearPermissionsFromTemplate(actor, template).bind()
+        }
 
     override fun listTemplates(
         where: (() -> Op<Boolean>)?,
@@ -808,46 +903,60 @@ class CommonPermissionService(
         actor: Actor,
         templateId: UUID,
         roleId: UUID,
-    ): Either<PermissionService.LinkTemplateError, RolePermissionTemplateEntity> = either {
-        val templateEntity = findTemplateById(templateId) ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        val roleEntity = gradeway.roles.findById(roleId) ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToRole(actor, templateEntity, roleEntity)
-    }
+    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateById(templateId)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            val roleEntity = gradeway.roles.findById(roleId) ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToRole(actor, templateEntity, roleEntity).bind()
+        }
 
     override fun linkTemplateToRole(
         actor: Actor,
         templateId: UUID,
         role: RoleEntity,
-    ): Either<PermissionService.LinkTemplateError, RolePermissionTemplateEntity> = either {
-        val templateEntity = findTemplateById(templateId) ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        return linkTemplateToRole(actor, templateEntity, role)
-    }
+    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateById(templateId)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            linkTemplateToRole(actor, templateEntity, role).bind()
+        }
 
     override fun linkTemplateToRole(
         actor: Actor,
         template: PermissionTemplateEntity,
         roleId: UUID,
-    ): Either<PermissionService.LinkTemplateError, RolePermissionTemplateEntity> = either {
-        val roleEntity = gradeway.roles.findById(roleId) ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToRole(actor, template, roleEntity)
-    }
+    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findById(roleId) ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToRole(actor, template, roleEntity).bind()
+        }
 
     override fun linkTemplateToRole(
         actor: Actor,
         template: PermissionTemplateEntity,
         role: RoleEntity,
-    ): Either<PermissionService.LinkTemplateError, RolePermissionTemplateEntity> = gradeway.audited(actor) { audit ->
-        if (!template.assignedTo.allowForRole) {
-            raise(PermissionService.LinkTemplateError.WrongAssignedTo)
-        }
-        val subject = eventSubjectOf(role)
-        fireCancellable(
-            gradeway,
-            TemplateLinkEvent(actor, template, subject),
-            PermissionService.LinkTemplateError.Cancelled,
-        )
+    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError> =
+        gradeway.audited<_, PermissionService.LinkTemplateError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    PermissionService.LinkTemplateError.AlreadyLinked
+                } else {
+                    PermissionService.LinkTemplateError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            if (!template.assignedTo.allowForRole) {
+                fail(PermissionService.LinkTemplateError.WrongAssignedTo)
+            }
+            val subject = eventSubjectOf(role)
+            fireCancellable(
+                gradeway,
+                TemplateLinkEvent(actor, template, subject),
+                PermissionService.LinkTemplateError.Cancelled,
+            )
 
-        try {
             transaction(gradeway.database) {
                 DatabaseRolePermissionTemplateEntity.new {
                     this.roleId = role.id
@@ -857,475 +966,522 @@ class CommonPermissionService(
                     audit.emit(TemplateLinkedEvent(actor, template.id.value, subject))
                 }
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(PermissionService.LinkTemplateError.AlreadyLinked)
-            }
-            raise(PermissionService.LinkTemplateError.Unexpected(throwable))
-        }
-    }.onRight {
-        gradeway.messaging.publish(
-            PermissionTemplateRoleLinkChangedPayload(
-                template.id.value.toString(),
-                role.id.value.toString(),
-                MessagingAction.CREATED
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PermissionTemplateRoleLinkChangedPayload(
+                    template.id.value.toString(),
+                    role.id.value.toString(),
+                    MessagingAction.CREATED
+                )
             )
-        )
-    }
+        }
 
     override fun linkTemplateToRole(
         actor: Actor,
         templateIdOrName: String,
         roleId: UUID,
-    ): Either<PermissionService.LinkTemplateError, RolePermissionTemplateEntity> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        return linkTemplateToRole(actor, templateEntity, roleId)
-    }
+    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            linkTemplateToRole(actor, templateEntity, roleId).bind()
+        }
 
     override fun linkTemplateToRole(
         actor: Actor,
         templateIdOrName: String,
         role: RoleEntity,
-    ): Either<PermissionService.LinkTemplateError, RolePermissionTemplateEntity> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        return linkTemplateToRole(actor, templateEntity, role)
-    }
+    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            linkTemplateToRole(actor, templateEntity, role).bind()
+        }
 
     override fun linkTemplateToRole(
         actor: Actor,
         templateId: UUID,
         roleIdOrName: String,
-    ): Either<PermissionService.LinkTemplateError, RolePermissionTemplateEntity> = either {
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToRole(actor, templateId, roleEntity)
-    }
+    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToRole(actor, templateId, roleEntity).bind()
+        }
 
     override fun linkTemplateToRole(
         actor: Actor,
         template: PermissionTemplateEntity,
         roleIdOrName: String,
-    ): Either<PermissionService.LinkTemplateError, RolePermissionTemplateEntity> = either {
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToRole(actor, template, roleEntity)
-    }
+    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToRole(actor, template, roleEntity).bind()
+        }
 
     override fun linkTemplateToRole(
         actor: Actor,
         templateIdOrName: String,
         roleIdOrName: String,
-    ): Either<PermissionService.LinkTemplateError, RolePermissionTemplateEntity> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToRole(actor, templateEntity, roleEntity)
-    }
+    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToRole(actor, templateEntity, roleEntity).bind()
+        }
 
     override fun unlinkTemplateFromRole(
         actor: Actor,
         templateId: UUID,
         roleId: UUID,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateById(templateId)
-            ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        val roleEntity = gradeway.roles.findById(roleId) ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromRole(actor, templateEntity, roleEntity)
-    }
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateById(templateId)
+                ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            val roleEntity = gradeway.roles.findById(roleId)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromRole(actor, templateEntity, roleEntity).bind()
+        }
 
     override fun unlinkTemplateFromRole(
         actor: Actor,
         templateId: UUID,
         role: RoleEntity,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity =
-            findTemplateById(templateId) ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        return unlinkTemplateFromRole(actor, templateEntity, role)
-    }
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity =
+                findTemplateById(templateId) ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            unlinkTemplateFromRole(actor, templateEntity, role).bind()
+        }
 
     override fun unlinkTemplateFromRole(
         actor: Actor,
         template: PermissionTemplateEntity,
         roleId: UUID,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val roleEntity = gradeway.roles.findById(roleId) ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromRole(actor, template, roleEntity)
-    }
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findById(roleId)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromRole(actor, template, roleEntity).bind()
+        }
 
     override fun unlinkTemplateFromRole(
         actor: Actor,
         template: PermissionTemplateEntity,
         role: RoleEntity,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = gradeway.audited(actor) { audit ->
-        transaction(gradeway.database) {
-            val entityTemplateEntity = DatabaseRolePermissionTemplateEntity.find {
-                (RolePermissionTemplatesTable.roleId eq role.id) and
-                        (RolePermissionTemplatesTable.permissionTemplateId eq template.id)
-            }.limit(1).firstOrNull()
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        gradeway.audited<_, PermissionService.UnlinkTemplateError>(
+            actor = actor,
+            onException = PermissionService.UnlinkTemplateError::Unexpected,
+        ) { audit ->
+            transaction(gradeway.database) {
+                val entityTemplateEntity = DatabaseRolePermissionTemplateEntity.find {
+                    (RolePermissionTemplatesTable.roleId eq role.id) and
+                            (RolePermissionTemplatesTable.permissionTemplateId eq template.id)
+                }.limit(1).firstOrNull()
 
-            if (entityTemplateEntity == null) {
-                raise(PermissionService.UnlinkTemplateError.NotLinked)
+                if (entityTemplateEntity == null) {
+                    fail(PermissionService.UnlinkTemplateError.NotLinked)
+                }
+                val subject = eventSubjectOf(role)
+                fireCancellable(
+                    gradeway,
+                    TemplateUnlinkEvent(actor, template, subject),
+                    PermissionService.UnlinkTemplateError.Cancelled,
+                )
+
+                try {
+                    audit.deleted(entityTemplateEntity)
+                    audit.emit(TemplateUnlinkedEvent(actor, template.id.value, subject))
+                    entityTemplateEntity.delete()
+
+                    gradeway.messaging.publish(
+                        PermissionTemplateRoleLinkChangedPayload(
+                            template.id.value.toString(),
+                            role.id.value.toString(),
+                            MessagingAction.DELETED
+                        )
+                    )
+                } catch (throwable: Throwable) {
+                    fail(PermissionService.UnlinkTemplateError.Unexpected(throwable))
+                }
+            }
+        }
+
+    override fun unlinkTemplateFromRole(
+        actor: Actor,
+        templateIdOrName: String,
+        roleId: UUID,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            unlinkTemplateFromRole(actor, templateEntity, roleId).bind()
+        }
+
+    override fun unlinkTemplateFromRole(
+        actor: Actor,
+        templateIdOrName: String,
+        role: RoleEntity,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            unlinkTemplateFromRole(actor, templateEntity, role).bind()
+        }
+
+    override fun unlinkTemplateFromRole(
+        actor: Actor,
+        templateId: UUID,
+        roleIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromRole(actor, templateId, roleEntity).bind()
+        }
+
+    override fun unlinkTemplateFromRole(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        roleIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromRole(actor, template, roleEntity).bind()
+        }
+
+    override fun unlinkTemplateFromRole(
+        actor: Actor,
+        templateIdOrName: String,
+        roleIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromRole(actor, templateEntity, roleEntity).bind()
+        }
+
+    override fun applyTemplateToRole(
+        actor: Actor,
+        templateId: UUID,
+        roleId: UUID,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateById(templateId)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            val roleEntity = gradeway.roles.findById(roleId)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToRole(actor, templateEntity, roleEntity).bind()
+        }
+
+    override fun applyTemplateToRole(
+        actor: Actor,
+        templateId: UUID,
+        role: RoleEntity,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateById(templateId)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            applyTemplateToRole(actor, templateEntity, role).bind()
+        }
+
+    override fun applyTemplateToRole(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        roleId: UUID,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findById(roleId)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToRole(actor, template, roleEntity).bind()
+        }
+
+    override fun applyTemplateToRole(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        role: RoleEntity,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        gradeway.audited<_, PermissionService.ApplyTemplateError>(
+            actor = actor,
+            onException = PermissionService.ApplyTemplateError::Unexpected,
+        ) { audit ->
+            if (!template.assignedTo.allowForRole) {
+                fail(PermissionService.ApplyTemplateError.WrongAssignedTo)
+            }
+
+            if (template !is DatabasePermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+                fail(PermissionService.ApplyTemplateError.Unexpected(throwable))
             }
             val subject = eventSubjectOf(role)
             fireCancellable(
                 gradeway,
-                TemplateUnlinkEvent(actor, template, subject),
-                PermissionService.UnlinkTemplateError.Cancelled,
+                TemplateApplyEvent(actor, template, subject),
+                PermissionService.ApplyTemplateError.Cancelled,
             )
 
-            try {
-                audit.deleted(entityTemplateEntity)
-                audit.emit(TemplateUnlinkedEvent(actor, template.id.value, subject))
-                entityTemplateEntity.delete()
-
-                gradeway.messaging.publish(
-                    PermissionTemplateRoleLinkChangedPayload(
-                        template.id.value.toString(),
-                        role.id.value.toString(),
-                        MessagingAction.DELETED
-                    )
-                )
-            } catch (throwable: Throwable) {
-                raise(PermissionService.UnlinkTemplateError.Unexpected(throwable))
-            }
-        }
-    }
-
-    override fun unlinkTemplateFromRole(
-        actor: Actor,
-        templateIdOrName: String,
-        roleId: UUID,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        return unlinkTemplateFromRole(actor, templateEntity, roleId)
-    }
-
-    override fun unlinkTemplateFromRole(
-        actor: Actor,
-        templateIdOrName: String,
-        role: RoleEntity,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        return unlinkTemplateFromRole(actor, templateEntity, role)
-    }
-
-    override fun unlinkTemplateFromRole(
-        actor: Actor,
-        templateId: UUID,
-        roleIdOrName: String,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromRole(actor, templateId, roleEntity)
-    }
-
-    override fun unlinkTemplateFromRole(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        roleIdOrName: String,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromRole(actor, template, roleEntity)
-    }
-
-    override fun unlinkTemplateFromRole(
-        actor: Actor,
-        templateIdOrName: String,
-        roleIdOrName: String,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromRole(actor, templateEntity, roleEntity)
-    }
-
-    override fun applyTemplateToRole(
-        actor: Actor,
-        templateId: UUID,
-        roleId: UUID,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateById(templateId)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        val roleEntity = gradeway.roles.findById(roleId) ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToRole(actor, templateEntity, roleEntity)
-    }
-
-    override fun applyTemplateToRole(
-        actor: Actor,
-        templateId: UUID,
-        role: RoleEntity,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateById(templateId)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        return applyTemplateToRole(actor, templateEntity, role)
-    }
-
-    override fun applyTemplateToRole(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        roleId: UUID,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val roleEntity = gradeway.roles.findById(roleId) ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToRole(actor, template, roleEntity)
-    }
-
-    override fun applyTemplateToRole(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        role: RoleEntity,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = gradeway.audited(actor) { audit ->
-        if (!template.assignedTo.allowForRole) {
-            raise(PermissionService.ApplyTemplateError.WrongAssignedTo)
-        }
-
-        if (template !is DatabasePermissionTemplateEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
-            raise(PermissionService.ApplyTemplateError.Unexpected(throwable))
-        }
-        val subject = eventSubjectOf(role)
-        fireCancellable(
-            gradeway,
-            TemplateApplyEvent(actor, template, subject),
-            PermissionService.ApplyTemplateError.Cancelled,
-        )
-
-        try {
             transaction(gradeway.database) {
                 val permissions = template.permissions
                     .map { it.permission }
                     .associate { it.value to true }
 
-                setRolePermissions(actor, role, permissions).isRight().also { applied ->
+                setRolePermissions(actor, role, permissions).isSuccess.also { applied ->
                     if (applied) {
                         audit.emit(TemplateAppliedEvent(actor, template.id.value, subject))
                     }
                 }
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.ApplyTemplateError.Unexpected(throwable))
         }
-    }
 
     override fun applyTemplateToRole(
         actor: Actor,
         templateIdOrName: String,
         roleId: UUID,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        return applyTemplateToRole(actor, templateEntity, roleId)
-    }
-
-    override fun applyTemplateToRole(
-        actor: Actor,
-        templateIdOrName: String,
-        role: RoleEntity,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        return applyTemplateToRole(actor, templateEntity, role)
-    }
-
-    override fun applyTemplateToRole(
-        actor: Actor,
-        templateId: UUID,
-        roleIdOrName: String,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToRole(actor, templateId, roleEntity)
-    }
-
-    override fun applyTemplateToRole(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        roleIdOrName: String,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToRole(actor, template, roleEntity)
-    }
-
-    override fun applyTemplateToRole(
-        actor: Actor,
-        templateIdOrName: String,
-        roleIdOrName: String,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToRole(actor, templateEntity, roleEntity)
-    }
-
-    override fun revokeTemplateFromRole(
-        actor: Actor,
-        templateId: UUID,
-        roleId: UUID,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity =
-            findTemplateById(templateId) ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        val roleEntity = gradeway.roles.findById(roleId) ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromRole(actor, templateEntity, roleEntity)
-    }
-
-    override fun revokeTemplateFromRole(
-        actor: Actor,
-        templateId: UUID,
-        role: RoleEntity,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity =
-            findTemplateById(templateId) ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        return revokeTemplateFromRole(actor, templateEntity, role)
-    }
-
-    override fun revokeTemplateFromRole(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        roleId: UUID,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val roleEntity = gradeway.roles.findById(roleId) ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromRole(actor, template, roleEntity)
-    }
-
-    override fun revokeTemplateFromRole(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        role: RoleEntity,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = gradeway.audited(actor) { audit ->
-        if (template !is DatabasePermissionTemplateEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
-            raise(PermissionService.RevokeTemplateError.Unexpected(throwable))
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            applyTemplateToRole(actor, templateEntity, roleId).bind()
         }
-        val subject = eventSubjectOf(role)
-        fireCancellable(
-            gradeway,
-            TemplateRevokeEvent(actor, template, subject),
-            PermissionService.RevokeTemplateError.Cancelled,
-        )
 
-        try {
+    override fun applyTemplateToRole(
+        actor: Actor,
+        templateIdOrName: String,
+        role: RoleEntity,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            applyTemplateToRole(actor, templateEntity, role).bind()
+        }
+
+    override fun applyTemplateToRole(
+        actor: Actor,
+        templateId: UUID,
+        roleIdOrName: String,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToRole(actor, templateId, roleEntity).bind()
+        }
+
+    override fun applyTemplateToRole(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        roleIdOrName: String,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToRole(actor, template, roleEntity).bind()
+        }
+
+    override fun applyTemplateToRole(
+        actor: Actor,
+        templateIdOrName: String,
+        roleIdOrName: String,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToRole(actor, templateEntity, roleEntity).bind()
+        }
+
+    override fun revokeTemplateFromRole(
+        actor: Actor,
+        templateId: UUID,
+        roleId: UUID,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity =
+                findTemplateById(templateId) ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            val roleEntity = gradeway.roles.findById(roleId)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromRole(actor, templateEntity, roleEntity).bind()
+        }
+
+    override fun revokeTemplateFromRole(
+        actor: Actor,
+        templateId: UUID,
+        role: RoleEntity,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity =
+                findTemplateById(templateId) ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            revokeTemplateFromRole(actor, templateEntity, role).bind()
+        }
+
+    override fun revokeTemplateFromRole(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        roleId: UUID,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findById(roleId)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromRole(actor, template, roleEntity).bind()
+        }
+
+    override fun revokeTemplateFromRole(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        role: RoleEntity,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        gradeway.audited<_, PermissionService.RevokeTemplateError>(
+            actor = actor,
+            onException = PermissionService.RevokeTemplateError::Unexpected,
+        ) { audit ->
+            if (template !is DatabasePermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+                fail(PermissionService.RevokeTemplateError.Unexpected(throwable))
+            }
+            val subject = eventSubjectOf(role)
+            fireCancellable(
+                gradeway,
+                TemplateRevokeEvent(actor, template, subject),
+                PermissionService.RevokeTemplateError.Cancelled,
+            )
+
             transaction(gradeway.database) {
                 val permissions = template.permissions
                     .map { it.permission }
                     .map { it.value }
 
-                unsetRolePermissions(actor, role, permissions).isRight().also { revoked ->
+                unsetRolePermissions(actor, role, permissions).isSuccess.also { revoked ->
                     if (revoked) {
                         audit.emit(TemplateRevokedEvent(actor, template.id.value, subject))
                     }
                 }
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.RevokeTemplateError.Unexpected(throwable))
         }
-    }
 
     override fun revokeTemplateFromRole(
         actor: Actor,
         templateIdOrName: String,
         roleId: UUID,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        return revokeTemplateFromRole(actor, templateEntity, roleId)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            revokeTemplateFromRole(actor, templateEntity, roleId).bind()
+        }
 
     override fun revokeTemplateFromRole(
         actor: Actor,
         templateIdOrName: String,
         role: RoleEntity,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        return revokeTemplateFromRole(actor, templateEntity, role)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            revokeTemplateFromRole(actor, templateEntity, role).bind()
+        }
 
     override fun revokeTemplateFromRole(
         actor: Actor,
         templateId: UUID,
         roleIdOrName: String,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromRole(actor, templateId, roleEntity)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromRole(actor, templateId, roleEntity).bind()
+        }
 
     override fun revokeTemplateFromRole(
         actor: Actor,
         template: PermissionTemplateEntity,
         roleIdOrName: String,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromRole(actor, template, roleEntity)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromRole(actor, template, roleEntity).bind()
+        }
 
     override fun revokeTemplateFromRole(
         actor: Actor,
         templateIdOrName: String,
         roleIdOrName: String,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromRole(actor, templateEntity, roleEntity)
-    }
-
-    override fun linkTemplateToPlayer(
-        actor: Actor,
-        templateId: UUID,
-        playerId: UUID,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateById(templateId) ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        val playerEntity = gradeway.players.findById(playerId)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToPlayer(actor, templateEntity, playerEntity)
-    }
-
-    override fun linkTemplateToPlayer(
-        actor: Actor,
-        templateId: UUID,
-        player: PlayerEntity,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateById(templateId) ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        return linkTemplateToPlayer(actor, templateEntity, player)
-    }
-
-    override fun linkTemplateToPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        playerId: UUID,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val playerEntity = gradeway.players.findById(playerId)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToPlayer(actor, template, playerEntity)
-    }
-
-    override fun linkTemplateToPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        player: PlayerEntity,
-    ): Either<PermissionService.LinkTemplateError, Unit> = gradeway.audited(actor) { audit ->
-        if (!template.assignedTo.allowForPlayer) {
-            raise(PermissionService.LinkTemplateError.WrongAssignedTo)
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            val roleEntity = gradeway.roles.findByIdOrName(roleIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromRole(actor, templateEntity, roleEntity).bind()
         }
-        val subject = eventSubjectOf(player)
-        fireCancellable(
-            gradeway,
-            TemplateLinkEvent(actor, template, subject),
-            PermissionService.LinkTemplateError.Cancelled,
-        )
 
-        try {
+    override fun linkTemplateToPlayer(
+        actor: Actor,
+        templateId: UUID,
+        playerId: UUID,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateById(templateId)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            val playerEntity = gradeway.players.findById(playerId)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToPlayer(actor, templateEntity, playerEntity).bind()
+        }
+
+    override fun linkTemplateToPlayer(
+        actor: Actor,
+        templateId: UUID,
+        player: PlayerEntity,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateById(templateId)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            linkTemplateToPlayer(actor, templateEntity, player).bind()
+        }
+
+    override fun linkTemplateToPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        playerId: UUID,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val playerEntity = gradeway.players.findById(playerId)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToPlayer(actor, template, playerEntity).bind()
+        }
+
+    override fun linkTemplateToPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        player: PlayerEntity,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        gradeway.audited<_, PermissionService.LinkTemplateError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    PermissionService.LinkTemplateError.AlreadyLinked
+                } else {
+                    PermissionService.LinkTemplateError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            if (!template.assignedTo.allowForPlayer) {
+                fail(PermissionService.LinkTemplateError.WrongAssignedTo)
+            }
+            val subject = eventSubjectOf(player)
+            fireCancellable(
+                gradeway,
+                TemplateLinkEvent(actor, template, subject),
+                PermissionService.LinkTemplateError.Cancelled,
+            )
+
             transaction(gradeway.database) {
                 DatabasePlayerPermissionTemplateEntity.new {
                     this.playerId = player.id
@@ -1335,468 +1491,512 @@ class CommonPermissionService(
                     audit.emit(TemplateLinkedEvent(actor, template.id.value, subject))
                 }
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(PermissionService.LinkTemplateError.AlreadyLinked)
-            }
-            raise(PermissionService.LinkTemplateError.Unexpected(throwable))
-        }
-    }.onRight {
-        gradeway.messaging.publish(
-            PermissionTemplatePlayerLinkChangedPayload(
-                template.id.value.toString(),
-                player.id.value.toString(),
-                MessagingAction.CREATED
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PermissionTemplatePlayerLinkChangedPayload(
+                    template.id.value.toString(),
+                    player.id.value.toString(),
+                    MessagingAction.CREATED
+                )
             )
-        )
-    }
-
-    override fun linkTemplateToPlayer(
-        actor: Actor,
-        templateIdOrName: String,
-        playerId: UUID,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        return linkTemplateToPlayer(actor, templateEntity, playerId)
-    }
-
-    override fun linkTemplateToPlayer(
-        actor: Actor,
-        templateIdOrName: String,
-        player: PlayerEntity,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        return linkTemplateToPlayer(actor, templateEntity, player)
-    }
-
-    override fun linkTemplateToPlayer(
-        actor: Actor,
-        templateId: UUID,
-        playerIdOrName: String,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToPlayer(actor, templateId, playerEntity)
-    }
-
-    override fun linkTemplateToPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        playerIdOrName: String,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToPlayer(actor, template, playerEntity)
-    }
-
-    override fun linkTemplateToPlayer(
-        actor: Actor,
-        templateIdOrName: String,
-        playerIdOrName: String,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToPlayer(actor, templateEntity, playerEntity)
-    }
-
-    override fun unlinkTemplateFromPlayer(
-        actor: Actor,
-        templateId: UUID,
-        playerId: UUID,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        val player = gradeway.players.findById(playerId) ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromPlayer(actor, template, player)
-    }
-
-    override fun unlinkTemplateFromPlayer(
-        actor: Actor,
-        templateId: UUID,
-        player: PlayerEntity,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        return unlinkTemplateFromPlayer(actor, template, player)
-    }
-
-    override fun unlinkTemplateFromPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        playerId: UUID,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val player = gradeway.players.findById(playerId) ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromPlayer(actor, template, player)
-    }
-
-    override fun unlinkTemplateFromPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        player: PlayerEntity,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = gradeway.audited(actor) { audit ->
-        val entityTemplateEntity = DatabasePlayerPermissionTemplateEntity.find {
-            (PlayerPermissionTemplatesTable.playerId eq player.id) and
-                    (PlayerPermissionTemplatesTable.permissionTemplateId eq template.id)
-        }.limit(1).firstOrNull()
-
-        if (entityTemplateEntity == null) {
-            raise(PermissionService.UnlinkTemplateError.NotLinked)
         }
-        val subject = eventSubjectOf(player)
-        fireCancellable(
-            gradeway,
-            TemplateUnlinkEvent(actor, template, subject),
-            PermissionService.UnlinkTemplateError.Cancelled,
-        )
 
-        try {
+    override fun linkTemplateToPlayer(
+        actor: Actor,
+        templateIdOrName: String,
+        playerId: UUID,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            linkTemplateToPlayer(actor, templateEntity, playerId).bind()
+        }
+
+    override fun linkTemplateToPlayer(
+        actor: Actor,
+        templateIdOrName: String,
+        player: PlayerEntity,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            linkTemplateToPlayer(actor, templateEntity, player).bind()
+        }
+
+    override fun linkTemplateToPlayer(
+        actor: Actor,
+        templateId: UUID,
+        playerIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToPlayer(actor, templateId, playerEntity).bind()
+        }
+
+    override fun linkTemplateToPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        playerIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToPlayer(actor, template, playerEntity).bind()
+        }
+
+    override fun linkTemplateToPlayer(
+        actor: Actor,
+        templateIdOrName: String,
+        playerIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToPlayer(actor, templateEntity, playerEntity).bind()
+        }
+
+    override fun unlinkTemplateFromPlayer(
+        actor: Actor,
+        templateId: UUID,
+        playerId: UUID,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            val player = gradeway.players.findById(playerId)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromPlayer(actor, template, player).bind()
+        }
+
+    override fun unlinkTemplateFromPlayer(
+        actor: Actor,
+        templateId: UUID,
+        player: PlayerEntity,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            unlinkTemplateFromPlayer(actor, template, player).bind()
+        }
+
+    override fun unlinkTemplateFromPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        playerId: UUID,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val player = gradeway.players.findById(playerId)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromPlayer(actor, template, player).bind()
+        }
+
+    override fun unlinkTemplateFromPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        player: PlayerEntity,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        gradeway.audited<_, PermissionService.UnlinkTemplateError>(
+            actor = actor,
+            onException = PermissionService.UnlinkTemplateError::Unexpected,
+        ) { audit ->
+            val entityTemplateEntity = DatabasePlayerPermissionTemplateEntity.find {
+                (PlayerPermissionTemplatesTable.playerId eq player.id) and
+                        (PlayerPermissionTemplatesTable.permissionTemplateId eq template.id)
+            }.limit(1).firstOrNull()
+
+            if (entityTemplateEntity == null) {
+                fail(PermissionService.UnlinkTemplateError.NotLinked)
+            }
+            val subject = eventSubjectOf(player)
+            fireCancellable(
+                gradeway,
+                TemplateUnlinkEvent(actor, template, subject),
+                PermissionService.UnlinkTemplateError.Cancelled,
+            )
+
             transaction(gradeway.database) {
                 audit.deleted(entityTemplateEntity)
                 audit.emit(TemplateUnlinkedEvent(actor, template.id.value, subject))
                 entityTemplateEntity.delete()
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.UnlinkTemplateError.Unexpected(throwable))
-        }
-    }.onRight {
-        gradeway.messaging.publish(
-            PermissionTemplatePlayerLinkChangedPayload(
-                template.id.value.toString(),
-                player.id.value.toString(),
-                MessagingAction.DELETED
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PermissionTemplatePlayerLinkChangedPayload(
+                    template.id.value.toString(),
+                    player.id.value.toString(),
+                    MessagingAction.DELETED
+                )
             )
-        )
-    }
-
-    override fun unlinkTemplateFromPlayer(
-        actor: Actor,
-        templateIdOrName: String,
-        playerId: UUID,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        return unlinkTemplateFromPlayer(actor, templateEntity, playerId)
-    }
-
-    override fun unlinkTemplateFromPlayer(
-        actor: Actor,
-        templateIdOrName: String,
-        player: PlayerEntity,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        return unlinkTemplateFromPlayer(actor, templateEntity, player)
-    }
-
-    override fun unlinkTemplateFromPlayer(
-        actor: Actor,
-        templateId: UUID,
-        playerIdOrName: String,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromPlayer(actor, templateId, playerEntity)
-    }
-
-    override fun unlinkTemplateFromPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        playerIdOrName: String,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromPlayer(actor, template, playerEntity)
-    }
-
-    override fun unlinkTemplateFromPlayer(
-        actor: Actor,
-        templateIdOrName: String,
-        playerIdOrName: String,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromPlayer(actor, templateEntity, playerEntity)
-    }
-
-    override fun applyTemplateToPlayer(
-        actor: Actor,
-        templateId: UUID,
-        playerId: UUID,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        val player = gradeway.players.findById(playerId) ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToPlayer(actor, template, player)
-    }
-
-    override fun applyTemplateToPlayer(
-        actor: Actor,
-        templateId: UUID,
-        player: PlayerEntity,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        return applyTemplateToPlayer(actor, template, player)
-    }
-
-    override fun applyTemplateToPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        playerId: UUID,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val player = gradeway.players.findById(playerId) ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToPlayer(actor, template, player)
-    }
-
-    override fun applyTemplateToPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        player: PlayerEntity,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = gradeway.audited(actor) { audit ->
-        if (!template.assignedTo.allowForPlayer) {
-            raise(PermissionService.ApplyTemplateError.WrongAssignedTo)
         }
 
-        if (template !is DatabasePermissionTemplateEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
-            raise(PermissionService.ApplyTemplateError.Unexpected(throwable))
+    override fun unlinkTemplateFromPlayer(
+        actor: Actor,
+        templateIdOrName: String,
+        playerId: UUID,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            unlinkTemplateFromPlayer(actor, templateEntity, playerId).bind()
         }
-        val subject = eventSubjectOf(player)
-        fireCancellable(
-            gradeway,
-            TemplateApplyEvent(actor, template, subject),
-            PermissionService.ApplyTemplateError.Cancelled,
-        )
 
-        try {
+    override fun unlinkTemplateFromPlayer(
+        actor: Actor,
+        templateIdOrName: String,
+        player: PlayerEntity,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            unlinkTemplateFromPlayer(actor, templateEntity, player).bind()
+        }
+
+    override fun unlinkTemplateFromPlayer(
+        actor: Actor,
+        templateId: UUID,
+        playerIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromPlayer(actor, templateId, playerEntity).bind()
+        }
+
+    override fun unlinkTemplateFromPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        playerIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromPlayer(actor, template, playerEntity).bind()
+        }
+
+    override fun unlinkTemplateFromPlayer(
+        actor: Actor,
+        templateIdOrName: String,
+        playerIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromPlayer(actor, templateEntity, playerEntity).bind()
+        }
+
+    override fun applyTemplateToPlayer(
+        actor: Actor,
+        templateId: UUID,
+        playerId: UUID,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            val player = gradeway.players.findById(playerId)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToPlayer(actor, template, player).bind()
+        }
+
+    override fun applyTemplateToPlayer(
+        actor: Actor,
+        templateId: UUID,
+        player: PlayerEntity,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            applyTemplateToPlayer(actor, template, player).bind()
+        }
+
+    override fun applyTemplateToPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        playerId: UUID,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val player = gradeway.players.findById(playerId)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToPlayer(actor, template, player).bind()
+        }
+
+    override fun applyTemplateToPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        player: PlayerEntity,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        gradeway.audited<_, PermissionService.ApplyTemplateError>(
+            actor = actor,
+            onException = PermissionService.ApplyTemplateError::Unexpected,
+        ) { audit ->
+            if (!template.assignedTo.allowForPlayer) {
+                fail(PermissionService.ApplyTemplateError.WrongAssignedTo)
+            }
+
+            if (template !is DatabasePermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+                fail(PermissionService.ApplyTemplateError.Unexpected(throwable))
+            }
+            val subject = eventSubjectOf(player)
+            fireCancellable(
+                gradeway,
+                TemplateApplyEvent(actor, template, subject),
+                PermissionService.ApplyTemplateError.Cancelled,
+            )
+
             transaction(gradeway.database) {
                 val permissions = template.permissions
                     .map { it.permission }
                     .associate { it.value to true }
 
-                setPlayerPermissions(actor, player, permissions).isRight().also { applied ->
+                setPlayerPermissions(actor, player, permissions).isSuccess.also { applied ->
                     if (applied) {
                         audit.emit(TemplateAppliedEvent(actor, template.id.value, subject))
                     }
                 }
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.ApplyTemplateError.Unexpected(throwable))
         }
-    }
 
     override fun applyTemplateToPlayer(
         actor: Actor,
         templateIdOrName: String,
         playerId: UUID,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        return applyTemplateToPlayer(actor, templateEntity, playerId)
-    }
-
-    override fun applyTemplateToPlayer(
-        actor: Actor,
-        templateIdOrName: String,
-        player: PlayerEntity,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        return applyTemplateToPlayer(actor, templateEntity, player)
-    }
-
-    override fun applyTemplateToPlayer(
-        actor: Actor,
-        templateId: UUID,
-        playerIdOrName: String,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToPlayer(actor, templateId, playerEntity)
-    }
-
-    override fun applyTemplateToPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        playerIdOrName: String,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToPlayer(actor, template, playerEntity)
-    }
-
-    override fun applyTemplateToPlayer(
-        actor: Actor,
-        templateIdOrName: String,
-        playerIdOrName: String,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToPlayer(actor, templateEntity, playerEntity)
-    }
-
-    override fun revokeTemplateFromPlayer(
-        actor: Actor,
-        templateId: UUID,
-        playerId: UUID,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        val player = gradeway.players.findById(playerId) ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromPlayer(actor, template, player)
-    }
-
-    override fun revokeTemplateFromPlayer(
-        actor: Actor,
-        templateId: UUID,
-        player: PlayerEntity,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        return revokeTemplateFromPlayer(actor, template, player)
-    }
-
-    override fun revokeTemplateFromPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        playerId: UUID,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val player = gradeway.players.findById(playerId) ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromPlayer(actor, template, player)
-    }
-
-    override fun revokeTemplateFromPlayer(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        player: PlayerEntity,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = gradeway.audited(actor) { audit ->
-        if (template !is DatabasePermissionTemplateEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
-            raise(PermissionService.RevokeTemplateError.Unexpected(throwable))
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            applyTemplateToPlayer(actor, templateEntity, playerId).bind()
         }
-        val subject = eventSubjectOf(player)
-        fireCancellable(
-            gradeway,
-            TemplateRevokeEvent(actor, template, subject),
-            PermissionService.RevokeTemplateError.Cancelled,
-        )
 
-        try {
+    override fun applyTemplateToPlayer(
+        actor: Actor,
+        templateIdOrName: String,
+        player: PlayerEntity,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            applyTemplateToPlayer(actor, templateEntity, player).bind()
+        }
+
+    override fun applyTemplateToPlayer(
+        actor: Actor,
+        templateId: UUID,
+        playerIdOrName: String,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToPlayer(actor, templateId, playerEntity).bind()
+        }
+
+    override fun applyTemplateToPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        playerIdOrName: String,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToPlayer(actor, template, playerEntity).bind()
+        }
+
+    override fun applyTemplateToPlayer(
+        actor: Actor,
+        templateIdOrName: String,
+        playerIdOrName: String,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToPlayer(actor, templateEntity, playerEntity).bind()
+        }
+
+    override fun revokeTemplateFromPlayer(
+        actor: Actor,
+        templateId: UUID,
+        playerId: UUID,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            val player = gradeway.players.findById(playerId)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromPlayer(actor, template, player).bind()
+        }
+
+    override fun revokeTemplateFromPlayer(
+        actor: Actor,
+        templateId: UUID,
+        player: PlayerEntity,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            revokeTemplateFromPlayer(actor, template, player).bind()
+        }
+
+    override fun revokeTemplateFromPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        playerId: UUID,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val player = gradeway.players.findById(playerId)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromPlayer(actor, template, player).bind()
+        }
+
+    override fun revokeTemplateFromPlayer(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        player: PlayerEntity,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        gradeway.audited<_, PermissionService.RevokeTemplateError>(
+            actor = actor,
+            onException = PermissionService.RevokeTemplateError::Unexpected,
+        ) { audit ->
+            if (template !is DatabasePermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+                fail(PermissionService.RevokeTemplateError.Unexpected(throwable))
+            }
+            val subject = eventSubjectOf(player)
+            fireCancellable(
+                gradeway,
+                TemplateRevokeEvent(actor, template, subject),
+                PermissionService.RevokeTemplateError.Cancelled,
+            )
+
             transaction(gradeway.database) {
                 val permissions = template.permissions
                     .map { it.permission }
                     .map { it.value }
 
-                unsetPlayerPermissions(actor, player, permissions).isRight().also { revoked ->
+                unsetPlayerPermissions(actor, player, permissions).isSuccess.also { revoked ->
                     if (revoked) {
                         audit.emit(TemplateRevokedEvent(actor, template.id.value, subject))
                     }
                 }
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.RevokeTemplateError.Unexpected(throwable))
         }
-    }
 
     override fun revokeTemplateFromPlayer(
         actor: Actor,
         templateIdOrName: String,
         playerId: UUID,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        return revokeTemplateFromPlayer(actor, templateEntity, playerId)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            revokeTemplateFromPlayer(actor, templateEntity, playerId).bind()
+        }
 
     override fun revokeTemplateFromPlayer(
         actor: Actor,
         templateIdOrName: String,
         player: PlayerEntity,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        return revokeTemplateFromPlayer(actor, templateEntity, player)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            revokeTemplateFromPlayer(actor, templateEntity, player).bind()
+        }
 
     override fun revokeTemplateFromPlayer(
         actor: Actor,
         templateId: UUID,
         playerIdOrName: String,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromPlayer(actor, templateId, playerEntity)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromPlayer(actor, templateId, playerEntity).bind()
+        }
 
     override fun revokeTemplateFromPlayer(
         actor: Actor,
         template: PermissionTemplateEntity,
         playerIdOrName: String,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromPlayer(actor, template, playerEntity)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromPlayer(actor, template, playerEntity).bind()
+        }
 
     override fun revokeTemplateFromPlayer(
         actor: Actor,
         templateIdOrName: String,
         playerIdOrName: String,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromPlayer(actor, templateEntity, playerEntity)
-    }
-
-    override fun linkTemplateToGroup(
-        actor: Actor,
-        templateId: UUID,
-        groupId: UUID,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateById(templateId) ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        val groupEntity = gradeway.groups.findById(groupId) ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToGroup(actor, templateEntity, groupEntity)
-    }
-
-    override fun linkTemplateToGroup(
-        actor: Actor,
-        templateId: UUID,
-        group: GroupEntity,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateById(templateId) ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        return linkTemplateToGroup(actor, templateEntity, group)
-    }
-
-    override fun linkTemplateToGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        groupId: UUID,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val groupEntity = gradeway.groups.findById(groupId)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToGroup(actor, template, groupEntity)
-    }
-
-    override fun linkTemplateToGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        group: GroupEntity,
-    ): Either<PermissionService.LinkTemplateError, Unit> = gradeway.audited(actor) { audit ->
-        if (!template.assignedTo.allowForGroup) {
-            raise(PermissionService.LinkTemplateError.WrongAssignedTo)
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            val playerEntity = gradeway.players.findByIdOrName(playerIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromPlayer(actor, templateEntity, playerEntity).bind()
         }
-        val subject = eventSubjectOf(group)
-        fireCancellable(
-            gradeway,
-            TemplateLinkEvent(actor, template, subject),
-            PermissionService.LinkTemplateError.Cancelled,
-        )
 
-        try {
+    override fun linkTemplateToGroup(
+        actor: Actor,
+        templateId: UUID,
+        groupId: UUID,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateById(templateId)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            val groupEntity = gradeway.groups.findById(groupId)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToGroup(actor, templateEntity, groupEntity).bind()
+        }
+
+    override fun linkTemplateToGroup(
+        actor: Actor,
+        templateId: UUID,
+        group: GroupEntity,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateById(templateId)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            linkTemplateToGroup(actor, templateEntity, group).bind()
+        }
+
+    override fun linkTemplateToGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        groupId: UUID,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val groupEntity = gradeway.groups.findById(groupId)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToGroup(actor, template, groupEntity).bind()
+        }
+
+    override fun linkTemplateToGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        group: GroupEntity,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        gradeway.audited<_, PermissionService.LinkTemplateError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    PermissionService.LinkTemplateError.AlreadyLinked
+                } else {
+                    PermissionService.LinkTemplateError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            if (!template.assignedTo.allowForGroup) {
+                fail(PermissionService.LinkTemplateError.WrongAssignedTo)
+            }
+            val subject = eventSubjectOf(group)
+            fireCancellable(
+                gradeway,
+                TemplateLinkEvent(actor, template, subject),
+                PermissionService.LinkTemplateError.Cancelled,
+            )
+
             transaction(gradeway.database) {
                 DatabaseGroupPermissionTemplateEntity.new {
                     this.groupId = group.id
@@ -1806,439 +2006,465 @@ class CommonPermissionService(
                     audit.emit(TemplateLinkedEvent(actor, template.id.value, subject))
                 }
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(PermissionService.LinkTemplateError.AlreadyLinked)
-            }
-            raise(PermissionService.LinkTemplateError.Unexpected(throwable))
-        }
-    }.onRight {
-        gradeway.messaging.publish(
-            PermissionTemplateGroupLinkChangedPayload(
-                template.id.value.toString(),
-                group.id.value.toString(),
-                MessagingAction.CREATED
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PermissionTemplateGroupLinkChangedPayload(
+                    template.id.value.toString(),
+                    group.id.value.toString(),
+                    MessagingAction.CREATED
+                )
             )
-        )
-    }
-
-    override fun linkTemplateToGroup(
-        actor: Actor,
-        templateIdOrName: String,
-        groupId: UUID,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        return linkTemplateToGroup(actor, templateEntity, groupId)
-    }
-
-    override fun linkTemplateToGroup(
-        actor: Actor,
-        templateIdOrName: String,
-        group: GroupEntity,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        return linkTemplateToGroup(actor, templateEntity, group)
-    }
-
-    override fun linkTemplateToGroup(
-        actor: Actor,
-        templateId: UUID,
-        groupIdOrName: String,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToGroup(actor, templateId, groupEntity)
-    }
-
-    override fun linkTemplateToGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        groupIdOrName: String,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToGroup(actor, template, groupEntity)
-    }
-
-    override fun linkTemplateToGroup(
-        actor: Actor,
-        templateIdOrName: String,
-        groupIdOrName: String,
-    ): Either<PermissionService.LinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TemplateNotFound)
-        val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
-            ?: raise(PermissionService.LinkTemplateError.TargetNotFound)
-        return linkTemplateToGroup(actor, templateEntity, groupEntity)
-    }
-
-    override fun unlinkTemplateFromGroup(
-        actor: Actor,
-        templateId: UUID,
-        groupId: UUID,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        val group = gradeway.groups.findById(groupId) ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromGroup(actor, template, group)
-    }
-
-    override fun unlinkTemplateFromGroup(
-        actor: Actor,
-        templateId: UUID,
-        group: GroupEntity,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        return unlinkTemplateFromGroup(actor, template, group)
-    }
-
-    override fun unlinkTemplateFromGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        groupId: UUID,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val group = gradeway.groups.findById(groupId) ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromGroup(actor, template, group)
-    }
-
-    override fun unlinkTemplateFromGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        group: GroupEntity,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = gradeway.audited(actor) { audit ->
-        val entityTemplateEntity = DatabaseGroupPermissionTemplateEntity.find {
-            (GroupPermissionTemplatesTable.groupId eq group.id) and
-                    (GroupPermissionTemplatesTable.permissionTemplateId eq template.id)
-        }.limit(1).firstOrNull()
-
-        if (entityTemplateEntity == null) {
-            raise(PermissionService.UnlinkTemplateError.NotLinked)
         }
-        val subject = eventSubjectOf(group)
-        fireCancellable(
-            gradeway,
-            TemplateUnlinkEvent(actor, template, subject),
-            PermissionService.UnlinkTemplateError.Cancelled,
-        )
 
-        try {
+    override fun linkTemplateToGroup(
+        actor: Actor,
+        templateIdOrName: String,
+        groupId: UUID,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            linkTemplateToGroup(actor, templateEntity, groupId).bind()
+        }
+
+    override fun linkTemplateToGroup(
+        actor: Actor,
+        templateIdOrName: String,
+        group: GroupEntity,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            linkTemplateToGroup(actor, templateEntity, group).bind()
+        }
+
+    override fun linkTemplateToGroup(
+        actor: Actor,
+        templateId: UUID,
+        groupIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToGroup(actor, templateId, groupEntity).bind()
+        }
+
+    override fun linkTemplateToGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        groupIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToGroup(actor, template, groupEntity).bind()
+        }
+
+    override fun linkTemplateToGroup(
+        actor: Actor,
+        templateIdOrName: String,
+        groupIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.LinkTemplateError> =
+        resulted<_, PermissionService.LinkTemplateError>(PermissionService.LinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TemplateNotFound)
+            val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
+                ?: fail(PermissionService.LinkTemplateError.TargetNotFound)
+            linkTemplateToGroup(actor, templateEntity, groupEntity).bind()
+        }
+
+    override fun unlinkTemplateFromGroup(
+        actor: Actor,
+        templateId: UUID,
+        groupId: UUID,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            val group = gradeway.groups.findById(groupId) ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromGroup(actor, template, group).bind()
+        }
+
+    override fun unlinkTemplateFromGroup(
+        actor: Actor,
+        templateId: UUID,
+        group: GroupEntity,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            unlinkTemplateFromGroup(actor, template, group).bind()
+        }
+
+    override fun unlinkTemplateFromGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        groupId: UUID,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val group = gradeway.groups.findById(groupId) ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromGroup(actor, template, group).bind()
+        }
+
+    override fun unlinkTemplateFromGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        group: GroupEntity,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        gradeway.audited<_, PermissionService.UnlinkTemplateError>(
+            actor = actor,
+            onException = PermissionService.UnlinkTemplateError::Unexpected,
+        ) { audit ->
+            val entityTemplateEntity = DatabaseGroupPermissionTemplateEntity.find {
+                (GroupPermissionTemplatesTable.groupId eq group.id) and
+                        (GroupPermissionTemplatesTable.permissionTemplateId eq template.id)
+            }.limit(1).firstOrNull()
+
+            if (entityTemplateEntity == null) {
+                fail(PermissionService.UnlinkTemplateError.NotLinked)
+            }
+            val subject = eventSubjectOf(group)
+            fireCancellable(
+                gradeway,
+                TemplateUnlinkEvent(actor, template, subject),
+                PermissionService.UnlinkTemplateError.Cancelled,
+            )
+
             transaction(gradeway.database) {
                 audit.deleted(entityTemplateEntity)
                 audit.emit(TemplateUnlinkedEvent(actor, template.id.value, subject))
                 entityTemplateEntity.delete()
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.UnlinkTemplateError.Unexpected(throwable))
-        }
-    }.onRight {
-        gradeway.messaging.publish(
-            PermissionTemplateGroupLinkChangedPayload(
-                template.id.value.toString(),
-                group.id.value.toString(),
-                MessagingAction.DELETED
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PermissionTemplateGroupLinkChangedPayload(
+                    template.id.value.toString(),
+                    group.id.value.toString(),
+                    MessagingAction.DELETED
+                )
             )
-        )
-    }
-
-    override fun unlinkTemplateFromGroup(
-        actor: Actor,
-        templateIdOrName: String,
-        groupId: UUID,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        return unlinkTemplateFromGroup(actor, templateEntity, groupId)
-    }
-
-    override fun unlinkTemplateFromGroup(
-        actor: Actor,
-        templateIdOrName: String,
-        group: GroupEntity,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        return unlinkTemplateFromGroup(actor, templateEntity, group)
-    }
-
-    override fun unlinkTemplateFromGroup(
-        actor: Actor,
-        templateId: UUID,
-        groupIdOrName: String,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromGroup(actor, templateId, groupEntity)
-    }
-
-    override fun unlinkTemplateFromGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        groupIdOrName: String,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromGroup(actor, template, groupEntity)
-    }
-
-    override fun unlinkTemplateFromGroup(
-        actor: Actor,
-        templateIdOrName: String,
-        groupIdOrName: String,
-    ): Either<PermissionService.UnlinkTemplateError, Unit> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TemplateNotFound)
-        val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
-            ?: raise(PermissionService.UnlinkTemplateError.TargetNotFound)
-        return unlinkTemplateFromGroup(actor, templateEntity, groupEntity)
-    }
-
-    override fun applyTemplateToGroup(
-        actor: Actor,
-        templateId: UUID,
-        groupId: UUID,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        val group = gradeway.groups.findById(groupId) ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToGroup(actor, template, group)
-    }
-
-    override fun applyTemplateToGroup(
-        actor: Actor,
-        templateId: UUID,
-        group: GroupEntity,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        return applyTemplateToGroup(actor, template, group)
-    }
-
-    override fun applyTemplateToGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        groupId: UUID,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val group = gradeway.groups.findById(groupId) ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToGroup(actor, template, group)
-    }
-
-    override fun applyTemplateToGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        group: GroupEntity,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = gradeway.audited(actor) { audit ->
-        if (!template.assignedTo.allowForGroup) {
-            raise(PermissionService.ApplyTemplateError.WrongAssignedTo)
         }
 
-        if (template !is DatabasePermissionTemplateEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
-            raise(PermissionService.ApplyTemplateError.Unexpected(throwable))
+    override fun unlinkTemplateFromGroup(
+        actor: Actor,
+        templateIdOrName: String,
+        groupId: UUID,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            unlinkTemplateFromGroup(actor, templateEntity, groupId).bind()
         }
-        val subject = eventSubjectOf(group)
-        fireCancellable(
-            gradeway,
-            TemplateApplyEvent(actor, template, subject),
-            PermissionService.ApplyTemplateError.Cancelled,
-        )
 
-        try {
+    override fun unlinkTemplateFromGroup(
+        actor: Actor,
+        templateIdOrName: String,
+        group: GroupEntity,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            unlinkTemplateFromGroup(actor, templateEntity, group).bind()
+        }
+
+    override fun unlinkTemplateFromGroup(
+        actor: Actor,
+        templateId: UUID,
+        groupIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromGroup(actor, templateId, groupEntity).bind()
+        }
+
+    override fun unlinkTemplateFromGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        groupIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromGroup(actor, template, groupEntity).bind()
+        }
+
+    override fun unlinkTemplateFromGroup(
+        actor: Actor,
+        templateIdOrName: String,
+        groupIdOrName: String,
+    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError> =
+        resulted<_, PermissionService.UnlinkTemplateError>(PermissionService.UnlinkTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TemplateNotFound)
+            val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
+                ?: fail(PermissionService.UnlinkTemplateError.TargetNotFound)
+            unlinkTemplateFromGroup(actor, templateEntity, groupEntity).bind()
+        }
+
+    override fun applyTemplateToGroup(
+        actor: Actor,
+        templateId: UUID,
+        groupId: UUID,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            val group = gradeway.groups.findById(groupId) ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToGroup(actor, template, group).bind()
+        }
+
+    override fun applyTemplateToGroup(
+        actor: Actor,
+        templateId: UUID,
+        group: GroupEntity,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            applyTemplateToGroup(actor, template, group).bind()
+        }
+
+    override fun applyTemplateToGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        groupId: UUID,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val group = gradeway.groups.findById(groupId) ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToGroup(actor, template, group).bind()
+        }
+
+    override fun applyTemplateToGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        group: GroupEntity,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        gradeway.audited<_, PermissionService.ApplyTemplateError>(
+            actor = actor,
+            onException = PermissionService.ApplyTemplateError::Unexpected,
+        ) { audit ->
+            if (!template.assignedTo.allowForGroup) {
+                fail(PermissionService.ApplyTemplateError.WrongAssignedTo)
+            }
+
+            if (template !is DatabasePermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+                fail(PermissionService.ApplyTemplateError.Unexpected(throwable))
+            }
+            val subject = eventSubjectOf(group)
+            fireCancellable(
+                gradeway,
+                TemplateApplyEvent(actor, template, subject),
+                PermissionService.ApplyTemplateError.Cancelled,
+            )
+
             transaction(gradeway.database) {
                 val permissions = template.permissions
                     .map { it.permission }
                     .associate { it.value to true }
 
-                setGroupPermissions(actor, group, permissions).isRight().also { applied ->
+                setGroupPermissions(actor, group, permissions).isSuccess.also { applied ->
                     if (applied) {
                         audit.emit(TemplateAppliedEvent(actor, template.id.value, subject))
                     }
                 }
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.ApplyTemplateError.Unexpected(throwable))
         }
-    }
 
     override fun applyTemplateToGroup(
         actor: Actor,
         templateIdOrName: String,
         groupId: UUID,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        return applyTemplateToGroup(actor, templateEntity, groupId)
-    }
-
-    override fun applyTemplateToGroup(
-        actor: Actor,
-        templateIdOrName: String,
-        group: GroupEntity,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        return applyTemplateToGroup(actor, templateEntity, group)
-    }
-
-    override fun applyTemplateToGroup(
-        actor: Actor,
-        templateId: UUID,
-        groupIdOrName: String,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToGroup(actor, templateId, groupEntity)
-    }
-
-    override fun applyTemplateToGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        groupIdOrName: String,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToGroup(actor, template, groupEntity)
-    }
-
-    override fun applyTemplateToGroup(
-        actor: Actor,
-        templateIdOrName: String,
-        groupIdOrName: String,
-    ): Either<PermissionService.ApplyTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TemplateNotFound)
-        val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
-            ?: raise(PermissionService.ApplyTemplateError.TargetNotFound)
-        return applyTemplateToGroup(actor, templateEntity, groupEntity)
-    }
-
-    override fun revokeTemplateFromGroup(
-        actor: Actor,
-        templateId: UUID,
-        groupId: UUID,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        val group = gradeway.groups.findById(groupId) ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromGroup(actor, template, group)
-    }
-
-    override fun revokeTemplateFromGroup(
-        actor: Actor,
-        templateId: UUID,
-        group: GroupEntity,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val template = findTemplateById(templateId) ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        return revokeTemplateFromGroup(actor, template, group)
-    }
-
-    override fun revokeTemplateFromGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        groupId: UUID,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val group = gradeway.groups.findById(groupId) ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromGroup(actor, template, group)
-    }
-
-    override fun revokeTemplateFromGroup(
-        actor: Actor,
-        template: PermissionTemplateEntity,
-        group: GroupEntity,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = gradeway.audited(actor) { audit ->
-        if (template !is DatabasePermissionTemplateEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
-            raise(PermissionService.RevokeTemplateError.Unexpected(throwable))
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            applyTemplateToGroup(actor, templateEntity, groupId).bind()
         }
-        val subject = eventSubjectOf(group)
-        fireCancellable(
-            gradeway,
-            TemplateRevokeEvent(actor, template, subject),
-            PermissionService.RevokeTemplateError.Cancelled,
-        )
 
-        try {
+    override fun applyTemplateToGroup(
+        actor: Actor,
+        templateIdOrName: String,
+        group: GroupEntity,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            applyTemplateToGroup(actor, templateEntity, group).bind()
+        }
+
+    override fun applyTemplateToGroup(
+        actor: Actor,
+        templateId: UUID,
+        groupIdOrName: String,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToGroup(actor, templateId, groupEntity).bind()
+        }
+
+    override fun applyTemplateToGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        groupIdOrName: String,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToGroup(actor, template, groupEntity).bind()
+        }
+
+    override fun applyTemplateToGroup(
+        actor: Actor,
+        templateIdOrName: String,
+        groupIdOrName: String,
+    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError> =
+        resulted<_, PermissionService.ApplyTemplateError>(PermissionService.ApplyTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TemplateNotFound)
+            val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
+                ?: fail(PermissionService.ApplyTemplateError.TargetNotFound)
+            applyTemplateToGroup(actor, templateEntity, groupEntity).bind()
+        }
+
+    override fun revokeTemplateFromGroup(
+        actor: Actor,
+        templateId: UUID,
+        groupId: UUID,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            val group = gradeway.groups.findById(groupId) ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromGroup(actor, template, group).bind()
+        }
+
+    override fun revokeTemplateFromGroup(
+        actor: Actor,
+        templateId: UUID,
+        group: GroupEntity,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val template = findTemplateById(templateId) ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            revokeTemplateFromGroup(actor, template, group).bind()
+        }
+
+    override fun revokeTemplateFromGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        groupId: UUID,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val group = gradeway.groups.findById(groupId) ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromGroup(actor, template, group).bind()
+        }
+
+    override fun revokeTemplateFromGroup(
+        actor: Actor,
+        template: PermissionTemplateEntity,
+        group: GroupEntity,
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        gradeway.audited<_, PermissionService.RevokeTemplateError>(
+            actor = actor,
+            onException = PermissionService.RevokeTemplateError::Unexpected,
+        ) { audit ->
+            if (template !is DatabasePermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+                fail(PermissionService.RevokeTemplateError.Unexpected(throwable))
+            }
+            val subject = eventSubjectOf(group)
+            fireCancellable(
+                gradeway,
+                TemplateRevokeEvent(actor, template, subject),
+                PermissionService.RevokeTemplateError.Cancelled,
+            )
+
             transaction(gradeway.database) {
                 val permissions = template.permissions
                     .map { it.permission }
                     .map { it.value }
 
-                unsetGroupPermissions(actor, group, permissions).isRight().also { revoked ->
+                unsetGroupPermissions(actor, group, permissions).isSuccess.also { revoked ->
                     if (revoked) {
                         audit.emit(TemplateRevokedEvent(actor, template.id.value, subject))
                     }
                 }
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.RevokeTemplateError.Unexpected(throwable))
         }
-    }
 
     override fun revokeTemplateFromGroup(
         actor: Actor,
         templateIdOrName: String,
         groupId: UUID,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity =
-            findTemplateByIdOrName(templateIdOrName) ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        return revokeTemplateFromGroup(actor, templateEntity, groupId)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity =
+                findTemplateByIdOrName(templateIdOrName) ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            revokeTemplateFromGroup(actor, templateEntity, groupId).bind()
+        }
 
     override fun revokeTemplateFromGroup(
         actor: Actor,
         templateIdOrName: String,
         group: GroupEntity,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity =
-            findTemplateByIdOrName(templateIdOrName) ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        return revokeTemplateFromGroup(actor, templateEntity, group)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity =
+                findTemplateByIdOrName(templateIdOrName) ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            revokeTemplateFromGroup(actor, templateEntity, group).bind()
+        }
 
     override fun revokeTemplateFromGroup(
         actor: Actor,
         templateId: UUID,
         groupIdOrName: String,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val groupEntity =
-            gradeway.groups.findByIdOrName(groupIdOrName) ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromGroup(actor, templateId, groupEntity)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val groupEntity =
+                gradeway.groups.findByIdOrName(groupIdOrName)
+                    ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromGroup(actor, templateId, groupEntity).bind()
+        }
 
     override fun revokeTemplateFromGroup(
         actor: Actor,
         template: PermissionTemplateEntity,
         groupIdOrName: String,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val groupEntity =
-            gradeway.groups.findByIdOrName(groupIdOrName) ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromGroup(actor, template, groupEntity)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val groupEntity =
+                gradeway.groups.findByIdOrName(groupIdOrName)
+                    ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromGroup(actor, template, groupEntity).bind()
+        }
 
     override fun revokeTemplateFromGroup(
         actor: Actor,
         templateIdOrName: String,
         groupIdOrName: String,
-    ): Either<PermissionService.RevokeTemplateError, Boolean> = either {
-        val templateEntity = findTemplateByIdOrName(templateIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TemplateNotFound)
-        val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
-            ?: raise(PermissionService.RevokeTemplateError.TargetNotFound)
-        return revokeTemplateFromGroup(actor, templateEntity, groupEntity)
-    }
+    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError> =
+        resulted<_, PermissionService.RevokeTemplateError>(PermissionService.RevokeTemplateError::Unexpected) {
+            val templateEntity = findTemplateByIdOrName(templateIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TemplateNotFound)
+            val groupEntity = gradeway.groups.findByIdOrName(groupIdOrName)
+                ?: fail(PermissionService.RevokeTemplateError.TargetNotFound)
+            revokeTemplateFromGroup(actor, templateEntity, groupEntity).bind()
+        }
 
     override fun setRolePermission(
         actor: Actor,
         id: UUID,
         permission: String,
         enabled: Boolean,
-    ): Either<PermissionService.SetPermissionError, Unit> = either {
-        val entity = gradeway.roles.findById(id) ?: raise(PermissionService.SetPermissionError.EntityNotFound)
-        return setRolePermission(actor, entity, permission, enabled)
-    }
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        resulted<_, PermissionService.SetPermissionError>(PermissionService.SetPermissionError::Unexpected) {
+            val entity = gradeway.roles.findById(id) ?: fail(PermissionService.SetPermissionError.EntityNotFound)
+            setRolePermission(actor, entity, permission, enabled).bind()
+        }
 
     override fun setRolePermission(
         actor: Actor,
         entity: RoleEntity,
         permission: String,
         enabled: Boolean,
-    ): Either<PermissionService.SetPermissionError, Unit> =
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
         setEntityPermission(actor, entity, permission, enabled) { permissionEntity ->
             DatabaseRolePermissionEntity.new {
                 this.roleId = entity.id
@@ -2252,26 +2478,28 @@ class CommonPermissionService(
         idOrName: String,
         permission: String,
         enabled: Boolean,
-    ): Either<PermissionService.SetPermissionError, Unit> = either {
-        val entity = gradeway.roles.findByIdOrName(idOrName)
-            ?: raise(PermissionService.SetPermissionError.EntityNotFound)
-        return setRolePermission(actor, entity, permission, enabled)
-    }
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        resulted<_, PermissionService.SetPermissionError>(PermissionService.SetPermissionError::Unexpected) {
+            val entity = gradeway.roles.findByIdOrName(idOrName)
+                ?: fail(PermissionService.SetPermissionError.EntityNotFound)
+            setRolePermission(actor, entity, permission, enabled).bind()
+        }
 
     override fun setRolePermissions(
         actor: Actor,
         id: UUID,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit> = either {
-        val entity = gradeway.roles.findById(id) ?: raise(PermissionService.BulkSetPermissionError.EntityNotFound)
-        return setRolePermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
+        resulted<_, PermissionService.BulkSetPermissionError>(PermissionService.BulkSetPermissionError::Unexpected) {
+            val entity = gradeway.roles.findById(id) ?: fail(PermissionService.BulkSetPermissionError.EntityNotFound)
+            setRolePermissions(actor, entity, permissions).bind()
+        }
 
     override fun setRolePermissions(
         actor: Actor,
         entity: RoleEntity,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit> =
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
         setEntityPermissions(actor, entity, permissions) { permissionEntity, enabled ->
             DatabaseRolePermissionEntity.new {
                 this.roleId = entity.id
@@ -2284,83 +2512,95 @@ class CommonPermissionService(
         actor: Actor,
         idOrName: String,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit> = either {
-        val entity = gradeway.roles.findByIdOrName(idOrName)
-            ?: raise(PermissionService.BulkSetPermissionError.EntityNotFound)
-        return setRolePermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
+        resulted<_, PermissionService.BulkSetPermissionError>(PermissionService.BulkSetPermissionError::Unexpected) {
+            val entity = gradeway.roles.findByIdOrName(idOrName)
+                ?: fail(PermissionService.BulkSetPermissionError.EntityNotFound)
+            setRolePermissions(actor, entity, permissions).bind()
+        }
 
     override fun unsetRolePermission(
         actor: Actor,
         id: UUID,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit> = either {
-        val entity = gradeway.roles.findById(id) ?: raise(PermissionService.UnsetPermissionError.EntityNotFound)
-        return unsetRolePermission(actor, entity, permission)
-    }
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError> =
+        resulted<_, PermissionService.UnsetPermissionError>(PermissionService.UnsetPermissionError::Unexpected) {
+            val entity = gradeway.roles.findById(id) ?: fail(PermissionService.UnsetPermissionError.EntityNotFound)
+            unsetRolePermission(actor, entity, permission).bind()
+        }
 
     override fun unsetRolePermission(
         actor: Actor,
         entity: RoleEntity,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit> = unsetEntityPermission(actor, entity, permission)
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError> = unsetEntityPermission(actor, entity, permission)
 
     override fun unsetRolePermission(
         actor: Actor,
         idOrName: String,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit> = either {
-        val entity = gradeway.roles.findByIdOrName(idOrName)
-            ?: raise(PermissionService.UnsetPermissionError.EntityNotFound)
-        return unsetRolePermission(actor, entity, permission)
-    }
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError> =
+        resulted<_, PermissionService.UnsetPermissionError>(PermissionService.UnsetPermissionError::Unexpected) {
+            val entity = gradeway.roles.findByIdOrName(idOrName)
+                ?: fail(PermissionService.UnsetPermissionError.EntityNotFound)
+            unsetRolePermission(actor, entity, permission).bind()
+        }
 
     override fun unsetRolePermissions(
         actor: Actor,
         id: UUID,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit> = either {
-        val entity = gradeway.roles.findById(id) ?: raise(PermissionService.BulkUnsetPermissionError.EntityNotFound)
-        return unsetRolePermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError> =
+        resulted<_, PermissionService.BulkUnsetPermissionError>(
+            onException = PermissionService.BulkUnsetPermissionError::Unexpected,
+        ) {
+            val entity = gradeway.roles.findById(id) ?: fail(PermissionService.BulkUnsetPermissionError.EntityNotFound)
+            unsetRolePermissions(actor, entity, permissions).bind()
+        }
 
     override fun unsetRolePermissions(
         actor: Actor,
         entity: RoleEntity,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit> = unsetEntityPermissions(actor, entity, permissions)
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError> =
+        unsetEntityPermissions(actor, entity, permissions)
 
     override fun unsetRolePermissions(
         actor: Actor,
         idOrName: String,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit> = either {
-        val entity = gradeway.roles.findByIdOrName(idOrName)
-            ?: raise(PermissionService.BulkUnsetPermissionError.EntityNotFound)
-        return unsetRolePermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError> =
+        resulted<_, PermissionService.BulkUnsetPermissionError>(
+            onException = PermissionService.BulkUnsetPermissionError::Unexpected,
+        ) {
+            val entity = gradeway.roles.findByIdOrName(idOrName)
+                ?: fail(PermissionService.BulkUnsetPermissionError.EntityNotFound)
+            unsetRolePermissions(actor, entity, permissions).bind()
+        }
 
     override fun clearRolePermissions(
         actor: Actor,
         id: UUID,
-    ): Either<PermissionService.ClearPermissionsError, Unit> = either {
-        val entity = gradeway.roles.findById(id) ?: raise(PermissionService.ClearPermissionsError.EntityNotFound)
-        return clearRolePermissions(actor, entity)
-    }
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError> =
+        resulted<_, PermissionService.ClearPermissionsError>(PermissionService.ClearPermissionsError::Unexpected) {
+            val entity = gradeway.roles.findById(id) ?: fail(PermissionService.ClearPermissionsError.EntityNotFound)
+            clearRolePermissions(actor, entity).bind()
+        }
 
     override fun clearRolePermissions(
         actor: Actor,
         entity: RoleEntity,
-    ): Either<PermissionService.ClearPermissionsError, Unit> = clearEntityPermissions(actor, entity)
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError> = clearEntityPermissions(actor, entity)
 
     override fun clearRolePermissions(
         actor: Actor,
         idOrName: String,
-    ): Either<PermissionService.ClearPermissionsError, Unit> = either {
-        val entity = gradeway.roles.findByIdOrName(idOrName)
-            ?: raise(PermissionService.ClearPermissionsError.EntityNotFound)
-        return clearRolePermissions(actor, entity)
-    }
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError> =
+        resulted<_, PermissionService.ClearPermissionsError>(PermissionService.ClearPermissionsError::Unexpected) {
+            val entity = gradeway.roles.findByIdOrName(idOrName)
+                ?: fail(PermissionService.ClearPermissionsError.EntityNotFound)
+            clearRolePermissions(actor, entity).bind()
+        }
 
     override fun hasRolePermission(id: UUID, permission: String): Boolean {
         val entity = gradeway.roles.findById(id) ?: return false
@@ -2428,17 +2668,18 @@ class CommonPermissionService(
         id: UUID,
         permission: String,
         enabled: Boolean,
-    ): Either<PermissionService.SetPermissionError, Unit> = either {
-        val entity = gradeway.players.findById(id) ?: raise(PermissionService.SetPermissionError.EntityNotFound)
-        return setPlayerPermission(actor, entity, permission, enabled)
-    }
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        resulted<_, PermissionService.SetPermissionError>(PermissionService.SetPermissionError::Unexpected) {
+            val entity = gradeway.players.findById(id) ?: fail(PermissionService.SetPermissionError.EntityNotFound)
+            setPlayerPermission(actor, entity, permission, enabled).bind()
+        }
 
     override fun setPlayerPermission(
         actor: Actor,
         entity: PlayerEntity,
         permission: String,
         enabled: Boolean,
-    ): Either<PermissionService.SetPermissionError, Unit> =
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
         setEntityPermission(actor, entity, permission, enabled) { permissionEntity ->
             DatabasePlayerPermissionEntity.new {
                 this.playerId = entity.id
@@ -2452,26 +2693,28 @@ class CommonPermissionService(
         idOrName: String,
         permission: String,
         enabled: Boolean,
-    ): Either<PermissionService.SetPermissionError, Unit> = either {
-        val entity = gradeway.players.findByIdOrName(idOrName)
-            ?: raise(PermissionService.SetPermissionError.EntityNotFound)
-        return setPlayerPermission(actor, entity, permission, enabled)
-    }
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        resulted<_, PermissionService.SetPermissionError>(PermissionService.SetPermissionError::Unexpected) {
+            val entity = gradeway.players.findByIdOrName(idOrName)
+                ?: fail(PermissionService.SetPermissionError.EntityNotFound)
+            setPlayerPermission(actor, entity, permission, enabled).bind()
+        }
 
     override fun setPlayerPermissions(
         actor: Actor,
         id: UUID,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit> = either {
-        val entity = gradeway.players.findById(id) ?: raise(PermissionService.BulkSetPermissionError.EntityNotFound)
-        return setPlayerPermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
+        resulted<_, PermissionService.BulkSetPermissionError>(PermissionService.BulkSetPermissionError::Unexpected) {
+            val entity = gradeway.players.findById(id) ?: fail(PermissionService.BulkSetPermissionError.EntityNotFound)
+            setPlayerPermissions(actor, entity, permissions).bind()
+        }
 
     override fun setPlayerPermissions(
         actor: Actor,
         entity: PlayerEntity,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit> =
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
         setEntityPermissions(actor, entity, permissions) { permissionEntity, enabled ->
             DatabasePlayerPermissionEntity.new {
                 this.playerId = entity.id
@@ -2484,83 +2727,96 @@ class CommonPermissionService(
         actor: Actor,
         idOrName: String,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit> = either {
-        val entity = gradeway.players.findByIdOrName(idOrName)
-            ?: raise(PermissionService.BulkSetPermissionError.EntityNotFound)
-        return setPlayerPermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
+        resulted<_, PermissionService.BulkSetPermissionError>(PermissionService.BulkSetPermissionError::Unexpected) {
+            val entity = gradeway.players.findByIdOrName(idOrName)
+                ?: fail(PermissionService.BulkSetPermissionError.EntityNotFound)
+            setPlayerPermissions(actor, entity, permissions).bind()
+        }
 
     override fun unsetPlayerPermission(
         actor: Actor,
         id: UUID,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit> = either {
-        val entity = gradeway.players.findById(id) ?: raise(PermissionService.UnsetPermissionError.EntityNotFound)
-        return unsetPlayerPermission(actor, entity, permission)
-    }
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError> =
+        resulted<_, PermissionService.UnsetPermissionError>(PermissionService.UnsetPermissionError::Unexpected) {
+            val entity = gradeway.players.findById(id) ?: fail(PermissionService.UnsetPermissionError.EntityNotFound)
+            unsetPlayerPermission(actor, entity, permission).bind()
+        }
 
     override fun unsetPlayerPermission(
         actor: Actor,
         entity: PlayerEntity,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit> = unsetEntityPermission(actor, entity, permission)
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError> = unsetEntityPermission(actor, entity, permission)
 
     override fun unsetPlayerPermission(
         actor: Actor,
         idOrName: String,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit> = either {
-        val entity = gradeway.players.findByIdOrName(idOrName)
-            ?: raise(PermissionService.UnsetPermissionError.EntityNotFound)
-        return unsetPlayerPermission(actor, entity, permission)
-    }
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError> =
+        resulted<_, PermissionService.UnsetPermissionError>(PermissionService.UnsetPermissionError::Unexpected) {
+            val entity = gradeway.players.findByIdOrName(idOrName)
+                ?: fail(PermissionService.UnsetPermissionError.EntityNotFound)
+            unsetPlayerPermission(actor, entity, permission).bind()
+        }
 
     override fun unsetPlayerPermissions(
         actor: Actor,
         id: UUID,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit> = either {
-        val entity = gradeway.players.findById(id) ?: raise(PermissionService.BulkUnsetPermissionError.EntityNotFound)
-        return unsetPlayerPermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError> =
+        resulted<_, PermissionService.BulkUnsetPermissionError>(
+            onException = PermissionService.BulkUnsetPermissionError::Unexpected,
+        ) {
+            val entity = gradeway.players.findById(id)
+                ?: fail(PermissionService.BulkUnsetPermissionError.EntityNotFound)
+            unsetPlayerPermissions(actor, entity, permissions).bind()
+        }
 
     override fun unsetPlayerPermissions(
         actor: Actor,
         entity: PlayerEntity,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit> = unsetEntityPermissions(actor, entity, permissions)
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError> =
+        unsetEntityPermissions(actor, entity, permissions)
 
     override fun unsetPlayerPermissions(
         actor: Actor,
         idOrName: String,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit> = either {
-        val entity = gradeway.players.findByIdOrName(idOrName)
-            ?: raise(PermissionService.BulkUnsetPermissionError.EntityNotFound)
-        return unsetPlayerPermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError> =
+        resulted<_, PermissionService.BulkUnsetPermissionError>(
+            onException = PermissionService.BulkUnsetPermissionError::Unexpected,
+        ) {
+            val entity = gradeway.players.findByIdOrName(idOrName)
+                ?: fail(PermissionService.BulkUnsetPermissionError.EntityNotFound)
+            unsetPlayerPermissions(actor, entity, permissions).bind()
+        }
 
     override fun clearPlayerPermissions(
         actor: Actor,
         id: UUID,
-    ): Either<PermissionService.ClearPermissionsError, Unit> = either {
-        val entity = gradeway.players.findById(id) ?: raise(PermissionService.ClearPermissionsError.EntityNotFound)
-        return clearPlayerPermissions(actor, entity)
-    }
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError> =
+        resulted<_, PermissionService.ClearPermissionsError>(PermissionService.ClearPermissionsError::Unexpected) {
+            val entity = gradeway.players.findById(id) ?: fail(PermissionService.ClearPermissionsError.EntityNotFound)
+            clearPlayerPermissions(actor, entity).bind()
+        }
 
     override fun clearPlayerPermissions(
         actor: Actor,
         entity: PlayerEntity,
-    ): Either<PermissionService.ClearPermissionsError, Unit> = clearEntityPermissions(actor, entity)
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError> = clearEntityPermissions(actor, entity)
 
     override fun clearPlayerPermissions(
         actor: Actor,
         idOrName: String,
-    ): Either<PermissionService.ClearPermissionsError, Unit> = either {
-        val entity = gradeway.players.findByIdOrName(idOrName)
-            ?: raise(PermissionService.ClearPermissionsError.EntityNotFound)
-        return clearPlayerPermissions(actor, entity)
-    }
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError> =
+        resulted<_, PermissionService.ClearPermissionsError>(PermissionService.ClearPermissionsError::Unexpected) {
+            val entity = gradeway.players.findByIdOrName(idOrName)
+                ?: fail(PermissionService.ClearPermissionsError.EntityNotFound)
+            clearPlayerPermissions(actor, entity).bind()
+        }
 
     override fun hasPlayerPermission(id: UUID, permission: String): Boolean {
         val entity = gradeway.players.findById(id) ?: return false
@@ -2628,17 +2884,18 @@ class CommonPermissionService(
         id: UUID,
         permission: String,
         enabled: Boolean,
-    ): Either<PermissionService.SetPermissionError, Unit> = either {
-        val entity = gradeway.groups.findById(id) ?: raise(PermissionService.SetPermissionError.EntityNotFound)
-        return setGroupPermission(actor, entity, permission, enabled)
-    }
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        resulted<_, PermissionService.SetPermissionError>(PermissionService.SetPermissionError::Unexpected) {
+            val entity = gradeway.groups.findById(id) ?: fail(PermissionService.SetPermissionError.EntityNotFound)
+            setGroupPermission(actor, entity, permission, enabled).bind()
+        }
 
     override fun setGroupPermission(
         actor: Actor,
         entity: GroupEntity,
         permission: String,
         enabled: Boolean,
-    ): Either<PermissionService.SetPermissionError, Unit> =
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
         setEntityPermission(actor, entity, permission, enabled) { permissionEntity ->
             DatabaseGroupPermissionEntity.new {
                 this.groupId = entity.id
@@ -2652,26 +2909,28 @@ class CommonPermissionService(
         idOrName: String,
         permission: String,
         enabled: Boolean,
-    ): Either<PermissionService.SetPermissionError, Unit> = either {
-        val entity = gradeway.groups.findByIdOrName(idOrName)
-            ?: raise(PermissionService.SetPermissionError.EntityNotFound)
-        return setGroupPermission(actor, entity, permission, enabled)
-    }
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        resulted<_, PermissionService.SetPermissionError>(PermissionService.SetPermissionError::Unexpected) {
+            val entity = gradeway.groups.findByIdOrName(idOrName)
+                ?: fail(PermissionService.SetPermissionError.EntityNotFound)
+            setGroupPermission(actor, entity, permission, enabled).bind()
+        }
 
     override fun setGroupPermissions(
         actor: Actor,
         id: UUID,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit> = either {
-        val entity = gradeway.groups.findById(id) ?: raise(PermissionService.BulkSetPermissionError.EntityNotFound)
-        return setGroupPermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
+        resulted<_, PermissionService.BulkSetPermissionError>(PermissionService.BulkSetPermissionError::Unexpected) {
+            val entity = gradeway.groups.findById(id) ?: fail(PermissionService.BulkSetPermissionError.EntityNotFound)
+            setGroupPermissions(actor, entity, permissions).bind()
+        }
 
     override fun setGroupPermissions(
         actor: Actor,
         entity: GroupEntity,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit> =
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
         setEntityPermissions(actor, entity, permissions) { permissionEntity, enabled ->
             DatabaseGroupPermissionEntity.new {
                 this.groupId = entity.id
@@ -2684,83 +2943,95 @@ class CommonPermissionService(
         actor: Actor,
         idOrName: String,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit> = either {
-        val entity = gradeway.groups.findByIdOrName(idOrName)
-            ?: raise(PermissionService.BulkSetPermissionError.EntityNotFound)
-        return setGroupPermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
+        resulted<_, PermissionService.BulkSetPermissionError>(PermissionService.BulkSetPermissionError::Unexpected) {
+            val entity = gradeway.groups.findByIdOrName(idOrName)
+                ?: fail(PermissionService.BulkSetPermissionError.EntityNotFound)
+            setGroupPermissions(actor, entity, permissions).bind()
+        }
 
     override fun unsetGroupPermission(
         actor: Actor,
         id: UUID,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit> = either {
-        val entity = gradeway.groups.findById(id) ?: raise(PermissionService.UnsetPermissionError.EntityNotFound)
-        return unsetGroupPermission(actor, entity, permission)
-    }
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError> =
+        resulted<_, PermissionService.UnsetPermissionError>(PermissionService.UnsetPermissionError::Unexpected) {
+            val entity = gradeway.groups.findById(id) ?: fail(PermissionService.UnsetPermissionError.EntityNotFound)
+            unsetGroupPermission(actor, entity, permission).bind()
+        }
 
     override fun unsetGroupPermission(
         actor: Actor,
         entity: GroupEntity,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit> = unsetEntityPermission(actor, entity, permission)
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError> = unsetEntityPermission(actor, entity, permission)
 
     override fun unsetGroupPermission(
         actor: Actor,
         idOrName: String,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit> = either {
-        val entity = gradeway.groups.findByIdOrName(idOrName)
-            ?: raise(PermissionService.UnsetPermissionError.EntityNotFound)
-        return unsetGroupPermission(actor, entity, permission)
-    }
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError> =
+        resulted<_, PermissionService.UnsetPermissionError>(PermissionService.UnsetPermissionError::Unexpected) {
+            val entity = gradeway.groups.findByIdOrName(idOrName)
+                ?: fail(PermissionService.UnsetPermissionError.EntityNotFound)
+            unsetGroupPermission(actor, entity, permission).bind()
+        }
 
     override fun unsetGroupPermissions(
         actor: Actor,
         id: UUID,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit> = either {
-        val entity = gradeway.groups.findById(id) ?: raise(PermissionService.BulkUnsetPermissionError.EntityNotFound)
-        return unsetGroupPermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError> =
+        resulted<_, PermissionService.BulkUnsetPermissionError>(
+            onException = PermissionService.BulkUnsetPermissionError::Unexpected,
+        ) {
+            val entity = gradeway.groups.findById(id) ?: fail(PermissionService.BulkUnsetPermissionError.EntityNotFound)
+            unsetGroupPermissions(actor, entity, permissions).bind()
+        }
 
     override fun unsetGroupPermissions(
         actor: Actor,
         entity: GroupEntity,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit> = unsetEntityPermissions(actor, entity, permissions)
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError> =
+        unsetEntityPermissions(actor, entity, permissions)
 
     override fun unsetGroupPermissions(
         actor: Actor,
         idOrName: String,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit> = either {
-        val entity = gradeway.groups.findByIdOrName(idOrName)
-            ?: raise(PermissionService.BulkUnsetPermissionError.EntityNotFound)
-        return unsetGroupPermissions(actor, entity, permissions)
-    }
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError> =
+        resulted<_, PermissionService.BulkUnsetPermissionError>(
+            onException = PermissionService.BulkUnsetPermissionError::Unexpected,
+        ) {
+            val entity = gradeway.groups.findByIdOrName(idOrName)
+                ?: fail(PermissionService.BulkUnsetPermissionError.EntityNotFound)
+            unsetGroupPermissions(actor, entity, permissions).bind()
+        }
 
     override fun clearGroupPermissions(
         actor: Actor,
         id: UUID,
-    ): Either<PermissionService.ClearPermissionsError, Unit> = either {
-        val entity = gradeway.groups.findById(id) ?: raise(PermissionService.ClearPermissionsError.EntityNotFound)
-        return clearGroupPermissions(actor, entity)
-    }
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError> =
+        resulted<_, PermissionService.ClearPermissionsError>(PermissionService.ClearPermissionsError::Unexpected) {
+            val entity = gradeway.groups.findById(id) ?: fail(PermissionService.ClearPermissionsError.EntityNotFound)
+            clearGroupPermissions(actor, entity).bind()
+        }
 
     override fun clearGroupPermissions(
         actor: Actor,
         entity: GroupEntity,
-    ): Either<PermissionService.ClearPermissionsError, Unit> = clearEntityPermissions(actor, entity)
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError> = clearEntityPermissions(actor, entity)
 
     override fun clearGroupPermissions(
         actor: Actor,
         idOrName: String,
-    ): Either<PermissionService.ClearPermissionsError, Unit> = either {
-        val entity = gradeway.groups.findByIdOrName(idOrName)
-            ?: raise(PermissionService.ClearPermissionsError.EntityNotFound)
-        return clearGroupPermissions(actor, entity)
-    }
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError> =
+        resulted<_, PermissionService.ClearPermissionsError>(PermissionService.ClearPermissionsError::Unexpected) {
+            val entity = gradeway.groups.findByIdOrName(idOrName)
+                ?: fail(PermissionService.ClearPermissionsError.EntityNotFound)
+            clearGroupPermissions(actor, entity).bind()
+        }
 
     override fun hasGroupPermission(id: UUID, permission: String): Boolean {
         val entity = gradeway.groups.findById(id) ?: return false
@@ -3179,184 +3450,204 @@ class CommonPermissionService(
         permission: String,
         enabled: Boolean,
         createNewPermission: (PermissionEntity) -> Auditable,
-    ): Either<PermissionService.SetPermissionError, Unit> = gradeway.audited(actor) { audit ->
-        if (!permission.isPermissionValueValid()) {
-            raise(PermissionService.SetPermissionError.InvalidValue)
-        }
-        val assignEvent = PermissionsAssignEvent(actor, eventSubjectOf(entity), mapOf(permission to enabled))
-        transaction(gradeway.database) {
-            val existingPermission = entity.permissions.find { it.permission.value == permission }
-            if (existingPermission != null) {
-                if (existingPermission !is Entity<*>) {
-                    val throwable = Throwable("Entity is not a database Entity")
-                    raise(PermissionService.SetPermissionError.Unexpected(throwable))
-                }
-
-                val isEnabled = existingPermission.isEnabled
-                if (enabled && isEnabled) {
-                    raise(PermissionService.SetPermissionError.PermissionAlreadyEnabled)
-                }
-                if (!enabled && !isEnabled) {
-                    raise(PermissionService.SetPermissionError.PermissionAlreadyDisabled)
-                }
-                fireCancellable(gradeway, assignEvent, PermissionService.SetPermissionError.Cancelled)
-
-                try {
-                    val before = (existingPermission as? Auditable)?.snapshot()
-                    existingPermission.isEnabled = enabled
-                    existingPermission.flush()
-                    if (existingPermission is Auditable && before != null) {
-                        audit.updated(existingPermission, before)
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        gradeway.audited<_, PermissionService.SetPermissionError>(
+            actor = actor,
+            onException = PermissionService.SetPermissionError::Unexpected,
+        ) { audit ->
+            if (!permission.isPermissionValueValid()) {
+                fail(PermissionService.SetPermissionError.InvalidValue)
+            }
+            val assignEvent = PermissionsAssignEvent(actor, eventSubjectOf(entity), mapOf(permission to enabled))
+            transaction(gradeway.database) {
+                val existingPermission = entity.permissions.find { it.permission.value == permission }
+                if (existingPermission != null) {
+                    if (existingPermission !is Entity<*>) {
+                        val throwable = Throwable("Entity is not a database Entity")
+                        fail(PermissionService.SetPermissionError.Unexpected(throwable))
                     }
+
+                    val isEnabled = existingPermission.isEnabled
+                    if (enabled && isEnabled) {
+                        fail(PermissionService.SetPermissionError.PermissionAlreadyEnabled)
+                    }
+                    if (!enabled && !isEnabled) {
+                        fail(PermissionService.SetPermissionError.PermissionAlreadyDisabled)
+                    }
+                    fireCancellable(gradeway, assignEvent, PermissionService.SetPermissionError.Cancelled)
+
+                    try {
+                        val before = (existingPermission as? Auditable)?.snapshot()
+                        existingPermission.isEnabled = enabled
+                        existingPermission.flush()
+                        if (existingPermission is Auditable && before != null) {
+                            audit.updated(existingPermission, before)
+                        }
+                        audit.emit(PermissionsAssignedEvent(actor, assignEvent.subject, assignEvent.permissions))
+
+                        publishPermissionChanged(entity, permission)
+                    } catch (throwable: Throwable) {
+                        fail(PermissionService.SetPermissionError.Unexpected(throwable))
+                    }
+                    return@transaction
+                }
+
+                fireCancellable(gradeway, assignEvent, PermissionService.SetPermissionError.Cancelled)
+                try {
+                    val permissionEntity = findOrCreatePermissionEntity(actor, audit, permission)
+                    audit.created(createNewPermission(permissionEntity))
                     audit.emit(PermissionsAssignedEvent(actor, assignEvent.subject, assignEvent.permissions))
 
                     publishPermissionChanged(entity, permission)
                 } catch (throwable: Throwable) {
-                    raise(PermissionService.SetPermissionError.Unexpected(throwable))
+                    fail(PermissionService.SetPermissionError.Unexpected(throwable))
                 }
-                return@transaction
-            }
-
-            fireCancellable(gradeway, assignEvent, PermissionService.SetPermissionError.Cancelled)
-            try {
-                val permissionEntity = findOrCreatePermissionEntity(actor, audit, permission)
-                audit.created(createNewPermission(permissionEntity))
-                audit.emit(PermissionsAssignedEvent(actor, assignEvent.subject, assignEvent.permissions))
-
-                publishPermissionChanged(entity, permission)
-            } catch (throwable: Throwable) {
-                raise(PermissionService.SetPermissionError.Unexpected(throwable))
             }
         }
-    }
 
     private fun setEntityPermissions(
         actor: Actor,
         entity: PermissionReference<out SharedPermissionEntity>,
         permissions: Map<String, Boolean>,
         createNewPermission: (PermissionEntity, Boolean) -> Auditable,
-    ): Either<PermissionService.BulkSetPermissionError, Unit> = gradeway.audited(actor) { audit ->
-        if (!permissions.keys.all { it.isPermissionValueValid() }) {
-            raise(PermissionService.BulkSetPermissionError.InvalidValue)
-        }
-        val subject = eventSubjectOf(entity)
-        fireCancellable(
-            gradeway,
-            PermissionsAssignEvent(actor, subject, permissions),
-            PermissionService.BulkSetPermissionError.Cancelled,
-        )
-        val createdPermissions = try {
-            transaction(gradeway.database) {
-                val existingPermissions = entity.permissions
-                val created = mutableListOf<String>()
-                for ((permissionValue, enabled) in permissions) {
-                    if (existingPermissions.any { it.permission.value == permissionValue }) continue
-                    val permissionEntity = findOrCreatePermissionEntity(actor, audit, permissionValue)
-                    audit.created(createNewPermission(permissionEntity, enabled))
-                    created += permissionValue
-                }
-                created
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
+        gradeway.audited<_, PermissionService.BulkSetPermissionError>(
+            actor = actor,
+            onException = PermissionService.BulkSetPermissionError::Unexpected,
+        ) { audit ->
+            if (!permissions.keys.all { it.isPermissionValueValid() }) {
+                fail(PermissionService.BulkSetPermissionError.InvalidValue)
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.BulkSetPermissionError.Unexpected(throwable))
-        }
-
-        if (createdPermissions.isNotEmpty()) {
-            audit.emit(
-                PermissionsAssignedEvent(actor, subject, createdPermissions.associateWith(permissions::getValue))
+            val subject = eventSubjectOf(entity)
+            fireCancellable(
+                gradeway,
+                PermissionsAssignEvent(actor, subject, permissions),
+                PermissionService.BulkSetPermissionError.Cancelled,
             )
+            val createdPermissions = try {
+                transaction(gradeway.database) {
+                    val existingPermissions = entity.permissions
+                    val created = mutableListOf<String>()
+                    for ((permissionValue, enabled) in permissions) {
+                        if (existingPermissions.any { it.permission.value == permissionValue }) continue
+                        val permissionEntity = findOrCreatePermissionEntity(actor, audit, permissionValue)
+                        audit.created(createNewPermission(permissionEntity, enabled))
+                        created += permissionValue
+                    }
+                    created
+                }
+            } catch (throwable: Throwable) {
+                fail(PermissionService.BulkSetPermissionError.Unexpected(throwable))
+            }
+
+            if (createdPermissions.isNotEmpty()) {
+                audit.emit(
+                    PermissionsAssignedEvent(actor, subject, createdPermissions.associateWith(permissions::getValue))
+                )
+            }
+            createdPermissions.forEach { publishPermissionChanged(entity, it) }
         }
-        createdPermissions.forEach { publishPermissionChanged(entity, it) }
-    }
 
     private fun unsetEntityPermission(
         actor: Actor,
         entity: PermissionReference<out SharedPermissionEntity>,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit> = gradeway.audited(actor) { audit ->
-        transaction(gradeway.database) {
-            val entityPermission = entity.permissions.firstOrNull { it.permission.value == permission }
-            if (entityPermission == null) {
-                raise(PermissionService.UnsetPermissionError.PermissionNotFound)
-            }
-            if (entityPermission !is Entity<*>) {
-                val throwable = Throwable("Entity is not a database Entity")
-                raise(PermissionService.UnsetPermissionError.Unexpected(throwable))
-            }
-            val subject = eventSubjectOf(entity)
-            fireCancellable(
-                gradeway,
-                PermissionsUnassignEvent(actor, subject, listOf(permission)),
-                PermissionService.UnsetPermissionError.Cancelled,
-            )
-            try {
-                (entityPermission as? Auditable)?.let { audit.deleted(it) }
-                audit.emit(PermissionsUnassignedEvent(actor, subject, listOf(permission)))
-                entityPermission.delete()
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError> =
+        gradeway.audited<_, PermissionService.UnsetPermissionError>(
+            actor = actor,
+            onException = PermissionService.UnsetPermissionError::Unexpected,
+        ) { audit ->
+            transaction(gradeway.database) {
+                val entityPermission = entity.permissions.firstOrNull { it.permission.value == permission }
+                if (entityPermission == null) {
+                    fail(PermissionService.UnsetPermissionError.PermissionNotFound)
+                }
+                if (entityPermission !is Entity<*>) {
+                    val throwable = Throwable("Entity is not a database Entity")
+                    fail(PermissionService.UnsetPermissionError.Unexpected(throwable))
+                }
+                val subject = eventSubjectOf(entity)
+                fireCancellable(
+                    gradeway,
+                    PermissionsUnassignEvent(actor, subject, listOf(permission)),
+                    PermissionService.UnsetPermissionError.Cancelled,
+                )
+                try {
+                    (entityPermission as? Auditable)?.let { audit.deleted(it) }
+                    audit.emit(PermissionsUnassignedEvent(actor, subject, listOf(permission)))
+                    entityPermission.delete()
 
-                publishPermissionChanged(entity, permission)
-            } catch (throwable: Throwable) {
-                raise(PermissionService.UnsetPermissionError.Unexpected(throwable))
+                    publishPermissionChanged(entity, permission)
+                } catch (throwable: Throwable) {
+                    fail(PermissionService.UnsetPermissionError.Unexpected(throwable))
+                }
             }
         }
-    }
 
     private fun unsetEntityPermissions(
         actor: Actor,
         entity: PermissionReference<out SharedPermissionEntity>,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit> = gradeway.audited(actor) { audit ->
-        val subject = eventSubjectOf(entity)
-        fireCancellable(
-            gradeway,
-            PermissionsUnassignEvent(actor, subject, permissions.toList()),
-            PermissionService.BulkUnsetPermissionError.Cancelled,
-        )
-        val deletedPermissions = try {
-            transaction(gradeway.database) {
-                val entityPermissions = entity.permissions.filter { it.permission.value in permissions }
-                entityPermissions.forEach { entityPermissionEntity ->
-                    if (entityPermissionEntity is Entity<*>) {
-                        (entityPermissionEntity as? Auditable)?.let { audit.deleted(it) }
-                        entityPermissionEntity.delete()
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError> =
+        gradeway.audited<_, PermissionService.BulkUnsetPermissionError>(
+            actor = actor,
+            onException = PermissionService.BulkUnsetPermissionError::Unexpected,
+        ) { audit ->
+            val subject = eventSubjectOf(entity)
+            fireCancellable(
+                gradeway,
+                PermissionsUnassignEvent(actor, subject, permissions.toList()),
+                PermissionService.BulkUnsetPermissionError.Cancelled,
+            )
+            val deletedPermissions = try {
+                transaction(gradeway.database) {
+                    val entityPermissions = entity.permissions.filter { it.permission.value in permissions }
+                    entityPermissions.forEach { entityPermissionEntity ->
+                        if (entityPermissionEntity is Entity<*>) {
+                            (entityPermissionEntity as? Auditable)?.let { audit.deleted(it) }
+                            entityPermissionEntity.delete()
+                        }
                     }
+                    entityPermissions.map { it.permission.value }
                 }
-                entityPermissions.map { it.permission.value }
+            } catch (throwable: Throwable) {
+                fail(PermissionService.BulkUnsetPermissionError.Unexpected(throwable))
             }
-        } catch (throwable: Throwable) {
-            raise(PermissionService.BulkUnsetPermissionError.Unexpected(throwable))
-        }
 
-        if (deletedPermissions.isNotEmpty()) {
-            audit.emit(PermissionsUnassignedEvent(actor, subject, deletedPermissions))
+            if (deletedPermissions.isNotEmpty()) {
+                audit.emit(PermissionsUnassignedEvent(actor, subject, deletedPermissions))
+            }
+            deletedPermissions.forEach { publishPermissionChanged(entity, it) }
         }
-        deletedPermissions.forEach { publishPermissionChanged(entity, it) }
-    }
 
     private fun clearEntityPermissions(
         actor: Actor,
         entity: PermissionReference<out SharedPermissionEntity>,
-    ): Either<PermissionService.ClearPermissionsError, Unit> = gradeway.audited(actor) { audit ->
-        val subject = eventSubjectOf(entity)
-        fireCancellable(
-            gradeway,
-            PermissionsClearEvent(actor, subject),
-            PermissionService.ClearPermissionsError.Cancelled,
-        )
-        transaction(gradeway.database) {
-            try {
-                audit.emit(PermissionsClearedEvent(actor, subject, entity.permissions.map { it.permission.value }))
-                entity.permissions.forEach { entityPermissionEntity ->
-                    if (entityPermissionEntity is Entity<*>) {
-                        (entityPermissionEntity as? Auditable)?.let { audit.deleted(it) }
-                        entityPermissionEntity.delete()
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError> =
+        gradeway.audited<_, PermissionService.ClearPermissionsError>(
+            actor = actor,
+            onException = PermissionService.ClearPermissionsError::Unexpected,
+        ) { audit ->
+            val subject = eventSubjectOf(entity)
+            fireCancellable(
+                gradeway,
+                PermissionsClearEvent(actor, subject),
+                PermissionService.ClearPermissionsError.Cancelled,
+            )
+            transaction(gradeway.database) {
+                try {
+                    audit.emit(PermissionsClearedEvent(actor, subject, entity.permissions.map { it.permission.value }))
+                    entity.permissions.forEach { entityPermissionEntity ->
+                        if (entityPermissionEntity is Entity<*>) {
+                            (entityPermissionEntity as? Auditable)?.let { audit.deleted(it) }
+                            entityPermissionEntity.delete()
+                        }
                     }
-                }
 
-                publishPermissionsCleared(entity)
-            } catch (throwable: Throwable) {
-                raise(PermissionService.ClearPermissionsError.Unexpected(throwable))
+                    publishPermissionsCleared(entity)
+                } catch (throwable: Throwable) {
+                    fail(PermissionService.ClearPermissionsError.Unexpected(throwable))
+                }
             }
         }
-    }
 }

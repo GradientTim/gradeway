@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
@@ -13,6 +12,8 @@ import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import kotlinx.serialization.json.*
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
@@ -90,7 +91,7 @@ class CommonBackupManagerTest {
     fun `import fails when the file does not exist`() {
         val result = gradeway.backups.import("does-not-exist.tar.gz")
 
-        assertEquals(BackupManager.ImportError.FileNotFound, result.leftOrNull())
+        assertEquals(BackupManager.ImportError.FileNotFound, result.errorOrNull())
     }
 
     @Test
@@ -103,7 +104,7 @@ class CommonBackupManagerTest {
 
         val result = gradeway.backups.import("corrupt.tar.gz")
 
-        assertTrue(result.leftOrNull() is BackupManager.ImportError.CorruptArchive)
+        assertTrue(result.errorOrNull() is BackupManager.ImportError.CorruptArchive)
     }
 
     @Test
@@ -181,7 +182,7 @@ class CommonBackupManagerTest {
 
         val result = gradeway.backups.import(future.name, wipe = true)
 
-        assertEquals(BackupManager.ImportError.UnsupportedFormatVersion(99, 1), result.leftOrNull())
+        assertEquals(BackupManager.ImportError.UnsupportedFormatVersion(99, 1), result.errorOrNull())
         assertTrue(gradeway.roles.existsById(role.id.value))
     }
 
@@ -195,7 +196,7 @@ class CommonBackupManagerTest {
 
         val result = gradeway.backups.import(truncated.name, wipe = true)
 
-        assertTrue(result.leftOrNull() is BackupManager.ImportError.CorruptArchive)
+        assertTrue(result.errorOrNull() is BackupManager.ImportError.CorruptArchive)
         assertTrue(gradeway.roles.existsById(role.id.value))
     }
 
@@ -209,7 +210,7 @@ class CommonBackupManagerTest {
 
         val result = gradeway.backups.import(incomplete.name, wipe = true)
 
-        assertTrue(result.leftOrNull() is BackupManager.ImportError.CorruptArchive)
+        assertTrue(result.errorOrNull() is BackupManager.ImportError.CorruptArchive)
         assertTrue(gradeway.roles.existsById(role.id.value))
     }
 

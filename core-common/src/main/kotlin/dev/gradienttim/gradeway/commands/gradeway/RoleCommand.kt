@@ -18,6 +18,9 @@ import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.eqUuidStr
 import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.RoleService.*
+import dev.gradienttim.gradeway.utilities.result.map
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 import org.jetbrains.exposed.v1.core.*
@@ -42,7 +45,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                     val actor = commandContext.sourceToActor(source)
 
                     gradeway.roles.create(actor, name)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (commandContext.sendIfCancelled(source, error)) return@execute
                             if (error is CreateRoleError.EntityAlreadyExists) {
                                 commandContext.sendTranslatedMessage(
@@ -76,7 +79,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             commandContext.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -113,7 +116,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
 
                     requestConfirmation(source, commandContext, gradeway, rootLiteral) {
                         gradeway.roles.delete(actor, role.id.value)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@requestConfirmation
                                 if (error is DeleteRoleError.EntityNotFound) {
                                     commandContext.sendTranslatedMessage(
@@ -137,7 +140,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                                     return@requestConfirmation
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 commandContext.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -277,7 +280,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                         val actor = commandContext.sourceToActor(source)
 
                         gradeway.roles.setDefault(actor, idOrName)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@execute
                                 if (error is SetDefaultError.EntityNotFound) {
                                     commandContext.sendTranslatedMessage(
@@ -311,7 +314,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                                     return@execute
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 commandContext.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -331,7 +334,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                     val actor = commandContext.sourceToActor(source)
 
                     gradeway.roles.clearDefault(actor)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (commandContext.sendIfCancelled(source, error)) return@execute
                             if (error is ClearDefaultError.NoDefaultRole) {
                                 commandContext.sendTranslatedMessage(
@@ -351,7 +354,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             commandContext.sendTranslatedMessage(
                                 source,
                                 Component.translatable("gradeway.command.role.default.clear.success")
@@ -524,7 +527,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                             val name = stringParam("name")
 
                             gradeway.roles.setName(actor, idOrName, name)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (commandContext.sendIfCancelled(source, error)) return@execute
                                     if (error is SetNameError.EntityNotFound) {
                                         commandContext.sendTranslatedMessage(
@@ -582,7 +585,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     commandContext.sendTranslatedMessage(
                                         source,
                                         Component.translatable(
@@ -606,7 +609,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                             val isDefault = booleanParam("isDefault")
 
                             gradeway.roles.setDefaultFlag(actor, idOrName, isDefault)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (commandContext.sendIfCancelled(source, error)) return@execute
                                     if (error is SetDefaultFlagError.EntityNotFound) {
                                         commandContext.sendTranslatedMessage(
@@ -647,7 +650,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     commandContext.sendTranslatedMessage(
                                         source,
                                         if (isDefault) {
@@ -678,7 +681,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                             val weight = intParam("value")
 
                             gradeway.roles.setWeight(actor, idOrName, weight)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (commandContext.sendIfCancelled(source, error)) return@execute
                                     if (error is SetWeightError.EntityNotFound) {
                                         commandContext.sendTranslatedMessage(
@@ -702,7 +705,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     commandContext.sendTranslatedMessage(
                                         source,
                                         Component.translatable(

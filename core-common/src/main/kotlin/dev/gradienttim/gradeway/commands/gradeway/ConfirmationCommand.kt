@@ -12,6 +12,8 @@ import dev.gradienttim.gradeway.command.literal
 import dev.gradienttim.gradeway.command.string
 import dev.gradienttim.gradeway.command.stringParam
 import dev.gradienttim.gradeway.managers.ConfirmationManager
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 
@@ -27,7 +29,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.confirmationCom
                 val jobId = stringParam("jobId")
 
                 gradeway.confirmations.confirm(commandContext.sourceToUUID(source), jobId)
-                    .onLeft { error ->
+                    .onFailure { error ->
                         if (error is ConfirmationManager.ConfirmJobError.NotRegistered) {
                             commandContext.sendTranslatedMessage(
                                 source,
@@ -60,7 +62,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.confirmationCom
                             return@execute
                         }
                     }
-                    .onRight {
+                    .onSuccess {
                         commandContext.sendTranslatedMessage(
                             source,
                             Component.translatable(
@@ -81,7 +83,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.confirmationCom
                 val jobId = stringParam("jobId")
 
                 gradeway.confirmations.cancel(commandContext.sourceToUUID(source), jobId)
-                    .onLeft { error ->
+                    .onFailure { error ->
                         if (error is ConfirmationManager.CancelJobError.NotRegistered) {
                             commandContext.sendTranslatedMessage(
                                 source,
@@ -114,7 +116,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.confirmationCom
                             return@execute
                         }
                     }
-                    .onRight {
+                    .onSuccess {
                         commandContext.sendTranslatedMessage(
                             source,
                             Component.translatable(

@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.entity.player
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.role.RoleEntity
@@ -13,6 +12,7 @@ import dev.gradienttim.gradeway.reference.PermissionReference
 import dev.gradienttim.gradeway.reference.PermissionTemplateReference
 import dev.gradienttim.gradeway.reference.TrackReference
 import dev.gradienttim.gradeway.services.PlayerService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.time.Instant
@@ -145,18 +145,18 @@ interface PlayerEntity : Auditable, AttributeReference<PlayerAttributeEntity>,
      *
      * @param actor The actor performing the operation.
      * @param name The new name to assign to the player entity.
-     * @return An instance of [Either] containing [PlayerService.SetNameError] if the update fails,
+     * @return An instance of [GradewayResult] containing [PlayerService.SetNameError] if the update fails,
      *         or `true` if the update succeeds.
      */
-    fun setName(actor: Actor, name: String): Either<PlayerService.SetNameError, Boolean>
+    fun setName(actor: Actor, name: String): GradewayResult<Boolean, PlayerService.SetNameError>
 
     /**
      * Updates the weight of the player.
      *
      * @param actor The actor performing the operation.
      * @param weight The new weight to assign to the player.
-     * @return An instance of [Either] containing [PlayerService.SetWeightError] if the update fails,
+     * @return An instance of [GradewayResult] containing [PlayerService.SetWeightError] if the update fails,
      *         or `true` if the update succeeds.
      */
-    fun setWeight(actor: Actor, weight: Int): Either<PlayerService.SetWeightError, Boolean>
+    fun setWeight(actor: Actor, weight: Int): GradewayResult<Boolean, PlayerService.SetWeightError>
 }

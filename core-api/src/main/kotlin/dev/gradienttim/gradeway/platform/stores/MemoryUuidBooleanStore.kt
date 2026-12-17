@@ -4,9 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.platform.stores
 
-import arrow.core.Either
-import arrow.core.raise.context.either
 import dev.gradienttim.gradeway.utilities.Store
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.resulted
 import java.util.*
 
 class MemoryUuidBooleanStore : Store<UUID, Boolean> {
@@ -15,14 +15,14 @@ class MemoryUuidBooleanStore : Store<UUID, Boolean> {
     override fun set(
         key: UUID,
         value: Boolean,
-    ): Either<Store.SetError, Boolean> = either {
+    ): GradewayResult<Boolean, Store.SetError> = resulted<_, Store.SetError>(Store.SetError::Unexpected) {
         store[key] = value
         true
     }
 
     override fun unset(
         key: UUID,
-    ): Either<Store.UnsetError, Boolean> = either {
+    ): GradewayResult<Boolean, Store.UnsetError> = resulted<_, Store.UnsetError>(Store.UnsetError::Unexpected) {
         store.remove(key) != null
     }
 
@@ -30,7 +30,8 @@ class MemoryUuidBooleanStore : Store<UUID, Boolean> {
         key: UUID,
     ): Boolean? = store[key]
 
-    override fun clear(): Either<Store.ClearError, Unit> = either {
-        store.clear()
-    }
+    override fun clear(): GradewayResult<Unit, Store.ClearError> =
+        resulted<_, Store.ClearError>(Store.ClearError::Unexpected) {
+            store.clear()
+        }
 }

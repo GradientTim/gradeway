@@ -4,10 +4,10 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.event
 
-import arrow.core.raise.Raise
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
+import dev.gradienttim.gradeway.utilities.result.ResultScope
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
 
@@ -19,16 +19,16 @@ private val eventJson = Json {
 }
 
 /**
- * Fires [event] and raises [cancelled] when a listener canceled it.
+ * Fires [event] and fails with [cancelled] when a listener canceled it.
  */
-internal fun <E> Raise<E>.fireCancellable(
+internal fun <E> ResultScope<E>.fireCancellable(
     gradeway: CommonGradeway<*>,
     event: Event<Event.CancelledResult>,
     cancelled: E,
 ) {
     gradeway.events.fire(event)
     if (event.result == Event.CancelledResult.Cancel) {
-        raise(cancelled)
+        fail(cancelled)
     }
 }
 

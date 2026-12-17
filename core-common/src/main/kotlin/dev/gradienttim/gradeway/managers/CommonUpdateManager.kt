@@ -4,8 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.ProjectMeta
 import dev.gradienttim.gradeway.platform.Scheduler
@@ -13,6 +11,11 @@ import dev.gradienttim.gradeway.update.GitHubReleaseSource
 import dev.gradienttim.gradeway.update.ReleaseSource
 import dev.gradienttim.gradeway.update.UpdateMessages
 import dev.gradienttim.gradeway.utilities.SemVer
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
@@ -32,10 +35,10 @@ class CommonUpdateManager(
     private var announcedVersion: SemVer? = null
     private var task: Scheduler.Task? = null
 
-    override fun enable(): Either<Throwable, Unit> = either {
+    override fun enable(): LifecycleResult = lifecycle {
         val config = gradeway.configs.gradewayEntry.config.updateChecker
         if (!config.enabled) {
-            return@either
+            return@lifecycle
         }
 
         task = gradeway.scheduler.runTaskTimer(
@@ -46,24 +49,24 @@ class CommonUpdateManager(
         }
     }
 
-    override fun disable(): Either<Throwable, Unit> = either {
+    override fun disable(): LifecycleResult = lifecycle {
         task?.cancel()
         task = null
     }
 
-    override fun reload(): Either<Throwable, Unit> = either {
+    override fun reload(): LifecycleResult = lifecycle {
         disable().bind()
         enable().bind()
     }
 
-    override fun check(): CompletableFuture<Either<Throwable, UpdateManager.Release>> =
+    override fun check(): CompletableFuture<GradewayResult<UpdateManager.Release, Throwable>> =
         releaseSource.fetchLatest().thenApply { result ->
             result
-                .onRight { release ->
+                .onSuccess { release ->
                     latestRelease = release
                     announceIfNewer(release)
                 }
-                .onLeft { throwable ->
+                .onFailure { throwable ->
                     gradeway.logger.warn("Failed to check for Gradeway updates: ${throwable.localizedMessage}")
                 }
         }

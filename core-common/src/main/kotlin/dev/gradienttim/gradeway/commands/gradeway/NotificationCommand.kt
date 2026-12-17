@@ -12,6 +12,8 @@ import dev.gradienttim.gradeway.command.execute
 import dev.gradienttim.gradeway.command.literal
 import dev.gradienttim.gradeway.notification.drivers.ingame.IngameNotificationNotifier
 import dev.gradienttim.gradeway.utilities.Store
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 
@@ -37,7 +39,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.notificationCom
             gradeway.notifications.setReceiving(player.uniqueId, state)
         }
 
-        result.onLeft { error ->
+        result.onFailure { error ->
             when (error) {
                 is Store.SetError.Unexpected -> {
                     commandContext.sendTranslatedMessage(
@@ -49,7 +51,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.notificationCom
                     )
                 }
             }
-        }.onRight { receiving ->
+        }.onSuccess { receiving ->
             val key = if (receiving) {
                 "gradeway.command.notify.toggle.enabled"
             } else {

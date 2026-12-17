@@ -4,11 +4,11 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.bungee.messaging
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.bungee.GradewayPlugin
 import dev.gradienttim.gradeway.constants.MessagingConstants
 import dev.gradienttim.gradeway.messaging.MessagingBroker
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import net.md_5.bungee.api.connection.Server
 import net.md_5.bungee.api.event.PluginMessageEvent
 import net.md_5.bungee.api.plugin.Listener
@@ -35,22 +35,14 @@ class PluginMessageMessagingBroker(
     override val warnNoEncryption: Boolean = true
     override val warnNoSigning: Boolean = true
 
-    override fun open(): Either<Throwable, Unit> = either {
-        try {
-            plugin.proxy.registerChannel(MessagingConstants.SYNC_CHANNEL)
-            plugin.proxy.pluginManager.registerListener(plugin, this@PluginMessageMessagingBroker)
-        } catch (throwable: Throwable) {
-            raise(throwable)
-        }
+    override fun open(): LifecycleResult = lifecycle {
+        plugin.proxy.registerChannel(MessagingConstants.SYNC_CHANNEL)
+        plugin.proxy.pluginManager.registerListener(plugin, this@PluginMessageMessagingBroker)
     }
 
-    override fun close(): Either<Throwable, Unit> = either {
-        try {
-            plugin.proxy.pluginManager.unregisterListener(this@PluginMessageMessagingBroker)
-            plugin.proxy.unregisterChannel(MessagingConstants.SYNC_CHANNEL)
-        } catch (throwable: Throwable) {
-            raise(throwable)
-        }
+    override fun close(): LifecycleResult = lifecycle {
+        plugin.proxy.pluginManager.unregisterListener(this@PluginMessageMessagingBroker)
+        plugin.proxy.unregisterChannel(MessagingConstants.SYNC_CHANNEL)
     }
 
     override fun publish(channel: String, payload: ByteArray): Boolean {

@@ -4,11 +4,11 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
 import dev.gradienttim.gradeway.services.permission.*
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
 /**
@@ -33,7 +33,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
         actor: Actor,
         value: String,
         type: PermissionEntity.Type = PermissionEntity.Type.EQUALS,
-    ): Either<CreatePermissionError, PermissionEntity>
+    ): GradewayResult<PermissionEntity, CreatePermissionError>
 
     /**
      * Deletes a permission entity identified by the given UUID.
@@ -45,7 +45,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
     fun deletePermission(
         actor: Actor,
         id: UUID,
-    ): Either<DeletePermissionError, Unit>
+    ): GradewayResult<Unit, DeletePermissionError>
 
     /**
      * Deletes the given permission entity from the system.
@@ -57,7 +57,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
     fun deletePermission(
         actor: Actor,
         entity: PermissionEntity,
-    ): Either<DeletePermissionError, Unit>
+    ): GradewayResult<Unit, DeletePermissionError>
 
     /**
      * Deletes a permission entity identified by the provided string, which can represent either the
@@ -70,7 +70,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
     fun deletePermission(
         actor: Actor,
         idOrValue: String,
-    ): Either<DeletePermissionError, Unit>
+    ): GradewayResult<Unit, DeletePermissionError>
 
     /**
      * Updates the value of a permission entity identified by the given UUID.
@@ -85,7 +85,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
         actor: Actor,
         id: UUID,
         value: String,
-    ): Either<UpdatePermissionValueError, Boolean>
+    ): GradewayResult<Boolean, UpdatePermissionValueError>
 
     /**
      * Updates the value of the given permission entity.
@@ -100,7 +100,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
         actor: Actor,
         entity: PermissionEntity,
         value: String,
-    ): Either<UpdatePermissionValueError, Boolean>
+    ): GradewayResult<Boolean, UpdatePermissionValueError>
 
     /**
      * Updates the value of a permission entity identified by either its unique identifier (UUID)
@@ -117,7 +117,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
         actor: Actor,
         idOrValue: String,
         value: String,
-    ): Either<UpdatePermissionValueError, Boolean>
+    ): GradewayResult<Boolean, UpdatePermissionValueError>
 
     /**
      * Updates the type of permission entity identified by the given unique identifier (UUID).
@@ -132,7 +132,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
         actor: Actor,
         id: UUID,
         type: PermissionEntity.Type,
-    ): Either<UpdatePermissionTypeError, Boolean>
+    ): GradewayResult<Boolean, UpdatePermissionTypeError>
 
     /**
      * Updates the type of the given permission entity.
@@ -147,7 +147,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
         actor: Actor,
         entity: PermissionEntity,
         type: PermissionEntity.Type,
-    ): Either<UpdatePermissionTypeError, Boolean>
+    ): GradewayResult<Boolean, UpdatePermissionTypeError>
 
     /**
      * Updates the type of permission entity identified by either its unique identifier (UUID)
@@ -164,7 +164,7 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
         actor: Actor,
         idOrValue: String,
         type: PermissionEntity.Type,
-    ): Either<UpdatePermissionTypeError, Boolean>
+    ): GradewayResult<Boolean, UpdatePermissionTypeError>
 
     /**
      * Retrieves a permission entity based on its unique identifier (UUID).

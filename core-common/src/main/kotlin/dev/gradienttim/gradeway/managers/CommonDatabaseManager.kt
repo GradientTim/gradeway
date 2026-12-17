@@ -4,8 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.raise.either
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import dev.gradienttim.gradeway.CommonGradeway
@@ -28,6 +26,9 @@ import dev.gradienttim.gradeway.throwables.database.ColumnValuesTooLongThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverBlankIdentifierThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverNotFoundThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverUnsupportedAdapterThrowable
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleError
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import org.jetbrains.exposed.v1.core.CharLength
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Expression
@@ -76,17 +77,21 @@ class CommonDatabaseManager(val gradeway: CommonGradeway<*>) : DatabaseManager {
         private set
 
     @Suppress("LongMethod")
-    override fun enable(): Either<Throwable, Unit> = either {
+    override fun enable(): LifecycleResult = lifecycle {
         val driverId = gradeway.configs.driversEntry.config.database.driver
         if (driverId.isBlank()) {
-            raise(DriverBlankIdentifierThrowable())
+            fail(LifecycleError.Unexpected(DriverBlankIdentifierThrowable()))
         }
 
         val databaseDriver = gradeway.drivers.findDriver(driverId, DriverType.DATABASE)
-            ?: raise(DriverNotFoundThrowable(id = driverId))
+            ?: fail(LifecycleError.Unexpected(DriverNotFoundThrowable(id = driverId)))
 
         if (databaseDriver !is DatabaseAdapter) {
-            raise(DriverUnsupportedAdapterThrowable(id = driverId, adapter = DatabaseAdapter::class))
+            fail(
+                LifecycleError.Unexpected(
+                    DriverUnsupportedAdapterThrowable(id = driverId, adapter = DatabaseAdapter::class)
+                )
+            )
         }
 
         try {
@@ -124,19 +129,15 @@ class CommonDatabaseManager(val gradeway: CommonGradeway<*>) : DatabaseManager {
             }
         } catch (throwable: Throwable) {
             closePool()
-            raise(throwable)
+            fail(LifecycleError.Unexpected(throwable))
         }
     }
 
-    override fun disable(): Either<Throwable, Unit> = either {
-        try {
-            // Exposed keeps every connected Database in a global registry until it's unregistered, which would
-            // otherwise keep this whole Gradeway instance alive across a disable/enable cycle.
-            TransactionManager.closeAndUnregister(gradeway.database)
-            closePool()
-        } catch (throwable: Throwable) {
-            raise(throwable)
-        }
+    override fun disable(): LifecycleResult = lifecycle {
+        // Exposed keeps every connected Database in a global registry until it's unregistered, which would
+        // otherwise keep this whole Gradeway instance alive across a disable/enable cycle.
+        TransactionManager.closeAndUnregister(gradeway.database)
+        closePool()
     }
 
     private fun createPool(dataSource: DataSource, config: DriversConfig.DatabasePoolConfig): HikariDataSource {

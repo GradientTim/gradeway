@@ -19,5 +19,5 @@
 - [ ] New/changed `.kt` files have the MIT license header
 - [ ] If a command builder changed: translation keys reconciled against `en.properties`
   (`sync-translation-keys`)
-- [ ] Manager/service methods that can fail return `Either<Throwable, T>`, not exceptions or null
+- [ ] Manager/service methods that can fail return `GradewayResult<T, E>`, not exceptions or null
 - [ ] Added/updated tests where applicable (`core-common/src/test`)

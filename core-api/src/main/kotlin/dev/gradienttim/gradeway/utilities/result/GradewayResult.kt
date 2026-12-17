@@ -1,3 +1,7 @@
+/*
+MIT License
+Copyright (c) 2026 GradientTim
+*/
 package dev.gradienttim.gradeway.utilities.result
 
 /**
@@ -69,6 +73,68 @@ inline fun <T, E> GradewayResult<T, E>.onSuccess(action: (T) -> Unit): GradewayR
 inline fun <T, E> GradewayResult<T, E>.onFailure(action: (E) -> Unit): GradewayResult<T, E> {
     if (this is GradewayResult.Failure) action(error)
     return this
+}
+
+/**
+ * Whether this result is a [GradewayResult.Success].
+ */
+val GradewayResult<*, *>.isSuccess: Boolean
+    get() = this is GradewayResult.Success
+
+/**
+ * Whether this result is a [GradewayResult.Failure].
+ */
+val GradewayResult<*, *>.isFailure: Boolean
+    get() = this is GradewayResult.Failure
+
+/**
+ * Transforms the successful value with [transform], leaving a [GradewayResult.Failure] unchanged.
+ *
+ * @param T the type of the successful value.
+ * @param R the type of the transformed value.
+ * @param E the type of the failure error.
+ * @param transform converts the successful value.
+ * @return a [GradewayResult.Success] containing the transformed value, or a [GradewayResult.Failure]
+ * containing the original error.
+ */
+inline fun <T, R, E> GradewayResult<T, E>.map(transform: (T) -> R): GradewayResult<R, E> = when (this) {
+    is GradewayResult.Success -> GradewayResult.Success(transform(value))
+    is GradewayResult.Failure -> GradewayResult.Failure(error)
+}
+
+/**
+ * Returns the successful value, or the result of [onFailure] if this result is a [GradewayResult.Failure].
+ *
+ * @param T the type of the successful value.
+ * @param E the type of the failure error.
+ * @param onFailure provides the fallback value for the failure error.
+ * @return the successful value, or the value returned by [onFailure].
+ */
+inline fun <T, E> GradewayResult<T, E>.getOrElse(onFailure: (E) -> T): T = when (this) {
+    is GradewayResult.Success -> value
+    is GradewayResult.Failure -> onFailure(error)
+}
+
+/**
+ * Returns the successful value, or `null` if this result is a [GradewayResult.Failure].
+ *
+ * @param T the type of the successful value.
+ * @return the successful value, or `null`.
+ */
+fun <T> GradewayResult<T, *>.getOrNull(): T? = when (this) {
+    is GradewayResult.Success -> value
+    is GradewayResult.Failure -> null
+}
+
+/**
+ * Returns the failure error, or `null` if this result is a [GradewayResult.Success].
+ *
+ * @param E the type of the failure error.
+ * @return the failure error, or `null`.
+ */
+fun <E> GradewayResult<*, E>.errorOrNull(): E? = when (this) {
+    is GradewayResult.Success -> null
+    is GradewayResult.Failure -> error
 }
 
 /**

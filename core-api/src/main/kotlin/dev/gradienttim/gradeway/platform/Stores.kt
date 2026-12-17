@@ -4,10 +4,10 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.platform
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.utilities.Store
 import dev.gradienttim.gradeway.utilities.Store.ClearError
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.resulted
 import java.util.*
 
 /**
@@ -34,10 +34,10 @@ interface Stores {
      * This operation removes all stored notification states. If clearing the store fails,
      * the failure is returned as a `ClearError`.
      *
-     * @return An `Either` containing `Unit` when all notification entries are cleared successfully,
+     * @return A `GradewayResult` containing `Unit` when all notification entries are cleared successfully,
      * or a `ClearError` if the operation fails.
      */
-    fun clearAll(): Either<ClearError, Unit> = either {
+    fun clearAll(): GradewayResult<Unit, ClearError> = resulted<_, ClearError>(ClearError::Unexpected) {
         notification.clear().bind()
     }
 }

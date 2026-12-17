@@ -15,6 +15,7 @@ import dev.gradienttim.gradeway.services.AttributeService
 import dev.gradienttim.gradeway.services.GroupService
 import dev.gradienttim.gradeway.services.PermissionService
 import dev.gradienttim.gradeway.services.RoleService
+import dev.gradienttim.gradeway.utilities.result.map
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.*
 import net.kyori.adventure.key.Key

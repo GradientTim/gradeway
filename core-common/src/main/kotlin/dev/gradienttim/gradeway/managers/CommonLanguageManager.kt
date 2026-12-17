@@ -4,14 +4,14 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.configs.GradewayConfig
 import dev.gradienttim.gradeway.extensions.cleanUnusedKeys
 import dev.gradienttim.gradeway.extensions.createDirectoryIfNotExists
 import dev.gradienttim.gradeway.extensions.fillMissingKeys
 import dev.gradienttim.gradeway.extensions.replacePositionalArguments
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.minimessage.translation.MiniMessageTranslationStore
 import net.kyori.adventure.translation.GlobalTranslator
@@ -28,66 +28,55 @@ class CommonLanguageManager(val gradeway: CommonGradeway<*>) : LanguageManager {
     )
     private lateinit var translator: MiniMessageTranslationStore
 
-    override fun load(): Either<Throwable, Unit> = either {
-        try {
-            saveResourceLanguages()
+    override fun load(): LifecycleResult = lifecycle {
+        saveResourceLanguages()
 
-            translator = MiniMessageTranslationStore.create(Key.key("gradeway", "languages"), gradeway.miniMessage)
-            val defaultLocale = gradeway.configs.gradewayEntry.config.defaultLocale
-            translator.defaultLocale(
-                defaultLocale.takeIf { it.isNotBlank() }?.let(::localeOf) ?: GradewayConfig.DEFAULT_LOCALE
-            )
+        translator = MiniMessageTranslationStore.create(Key.key("gradeway", "languages"), gradeway.miniMessage)
+        val defaultLocale = gradeway.configs.gradewayEntry.config.defaultLocale
+        translator.defaultLocale(
+            defaultLocale.takeIf { it.isNotBlank() }?.let(::localeOf) ?: GradewayConfig.DEFAULT_LOCALE
+        )
 
-            val availableLocales = Locale.availableLocales().toList().toSet()
-            val translations = directory.listDirectoryEntries("*.properties").mapNotNull { filePath ->
-                val name = filePath.name.removeSuffix(".properties")
-                val locale = localeOf(name)
+        val availableLocales = Locale.availableLocales().toList().toSet()
+        val translations = directory.listDirectoryEntries("*.properties").mapNotNull { filePath ->
+            val name = filePath.name.removeSuffix(".properties")
+            val locale = localeOf(name)
 
-                if (locale !in availableLocales) {
-                    gradeway.logger.warn("Skipping registering locale '$name'. Locale is not available.")
-                    return@mapNotNull null
-                }
-
-                locale to readTranslations(filePath)
-            }.toMap()
-
-            val fallbackEntries = translations[FALLBACK_LOCALE].orEmpty()
-            translations.forEach { (locale, entries) ->
-                val languageEntries = if (locale.country.isNotEmpty()) {
-                    translations[Locale.of(locale.language)].orEmpty()
-                } else {
-                    emptyMap()
-                }
-
-                runCatching {
-                    translator.registerAll(locale, fallbackEntries + languageEntries + entries)
-                }
+            if (locale !in availableLocales) {
+                gradeway.logger.warn("Skipping registering locale '$name'. Locale is not available.")
+                return@mapNotNull null
             }
 
-            if (!GlobalTranslator.translator().addSource(translator)) {
-                gradeway.logger.error("Failed to add MiniMessage translation store.")
+            locale to readTranslations(filePath)
+        }.toMap()
+
+        val fallbackEntries = translations[FALLBACK_LOCALE].orEmpty()
+        translations.forEach { (locale, entries) ->
+            val languageEntries = if (locale.country.isNotEmpty()) {
+                translations[Locale.of(locale.language)].orEmpty()
+            } else {
+                emptyMap()
             }
-        } catch (throwable: Throwable) {
-            raise(throwable)
+
+            runCatching {
+                translator.registerAll(locale, fallbackEntries + languageEntries + entries)
+            }
+        }
+
+        if (!GlobalTranslator.translator().addSource(translator)) {
+            gradeway.logger.error("Failed to add MiniMessage translation store.")
         }
     }
 
-    override fun unload(): Either<Throwable, Unit> = either {
-        try {
-            if (::translator.isInitialized) {
-                GlobalTranslator.translator().removeSource(translator)
-            }
-        } catch (throwable: Throwable) {
-            raise(throwable)
+    override fun unload(): LifecycleResult = lifecycle {
+        if (::translator.isInitialized) {
+            GlobalTranslator.translator().removeSource(translator)
         }
     }
 
-    override fun reload(): Either<Throwable, Unit> = either {
-        unload()
-            .onLeft { raise(it) }
-            .onRight {
-                load().bind()
-            }
+    override fun reload(): LifecycleResult = lifecycle {
+        unload().bind()
+        load().bind()
     }
 
     private fun saveResourceLanguages() {

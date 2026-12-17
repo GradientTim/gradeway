@@ -4,11 +4,11 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.messaging
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.constants.MessagingConstants
 import dev.gradienttim.gradeway.utilities.Crypto
 import dev.gradienttim.gradeway.utilities.Signer
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
 
 class CommonMessagingBroker(
     val gradeway: CommonGradeway<*>,
@@ -20,8 +20,8 @@ class CommonMessagingBroker(
     override val warnNoEncryption: Boolean = driverMessagingBroker.warnNoEncryption
     override val warnNoSigning: Boolean = driverMessagingBroker.warnNoSigning
 
-    override fun open(): Either<Throwable, Unit> = driverMessagingBroker.open()
-    override fun close(): Either<Throwable, Unit> = driverMessagingBroker.close()
+    override fun open(): LifecycleResult = driverMessagingBroker.open()
+    override fun close(): LifecycleResult = driverMessagingBroker.close()
 
     override fun publish(channel: String, payload: ByteArray): Boolean {
         var tempPayload = payload

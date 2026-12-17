@@ -11,6 +11,8 @@ import dev.gradienttim.gradeway.driver.meta.DriverType
 import dev.gradienttim.gradeway.notification.drivers.ingame.IngameNotificationDriver
 import dev.gradienttim.gradeway.platform.CommonLogger
 import dev.gradienttim.gradeway.platform.KnownPermissionSource
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import dev.gradienttim.gradeway.velocity.command.context.VelocityCommandContext
 import dev.gradienttim.gradeway.velocity.config.VelocityPlatformConfig
 import dev.gradienttim.gradeway.velocity.listeners.ConnectionListener
@@ -43,10 +45,10 @@ class GradewayVelocityInstance(
         )
 
         gradeway.load()
-            .onLeft {
-                logger.error("Failed to load Gradeway: ${it.message}")
+            .onFailure {
+                logger.error("Failed to load Gradeway: ${it.cause().message}")
             }
-            .onRight {
+            .onSuccess {
                 gradeway.drivers.registerDriver(
                     id = "plugin-message",
                     type = DriverType.MESSAGING,
@@ -60,10 +62,10 @@ class GradewayVelocityInstance(
                 )
 
                 gradeway.enable()
-                    .onLeft { throwable ->
-                        logger.error("Failed to enable Gradeway: ${throwable.message}")
+                    .onFailure { throwable ->
+                        logger.error("Failed to enable Gradeway: ${throwable.cause().message}")
                     }
-                    .onRight {
+                    .onSuccess {
                         registerEvents()
                         registerCommands()
                     }
@@ -74,10 +76,10 @@ class GradewayVelocityInstance(
         if (!::gradeway.isInitialized) return
 
         gradeway.disable()
-            .onLeft { logger.error("Failed to disable Gradeway: ${it.message}") }
-            .onRight {
+            .onFailure { logger.error("Failed to disable Gradeway: ${it.cause().message}") }
+            .onSuccess {
                 gradeway.unload()
-                    .onLeft { logger.error("Failed to unload Gradeway: ${it.message}") }
+                    .onFailure { logger.error("Failed to unload Gradeway: ${it.cause().message}") }
             }
     }
 

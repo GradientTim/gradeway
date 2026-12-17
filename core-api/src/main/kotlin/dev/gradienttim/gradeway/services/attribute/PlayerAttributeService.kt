@@ -4,13 +4,13 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services.attribute
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.entity.player.PlayerAttributeEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.services.AttributeService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import net.kyori.adventure.key.Key
 import java.util.*
 
@@ -26,13 +26,13 @@ interface PlayerAttributeService {
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the player.
      * @param attribute The attribute to be added to the player.
-     * @return An [Either] containing [AttributeService.AddAttributeError] in case of a failure, or [Unit] on success.
+     * @return A [GradewayResult] containing [AttributeService.AddAttributeError] in case of a failure, or [Unit] on success.
      */
     fun <TValue : Any> addPlayerAttribute(
         actor: Actor,
         id: UUID,
         attribute: Attribute<TValue>,
-    ): Either<AttributeService.AddAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.AddAttributeError>
 
     /**
      * Adds a new attribute to the given player entity.
@@ -40,13 +40,13 @@ interface PlayerAttributeService {
      * @param actor The actor performing the operation.
      * @param entity The player entity to which the attribute will be added.
      * @param attribute The attribute to be added to the player.
-     * @return An [Either] containing [AttributeService.AddAttributeError] if the operation fails, or [Unit] if successful.
+     * @return A [GradewayResult] containing [AttributeService.AddAttributeError] if the operation fails, or [Unit] if successful.
      */
     fun <TValue : Any> addPlayerAttribute(
         actor: Actor,
         entity: PlayerEntity,
         attribute: Attribute<TValue>,
-    ): Either<AttributeService.AddAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.AddAttributeError>
 
     /**
      * Adds a new attribute to a player identified by their unique ID or name.
@@ -54,13 +54,13 @@ interface PlayerAttributeService {
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the player.
      * @param attribute The attribute to be added to the player.
-     * @return An [Either] containing [AttributeService.AddAttributeError] in case of a failure, or [Unit] on success.
+     * @return A [GradewayResult] containing [AttributeService.AddAttributeError] in case of a failure, or [Unit] on success.
      */
     fun <TValue : Any> addPlayerAttribute(
         actor: Actor,
         idOrName: String,
         attribute: Attribute<TValue>,
-    ): Either<AttributeService.AddAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.AddAttributeError>
 
     /**
      * Updates the attribute of a player identified by their unique ID.
@@ -69,14 +69,14 @@ interface PlayerAttributeService {
      * @param id The unique identifier of the player whose attribute is being updated.
      * @param key The key identifying the attribute to be updated.
      * @param value The new value to set for the specified attribute.
-     * @return An [Either] containing [AttributeService.UpdateAttributeError] in case of an error, or [Unit] if the operation succeeds.
+     * @return A [GradewayResult] containing [AttributeService.UpdateAttributeError] in case of an error, or [Unit] if the operation succeeds.
      */
     fun <TValue : Any> updatePlayerAttribute(
         actor: Actor,
         id: UUID,
         key: Key,
         value: TValue,
-    ): Either<AttributeService.UpdateAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.UpdateAttributeError>
 
     /**
      * Updates the specified attribute of a player entity with a new value.
@@ -85,7 +85,7 @@ interface PlayerAttributeService {
      * @param entity The player entity whose attribute is being updated.
      * @param key The key that identifies the attribute to be updated.
      * @param value The new value to set for the specified attribute.
-     * @return An [Either] containing [AttributeService.UpdateAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.UpdateAttributeError] if the operation fails,
      *         or [Unit] if the update is successful.
      */
     fun <TValue : Any> updatePlayerAttribute(
@@ -93,7 +93,7 @@ interface PlayerAttributeService {
         entity: PlayerEntity,
         key: Key,
         value: TValue,
-    ): Either<AttributeService.UpdateAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.UpdateAttributeError>
 
     /**
      * Updates the attribute of a player identified by their unique ID or name.
@@ -102,14 +102,14 @@ interface PlayerAttributeService {
      * @param idOrName The unique identifier or name of the player whose attribute is being updated.
      * @param key The key identifying the attribute to be updated.
      * @param value The new value to set for the specified attribute.
-     * @return An [Either] containing [AttributeService.UpdateAttributeError] in case of an error, or [Unit] if the operation succeeds.
+     * @return A [GradewayResult] containing [AttributeService.UpdateAttributeError] in case of an error, or [Unit] if the operation succeeds.
      */
     fun <TValue : Any> updatePlayerAttribute(
         actor: Actor,
         idOrName: String,
         key: Key,
         value: TValue,
-    ): Either<AttributeService.UpdateAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.UpdateAttributeError>
 
     /**
      * Removes a specific attribute from a player identified by their unique ID.
@@ -117,14 +117,14 @@ interface PlayerAttributeService {
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the player whose attribute is to be removed.
      * @param key The key that identifies the attribute to be removed.
-     * @return An [Either] containing [AttributeService.RemoveAttributeError] in case of a failure,
+     * @return A [GradewayResult] containing [AttributeService.RemoveAttributeError] in case of a failure,
      *         or [Unit] if the attribute is successfully removed.
      */
     fun removePlayerAttribute(
         actor: Actor,
         id: UUID,
         key: Key,
-    ): Either<AttributeService.RemoveAttributeError, Unit>
+    ): GradewayResult<Unit, AttributeService.RemoveAttributeError>
 
     /**
      * Removes a specific attribute from the specified player entity.
@@ -132,14 +132,14 @@ interface PlayerAttributeService {
      * @param actor The actor performing the operation.
      * @param entity The player entity from which the attribute is to be removed.
      * @param key The key that identifies the attribute to be removed.
-     * @return An [Either] containing [AttributeService.RemoveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.RemoveAttributeError] if the operation fails,
      *         or [Unit] if the attribute is successfully removed.
      */
     fun removePlayerAttribute(
         actor: Actor,
         entity: PlayerEntity,
         key: Key,
-    ): Either<AttributeService.RemoveAttributeError, Unit>
+    ): GradewayResult<Unit, AttributeService.RemoveAttributeError>
 
     /**
      * Removes a specific attribute from a player identified by their unique ID or name.
@@ -147,53 +147,53 @@ interface PlayerAttributeService {
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the player whose attribute is to be removed.
      * @param key The key that identifies the attribute to be removed.
-     * @return An [Either] containing [AttributeService.RemoveAttributeError] in case of a failure,
+     * @return A [GradewayResult] containing [AttributeService.RemoveAttributeError] in case of a failure,
      *         or [Unit] if the attribute is successfully removed.
      */
     fun removePlayerAttribute(
         actor: Actor,
         idOrName: String,
         key: Key,
-    ): Either<AttributeService.RemoveAttributeError, Unit>
+    ): GradewayResult<Unit, AttributeService.RemoveAttributeError>
 
     /**
      * Clears all attributes associated with the player identified by their unique ID.
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the player whose attributes are to be cleared.
-     * @return An [Either] containing [AttributeService.ClearAttributesError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ClearAttributesError] if the operation fails,
      *         or [Unit] if the attributes are successfully cleared.
      */
     fun clearPlayerAttributes(
         actor: Actor,
         id: UUID,
-    ): Either<AttributeService.ClearAttributesError, Unit>
+    ): GradewayResult<Unit, AttributeService.ClearAttributesError>
 
     /**
      * Clears all attributes associated with the given player entity.
      *
      * @param actor The actor performing the operation.
      * @param entity The player entity whose attributes are to be cleared.
-     * @return An [Either] containing [AttributeService.ClearAttributesError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ClearAttributesError] if the operation fails,
      *         or [Unit] if the attributes are successfully cleared.
      */
     fun clearPlayerAttributes(
         actor: Actor,
         entity: PlayerEntity,
-    ): Either<AttributeService.ClearAttributesError, Unit>
+    ): GradewayResult<Unit, AttributeService.ClearAttributesError>
 
     /**
      * Clears all attributes associated with the player identified by their unique ID or name.
      *
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the player whose attributes are to be cleared.
-     * @return An [Either] containing [AttributeService.ClearAttributesError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ClearAttributesError] if the operation fails,
      *         or [Unit] if the attributes are successfully cleared.
      */
     fun clearPlayerAttributes(
         actor: Actor,
         idOrName: String,
-    ): Either<AttributeService.ClearAttributesError, Unit>
+    ): GradewayResult<Unit, AttributeService.ClearAttributesError>
 
     /**
      * Checks if a player identified by their unique ID has a specific attribute.
@@ -259,13 +259,13 @@ interface PlayerAttributeService {
      *
      * @param id The unique identifier of the player.
      * @param key The key identifying the attribute to resolve.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or the winning attribute ([PlayerAttributeEntity] or a role's attribute), or `null` if no source defines it.
      */
     fun getEffectivePlayerAttribute(
         id: UUID,
         key: Key,
-    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+    ): GradewayResult<SharedAttributeEntity?, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves the attribute that effectively applies to the given player entity.
@@ -273,13 +273,13 @@ interface PlayerAttributeService {
      *
      * @param entity The player entity.
      * @param key The key identifying the attribute to resolve.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or the winning attribute, or `null` if no source defines it.
      */
     fun getEffectivePlayerAttribute(
         entity: PlayerEntity,
         key: Key,
-    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+    ): GradewayResult<SharedAttributeEntity?, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves the attribute that effectively applies to a player identified by their unique ID or name.
@@ -287,47 +287,47 @@ interface PlayerAttributeService {
      *
      * @param idOrName The unique identifier or name of the player.
      * @param key The key identifying the attribute to resolve.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or the winning attribute, or `null` if no source defines it.
      */
     fun getEffectivePlayerAttribute(
         idOrName: String,
         key: Key,
-    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+    ): GradewayResult<SharedAttributeEntity?, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves every attribute that effectively applies to a player identified by their unique ID.
      * For each key, the winning source is chosen as described in [getEffectivePlayerAttribute].
      *
      * @param id The unique identifier of the player.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or a map of each attribute key to its winning attribute.
      */
     fun getEffectivePlayerAttributes(
         id: UUID,
-    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
+    ): GradewayResult<Map<Key, SharedAttributeEntity>, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves every attribute that effectively applies to the given player entity.
      * For each key, the winning source is chosen as described in [getEffectivePlayerAttribute].
      *
      * @param entity The player entity.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or a map of each attribute key to its winning attribute.
      */
     fun getEffectivePlayerAttributes(
         entity: PlayerEntity,
-    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
+    ): GradewayResult<Map<Key, SharedAttributeEntity>, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves every attribute that effectively applies to a player identified by their unique ID or name.
      * For each key, the winning source is chosen as described in [getEffectivePlayerAttribute].
      *
      * @param idOrName The unique identifier or name of the player.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or a map of each attribute key to its winning attribute.
      */
     fun getEffectivePlayerAttributes(
         idOrName: String,
-    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
+    ): GradewayResult<Map<Key, SharedAttributeEntity>, AttributeService.ResolveAttributeError>
 }

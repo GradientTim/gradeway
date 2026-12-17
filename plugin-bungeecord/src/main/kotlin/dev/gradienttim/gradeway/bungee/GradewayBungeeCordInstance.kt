@@ -20,6 +20,8 @@ import dev.gradienttim.gradeway.commands.createGradewayCommand
 import dev.gradienttim.gradeway.driver.meta.DriverType
 import dev.gradienttim.gradeway.notification.drivers.ingame.IngameNotificationDriver
 import dev.gradienttim.gradeway.platform.CommonLogger
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.md_5.bungee.api.CommandSender
 import java.nio.file.Path
 import java.util.logging.Logger
@@ -46,10 +48,10 @@ class GradewayBungeeCordInstance(
         )
 
         gradeway.load()
-            .onLeft { throwable ->
-                logger.severe("Failed to load Gradeway: ${throwable.message}")
+            .onFailure { throwable ->
+                logger.severe("Failed to load Gradeway: ${throwable.cause().message}")
             }
-            .onRight {
+            .onSuccess {
                 gradeway.drivers.registerDriver(
                     id = "plugin-message",
                     type = DriverType.MESSAGING,
@@ -65,10 +67,10 @@ class GradewayBungeeCordInstance(
                 )
 
                 gradeway.enable()
-                    .onLeft { throwable ->
-                        logger.severe("Failed to enable Gradeway: ${throwable.message}")
+                    .onFailure { throwable ->
+                        logger.severe("Failed to enable Gradeway: ${throwable.cause().message}")
                     }
-                    .onRight {
+                    .onSuccess {
                         registerEvents()
                         registerCommands()
                     }
@@ -79,10 +81,10 @@ class GradewayBungeeCordInstance(
         if (!::gradeway.isInitialized) return
 
         gradeway.disable()
-            .onLeft { logger.severe("Failed to disable Gradeway: ${it.message}") }
-            .onRight {
+            .onFailure { logger.severe("Failed to disable Gradeway: ${it.cause().message}") }
+            .onSuccess {
                 gradeway.unload()
-                    .onLeft { logger.severe("Failed to unload Gradeway: ${it.message}") }
+                    .onFailure { logger.severe("Failed to unload Gradeway: ${it.cause().message}") }
             }
     }
 

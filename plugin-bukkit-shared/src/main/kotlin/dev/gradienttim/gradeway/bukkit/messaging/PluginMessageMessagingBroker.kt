@@ -4,10 +4,10 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.bukkit.messaging
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.constants.MessagingConstants
 import dev.gradienttim.gradeway.messaging.MessagingBroker
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.plugin.messaging.PluginMessageListener
@@ -33,30 +33,22 @@ class PluginMessageMessagingBroker(
     override val warnNoEncryption: Boolean = true
     override val warnNoSigning: Boolean = true
 
-    override fun open(): Either<Throwable, Unit> = either {
-        try {
-            plugin.server.messenger.registerOutgoingPluginChannel(plugin, MessagingConstants.SYNC_CHANNEL)
-            plugin.server.messenger.registerIncomingPluginChannel(
-                plugin,
-                MessagingConstants.SYNC_CHANNEL,
-                this@PluginMessageMessagingBroker
-            )
-        } catch (throwable: Throwable) {
-            raise(throwable)
-        }
+    override fun open(): LifecycleResult = lifecycle {
+        plugin.server.messenger.registerOutgoingPluginChannel(plugin, MessagingConstants.SYNC_CHANNEL)
+        plugin.server.messenger.registerIncomingPluginChannel(
+            plugin,
+            MessagingConstants.SYNC_CHANNEL,
+            this@PluginMessageMessagingBroker
+        )
     }
 
-    override fun close(): Either<Throwable, Unit> = either {
-        try {
-            plugin.server.messenger.unregisterOutgoingPluginChannel(plugin, MessagingConstants.SYNC_CHANNEL)
-            plugin.server.messenger.unregisterIncomingPluginChannel(
-                plugin,
-                MessagingConstants.SYNC_CHANNEL,
-                this@PluginMessageMessagingBroker
-            )
-        } catch (throwable: Throwable) {
-            raise(throwable)
-        }
+    override fun close(): LifecycleResult = lifecycle {
+        plugin.server.messenger.unregisterOutgoingPluginChannel(plugin, MessagingConstants.SYNC_CHANNEL)
+        plugin.server.messenger.unregisterIncomingPluginChannel(
+            plugin,
+            MessagingConstants.SYNC_CHANNEL,
+            this@PluginMessageMessagingBroker
+        )
     }
 
     override fun publish(channel: String, payload: ByteArray): Boolean {
