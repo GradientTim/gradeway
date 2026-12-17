@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.attribute.Attribute
@@ -15,6 +14,8 @@ import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.time.Instant
@@ -154,7 +155,7 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
     fun `an unknown player is reported as not found`() {
         val result = gradeway.attributes.getEffectivePlayerAttribute(UUID.randomUUID(), key)
 
-        assertEquals(AttributeService.ResolveAttributeError.EntityNotFound, result.leftOrNull())
+        assertEquals(AttributeService.ResolveAttributeError.EntityNotFound, result.errorOrNull())
     }
 
     @Test

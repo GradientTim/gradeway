@@ -4,7 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.utilities.lifecycle
 
-import arrow.core.Either
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
 
 /**
  * Represents a contract for components that can be refreshed or
@@ -14,9 +14,9 @@ import arrow.core.Either
  * reset its state, reload configurations, or refresh the necessary resources or data. This process
  * may be needed in scenarios where dynamic state changes require re-synchronization or reinitialization.
  *
- * The `reload` method is designed to return an `Either<Throwable, Unit>` to convey the result of the reload
+ * The `reload` method is designed to return an `LifecycleResult` to convey the result of the reload
  * operation. A successful reload returns `Unit`, while failure during the process is captured as a `Throwable`
- * within the `Either`.
+ * within the `LifecycleResult`.
  */
 interface Reloadable {
     /**
@@ -27,9 +27,9 @@ interface Reloadable {
      * particularly useful in scenarios where the current state of the component requires
      * alignment or re-synchronization with expected conditions.
      *
-     * @return An `Either<Throwable, Unit>` representing the result of the reload operation.
+     * @return An `LifecycleResult` representing the result of the reload operation.
      *         Returns `Unit` if the operation is successful, or a `Throwable` if an error
      *         occurs during the reload process.
      */
-    fun reload(): Either<Throwable, Unit>
+    fun reload(): LifecycleResult
 }

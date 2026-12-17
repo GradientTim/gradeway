@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.event
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
@@ -21,6 +20,8 @@ import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.services.PermissionService
 import dev.gradienttim.gradeway.services.RoleService
 import dev.gradienttim.gradeway.services.track.PlayerTrackService
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import java.util.*
 import kotlin.test.*
 
@@ -68,7 +69,7 @@ class EventDispatchTest {
 
         val result = gradeway.roles.create(Actor.System, name)
 
-        assertEquals(RoleService.CreateRoleError.Cancelled, result.leftOrNull())
+        assertEquals(RoleService.CreateRoleError.Cancelled, result.errorOrNull())
         assertNull(gradeway.roles.findByName(name))
         assertTrue(firedOf<RoleCreatedEvent>().isEmpty())
     }
@@ -88,7 +89,7 @@ class EventDispatchTest {
     fun `failed operations do not fire post events`() {
         val result = gradeway.roles.create(Actor.System, " ")
 
-        assertEquals(RoleService.CreateRoleError.InvalidName, result.leftOrNull())
+        assertEquals(RoleService.CreateRoleError.InvalidName, result.errorOrNull())
         assertTrue(firedOf<RoleCreatedEvent>().isEmpty())
     }
 
@@ -125,7 +126,7 @@ class EventDispatchTest {
 
         val result = gradeway.permissions.setRolePermission(Actor.System, role, "gradeway.test", true)
 
-        assertEquals(PermissionService.SetPermissionError.Cancelled, result.leftOrNull())
+        assertEquals(PermissionService.SetPermissionError.Cancelled, result.errorOrNull())
         assertFalse(gradeway.permissions.hasRolePermission(role, "gradeway.test"))
     }
 
@@ -140,7 +141,7 @@ class EventDispatchTest {
 
         val result = gradeway.tracks.promotePlayer(Actor.System, player, track)
 
-        assertEquals(PlayerTrackService.PromotePlayerError.Cancelled, result.leftOrNull())
+        assertEquals(PlayerTrackService.PromotePlayerError.Cancelled, result.errorOrNull())
     }
 
     @Test

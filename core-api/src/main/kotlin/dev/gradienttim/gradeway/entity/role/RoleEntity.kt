@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.entity.role
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.reference.AttributeReference
@@ -12,6 +11,7 @@ import dev.gradienttim.gradeway.reference.GroupReference
 import dev.gradienttim.gradeway.reference.PermissionReference
 import dev.gradienttim.gradeway.reference.PermissionTemplateReference
 import dev.gradienttim.gradeway.services.RoleService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.time.Instant
@@ -147,18 +147,18 @@ interface RoleEntity : Auditable, AttributeReference<RoleAttributeEntity>, Permi
      *
      * @param actor The actor performing the operation.
      * @param name The new name to assign to the role.
-     * @return An instance of [Either] containing [RoleService.SetNameError] if the update fails,
+     * @return An instance of [GradewayResult] containing [RoleService.SetNameError] if the update fails,
      *         or `true` if the update is successful.
      */
-    fun setName(actor: Actor, name: String): Either<RoleService.SetNameError, Boolean>
+    fun setName(actor: Actor, name: String): GradewayResult<Boolean, RoleService.SetNameError>
 
     /**
      * Updates the weight of the role.
      *
      * @param actor The actor performing the operation.
      * @param weight The new weight to assign to the role.
-     * @return An instance of [Either] containing [RoleService.SetWeightError] if the update fails,
+     * @return An instance of [GradewayResult] containing [RoleService.SetWeightError] if the update fails,
      *         or `true` if the update succeeds.
      */
-    fun setWeight(actor: Actor, weight: Int): Either<RoleService.SetWeightError, Boolean>
+    fun setWeight(actor: Actor, weight: Int): GradewayResult<Boolean, RoleService.SetWeightError>
 }

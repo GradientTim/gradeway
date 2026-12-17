@@ -4,13 +4,14 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.TestScheduler
 import dev.gradienttim.gradeway.TestStores
 import dev.gradienttim.gradeway.platform.CommonLogger
 import dev.gradienttim.gradeway.platform.KnownPermissionSource
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import java.nio.file.Files
 import java.util.*
 import kotlin.test.*
@@ -71,7 +72,7 @@ class CommonConfirmationManagerTest {
 
         val result = manager.confirm(impostor, id)
 
-        assertEquals(ConfirmationManager.ConfirmJobError.WrongSender, result.leftOrNull())
+        assertEquals(ConfirmationManager.ConfirmJobError.WrongSender, result.errorOrNull())
         assertFalse(ran)
         assertEquals(1, manager.jobs.size)
     }
@@ -80,7 +81,7 @@ class CommonConfirmationManagerTest {
     fun `confirm with an unregistered id fails`() {
         val result = manager.confirm(sender, "NOPE99")
 
-        assertEquals(ConfirmationManager.ConfirmJobError.NotRegistered, result.leftOrNull())
+        assertEquals(ConfirmationManager.ConfirmJobError.NotRegistered, result.errorOrNull())
     }
 
     @Test
@@ -101,7 +102,7 @@ class CommonConfirmationManagerTest {
 
         val result = manager.cancel(impostor, id)
 
-        assertEquals(ConfirmationManager.CancelJobError.WrongSender, result.leftOrNull())
+        assertEquals(ConfirmationManager.CancelJobError.WrongSender, result.errorOrNull())
         assertEquals(1, manager.jobs.size)
     }
 
@@ -109,7 +110,7 @@ class CommonConfirmationManagerTest {
     fun `cancel with an unregistered id fails`() {
         val result = manager.cancel(sender, "NOPE99")
 
-        assertEquals(ConfirmationManager.CancelJobError.NotRegistered, result.leftOrNull())
+        assertEquals(ConfirmationManager.CancelJobError.NotRegistered, result.errorOrNull())
     }
 
     @Test

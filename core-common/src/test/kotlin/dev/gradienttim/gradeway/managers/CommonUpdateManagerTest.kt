@@ -4,13 +4,14 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.left
-import arrow.core.right
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.update.GitHubReleaseSource
 import dev.gradienttim.gradeway.update.ReleaseSource
 import dev.gradienttim.gradeway.utilities.SemVer
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.getOrNull
+import dev.gradienttim.gradeway.utilities.result.isFailure
 import java.util.concurrent.CompletableFuture
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,7 +21,7 @@ import kotlin.test.assertTrue
 
 class CommonUpdateManagerTest {
     private fun sourceOf(version: String) = ReleaseSource {
-        CompletableFuture.completedFuture(UpdateManager.Release(SemVer.parse(version)).right())
+        CompletableFuture.completedFuture(GradewayResult.Success(UpdateManager.Release(SemVer.parse(version))))
     }
 
     private fun withManager(current: String, source: ReleaseSource, block: (CommonUpdateManager) -> Unit) {
@@ -53,9 +54,11 @@ class CommonUpdateManagerTest {
 
     @Test
     fun `failed check keeps the latest release unset`() {
-        val failing = ReleaseSource { CompletableFuture.completedFuture(IllegalStateException("offline").left()) }
+        val failing = ReleaseSource {
+            CompletableFuture.completedFuture(GradewayResult.Failure(IllegalStateException("offline")))
+        }
         withManager("0.4.1", failing) {
-            assertTrue(it.check().join().isLeft())
+            assertTrue(it.check().join().isFailure)
             assertNull(it.latestRelease)
             assertFalse(it.isUpdateAvailable)
         }
@@ -69,7 +72,7 @@ class CommonUpdateManagerTest {
 
     @Test
     fun `parseRelease fails on malformed responses`() {
-        assertTrue(GitHubReleaseSource.parseRelease("""{"message":"Not Found"}""").isLeft())
-        assertTrue(GitHubReleaseSource.parseRelease("""{"tag_name":"latest"}""").isLeft())
+        assertTrue(GitHubReleaseSource.parseRelease("""{"message":"Not Found"}""").isFailure)
+        assertTrue(GitHubReleaseSource.parseRelease("""{"tag_name":"latest"}""").isFailure)
     }
 }

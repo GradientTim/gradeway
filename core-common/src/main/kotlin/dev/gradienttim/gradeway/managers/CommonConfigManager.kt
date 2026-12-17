@@ -4,8 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.raise.either
 import com.akuleshov7.ktoml.Toml
 import com.akuleshov7.ktoml.TomlIndentation
 import com.akuleshov7.ktoml.TomlOutputConfig
@@ -15,6 +13,8 @@ import dev.gradienttim.gradeway.configs.DriversConfig
 import dev.gradienttim.gradeway.configs.GradewayConfig
 import dev.gradienttim.gradeway.configs.PlatformConfig
 import dev.gradienttim.gradeway.constants.TableConstants
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import kotlinx.serialization.KSerializer
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextColor
@@ -49,7 +49,7 @@ class CommonConfigManager<TPlatformConfig : PlatformConfig>(
         receiveLatestVersion = { PlatformConfig.LATEST_VERSION }
     )
 
-    override fun load(): Either<Throwable, Unit> = either {
+    override fun load(): LifecycleResult = lifecycle {
         gradewayEntry.load().bind()
         driversEntry.load().bind()
         platformEntry.load().bind()
@@ -82,30 +82,22 @@ class CommonConfigManager<TPlatformConfig : PlatformConfig>(
     ) : ConfigManager.ConfigEntry<TConfig> {
         private var filePath = gradeway.directory.resolve(fileName)
 
-        override fun load(): Either<Throwable, Unit> = either {
+        override fun load(): LifecycleResult = lifecycle {
             if (!Files.exists(filePath)) {
                 save().bind()
             }
 
-            try {
-                config = TOML.decodeFromString(serializer, Files.readString(filePath))
+            config = TOML.decodeFromString(serializer, Files.readString(filePath))
 
-                val latestVersion = receiveLatestVersion()
-                if (config.version < latestVersion) {
-                    config.version = latestVersion
-                    save().bind()
-                }
-            } catch (throwable: Throwable) {
-                raise(throwable)
+            val latestVersion = receiveLatestVersion()
+            if (config.version < latestVersion) {
+                config.version = latestVersion
+                save().bind()
             }
         }
 
-        override fun save(): Either<Throwable, Unit> = either {
-            try {
-                Files.writeString(filePath, TOML.encodeToString(serializer, config))
-            } catch (throwable: Throwable) {
-                raise(throwable)
-            }
+        override fun save(): LifecycleResult = lifecycle {
+            Files.writeString(filePath, TOML.encodeToString(serializer, config))
         }
     }
 

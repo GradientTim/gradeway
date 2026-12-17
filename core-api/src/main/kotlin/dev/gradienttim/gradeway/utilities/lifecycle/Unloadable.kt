@@ -4,7 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.utilities.lifecycle
 
-import arrow.core.Either
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
 
 /**
  * Represents a contract for components that support unloading operations.
@@ -14,9 +14,9 @@ import arrow.core.Either
  * is particularly useful in scenarios where the component is no longer needed, or the application
  * needs to free up resources.
  *
- * The `unload` method is expected to return an `Either<Throwable, Unit>` that represents
+ * The `unload` method is expected to return an `LifecycleResult` that represents
  * the result of the unloading process. A successful unloading returns `Unit`, whereas any errors
- * or exceptions encountered during the process are encapsulated as a `Throwable` in the `Either` type.
+ * or exceptions encountered during the process are encapsulated as a `Throwable` in the `LifecycleResult`.
  */
 interface Unloadable {
     /**
@@ -27,9 +27,9 @@ interface Unloadable {
      * or the application is freeing up occupied resources. The method ensures proper state
      * transitions and error handling during the unloading process.
      *
-     * @return An `Either<Throwable, Unit>` representing the result of the unload operation.
+     * @return An `LifecycleResult` representing the result of the unload operation.
      *         Returns `Unit` if the operation is successful, or a `Throwable` if an error
      *         occurs during the unloading process.
      */
-    fun unload(): Either<Throwable, Unit>
+    fun unload(): LifecycleResult
 }

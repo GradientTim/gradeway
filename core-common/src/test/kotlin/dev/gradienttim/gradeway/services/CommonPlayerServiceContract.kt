@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
@@ -17,6 +16,8 @@ import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.managers.CommonConfigManager
 import dev.gradienttim.gradeway.messaging.payloads.*
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.nio.file.Files
 import java.time.Duration
@@ -58,21 +59,21 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.create(Actor.System, id, uniqueName("player"))
 
-        assertEquals(PlayerService.CreatePlayerError.EntityAlreadyExists, result.leftOrNull())
+        assertEquals(PlayerService.CreatePlayerError.EntityAlreadyExists, result.errorOrNull())
     }
 
     @Test
     fun `create rejects an invalid name`() {
         val result = gradeway.players.create(Actor.System, UUID.randomUUID(), "")
 
-        assertEquals(PlayerService.CreatePlayerError.InvalidName, result.leftOrNull())
+        assertEquals(PlayerService.CreatePlayerError.InvalidName, result.errorOrNull())
     }
 
     @Test
     fun `delete fails when the player does not exist`() {
         val result = gradeway.players.delete(Actor.System, UUID.randomUUID())
 
-        assertEquals(PlayerService.DeletePlayerError.EntityNotFound, result.leftOrNull())
+        assertEquals(PlayerService.DeletePlayerError.EntityNotFound, result.errorOrNull())
     }
 
     @Test
@@ -82,7 +83,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.addRole(Actor.System, player, role, Instant.now().minusSeconds(60))
 
-        assertEquals(PlayerService.AddRoleError.UntilInPast, result.leftOrNull())
+        assertEquals(PlayerService.AddRoleError.UntilInPast, result.errorOrNull())
     }
 
     @Test
@@ -93,7 +94,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.addRole(Actor.System, player, role, null)
 
-        assertEquals(PlayerService.AddRoleError.AlreadyExists, result.leftOrNull())
+        assertEquals(PlayerService.AddRoleError.AlreadyExists, result.errorOrNull())
     }
 
     @Test
@@ -122,7 +123,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.setRoleUntilAt(Actor.System, player, role, Instant.now().minusSeconds(60))
 
-        assertEquals(PlayerService.SetRoleUntilAtError.UntilInPast, result.leftOrNull())
+        assertEquals(PlayerService.SetRoleUntilAtError.UntilInPast, result.errorOrNull())
     }
 
     @Test
@@ -132,7 +133,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.setRoleUntilAt(Actor.System, player, role, Instant.now().plusSeconds(60))
 
-        assertEquals(PlayerService.SetRoleUntilAtError.RelationNotFound, result.leftOrNull())
+        assertEquals(PlayerService.SetRoleUntilAtError.RelationNotFound, result.errorOrNull())
     }
 
     @Test
@@ -143,7 +144,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.setRolePausedAt(Actor.System, player, role, Instant.now().minusSeconds(60))
 
-        assertEquals(PlayerService.SetRolePausedAtError.PauseInPast, result.leftOrNull())
+        assertEquals(PlayerService.SetRolePausedAtError.PauseInPast, result.errorOrNull())
     }
 
     @Test
@@ -155,7 +156,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.pauseRole(Actor.System, player, role)
 
-        assertEquals(PlayerService.PauseRoleError.AlreadyPaused, result.leftOrNull())
+        assertEquals(PlayerService.PauseRoleError.AlreadyPaused, result.errorOrNull())
     }
 
     @Test
@@ -166,7 +167,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.resumeRole(Actor.System, player, role)
 
-        assertEquals(PlayerService.ResumeRoleError.NotPaused, result.leftOrNull())
+        assertEquals(PlayerService.ResumeRoleError.NotPaused, result.errorOrNull())
     }
 
     @Test
@@ -218,7 +219,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.setPrimaryRole(Actor.System, player, role)
 
-        assertEquals(PlayerService.SetPrimaryRoleError.AlreadyPrimary, result.leftOrNull())
+        assertEquals(PlayerService.SetPrimaryRoleError.AlreadyPrimary, result.errorOrNull())
     }
 
     @Test
@@ -334,7 +335,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
     fun `applyDefaultRole fails for an unknown player`() {
         val result = gradeway.players.applyDefaultRole(Actor.System, UUID.randomUUID(), firstJoin = true)
 
-        assertEquals(PlayerService.ApplyDefaultRoleError.EntityNotFound, result.leftOrNull())
+        assertEquals(PlayerService.ApplyDefaultRoleError.EntityNotFound, result.errorOrNull())
     }
 
     @Test
@@ -356,14 +357,14 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.clearPrimaryRole(Actor.System, player)
 
-        assertEquals(PlayerService.ClearPrimaryRoleError.NoPrimaryRole, result.leftOrNull())
+        assertEquals(PlayerService.ClearPrimaryRoleError.NoPrimaryRole, result.errorOrNull())
     }
 
     @Test
     fun `clearPrimaryRole fails for an unknown player`() {
         val result = gradeway.players.clearPrimaryRole(Actor.System, UUID.randomUUID())
 
-        assertEquals(PlayerService.ClearPrimaryRoleError.EntityNotFound, result.leftOrNull())
+        assertEquals(PlayerService.ClearPrimaryRoleError.EntityNotFound, result.errorOrNull())
     }
 
     @Test

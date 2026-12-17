@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
@@ -17,6 +16,7 @@ import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.messaging.payloads.RolePermissionsClearedPayload
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.*
 import kotlin.test.*

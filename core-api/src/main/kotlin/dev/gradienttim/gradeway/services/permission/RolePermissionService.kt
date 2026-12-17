@@ -4,12 +4,12 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services.permission
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
 import dev.gradienttim.gradeway.services.PermissionService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
 /**
@@ -34,7 +34,7 @@ interface RolePermissionService {
         id: UUID,
         permission: String,
         enabled: Boolean = true,
-    ): Either<PermissionService.SetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.SetPermissionError>
 
     /**
      * Sets a specific permission for a role entity. The permission can be enabled or disabled
@@ -52,7 +52,7 @@ interface RolePermissionService {
         entity: RoleEntity,
         permission: String,
         enabled: Boolean = true,
-    ): Either<PermissionService.SetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.SetPermissionError>
 
     /**
      * Sets a specific permission for a role identified by its unique identifier or name.
@@ -70,7 +70,7 @@ interface RolePermissionService {
         idOrName: String,
         permission: String,
         enabled: Boolean = true,
-    ): Either<PermissionService.SetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.SetPermissionError>
 
     /**
      * Assigns multiple permissions to a role identified by its UUID.
@@ -87,7 +87,7 @@ interface RolePermissionService {
         actor: Actor,
         id: UUID,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError>
 
     /**
      * Assigns multiple permissions to a given role entity.
@@ -104,7 +104,7 @@ interface RolePermissionService {
         actor: Actor,
         entity: RoleEntity,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError>
 
     /**
      * Assigns multiple permissions to a role identified by its unique identifier or name.
@@ -121,7 +121,7 @@ interface RolePermissionService {
         actor: Actor,
         idOrName: String,
         permissions: Map<String, Boolean>,
-    ): Either<PermissionService.BulkSetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError>
 
     /**
      * Removes a specific permission from a role identified by its UUID.
@@ -137,7 +137,7 @@ interface RolePermissionService {
         actor: Actor,
         id: UUID,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError>
 
     /**
      * Removes a specific permission from the given role entity.
@@ -153,7 +153,7 @@ interface RolePermissionService {
         actor: Actor,
         entity: RoleEntity,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError>
 
     /**
      * Removes a specific permission from a role identified by its unique identifier or name.
@@ -169,7 +169,7 @@ interface RolePermissionService {
         actor: Actor,
         idOrName: String,
         permission: String,
-    ): Either<PermissionService.UnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.UnsetPermissionError>
 
     /**
      * Removes multiple permissions from a role identified by its UUID.
@@ -185,7 +185,7 @@ interface RolePermissionService {
         actor: Actor,
         id: UUID,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError>
 
     /**
      * Removes multiple permissions from the given role entity.
@@ -201,7 +201,7 @@ interface RolePermissionService {
         actor: Actor,
         entity: RoleEntity,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError>
 
     /**
      * Removes multiple permissions from a role identified by its unique identifier or name.
@@ -217,7 +217,7 @@ interface RolePermissionService {
         actor: Actor,
         idOrName: String,
         permissions: Collection<String>,
-    ): Either<PermissionService.BulkUnsetPermissionError, Unit>
+    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError>
 
     /**
      * Clears all permissions associated with a role identified by its unique UUID.
@@ -230,7 +230,7 @@ interface RolePermissionService {
     fun clearRolePermissions(
         actor: Actor,
         id: UUID,
-    ): Either<PermissionService.ClearPermissionsError, Unit>
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError>
 
     /**
      * Clears all permissions associated with the provided role entity.
@@ -243,7 +243,7 @@ interface RolePermissionService {
     fun clearRolePermissions(
         actor: Actor,
         entity: RoleEntity,
-    ): Either<PermissionService.ClearPermissionsError, Unit>
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError>
 
     /**
      * Clears all permissions associated with a role identified by its unique identifier or name.
@@ -256,7 +256,7 @@ interface RolePermissionService {
     fun clearRolePermissions(
         actor: Actor,
         idOrName: String,
-    ): Either<PermissionService.ClearPermissionsError, Unit>
+    ): GradewayResult<Unit, PermissionService.ClearPermissionsError>
 
     /**
      * Checks whether an entity with the given ID has the specified role permission.

@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
@@ -16,6 +15,8 @@ import dev.gradienttim.gradeway.database.models.player.PlayerPermissionsTable
 import dev.gradienttim.gradeway.database.models.player.PlayersTable
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.extensions.eqUuidStr
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.core.lowerCase
@@ -53,7 +54,7 @@ abstract class IdOrNameLookupContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.players.setPermission(Actor.System, id.toString(), "bla.test", true)
 
-        assertNull(result.leftOrNull())
+        assertNull(result.errorOrNull())
     }
 
     @Test

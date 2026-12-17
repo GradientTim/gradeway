@@ -4,13 +4,15 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.audit
 
-import arrow.core.Either
-import arrow.core.raise.Raise
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.constants.ActionConstants
 import dev.gradienttim.gradeway.event.PostEvent
 import dev.gradienttim.gradeway.event.dispatchPostEvents
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.ResultScope
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
+import dev.gradienttim.gradeway.utilities.result.resulted
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -49,7 +51,7 @@ internal class AuditRecorder {
     }
 
     /**
-     * Queues [event] to be fired once the operation succeeded. Discarded when the operation raises.
+     * Queues [event] to be fired once the operation succeeded. Discarded when the operation fails.
      */
     fun emit(event: PostEvent) {
         postEvents += event
@@ -64,7 +66,7 @@ internal class AuditRecorder {
             return
         }
         entries.forEach { (action, snapshot) ->
-            gradeway.logs.createAuditLog(actor, action, snapshot).onLeft { error ->
+            gradeway.logs.createAuditLog(actor, action, snapshot).onFailure { error ->
                 gradeway.logger.warn(
                     "Failed to write audit log '$action' for ${snapshot.target.type} " +
                         "'${snapshot.target.id}': $error",
@@ -75,21 +77,23 @@ internal class AuditRecorder {
 }
 
 /**
- * A drop-in replacement for Arrow's `either { }` that also writes the audit entries the operation
- * recorded, once it succeeded.
+ * Runs [block] like [resulted] and also writes the audit entries the operation recorded, once it
+ * succeeded.
  *
  * A failing audit write is only logged, it never changes the result of the operation.
  *
  * @param actor The actor performing the operation.
+ * @param onException Converts an unexpected throwable thrown by [block] into a typed error.
  * @param block The operation, recording its changes on the provided [AuditRecorder].
  * @return The result of [block], unchanged.
  */
-internal inline fun <E, T> CommonGradeway<*>.audited(
+internal fun <T, E> CommonGradeway<*>.audited(
     actor: Actor,
-    block: Raise<E>.(audit: AuditRecorder) -> T,
-): Either<E, T> {
+    onException: (Throwable) -> E,
+    block: ResultScope<E>.(audit: AuditRecorder) -> T,
+): GradewayResult<T, E> {
     val recorder = AuditRecorder()
-    return either { block(recorder) }.onRight {
+    return resulted(onException) { block(recorder) }.onSuccess {
         recorder.write(this, actor)
         recorder.dispatch(this)
     }

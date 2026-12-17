@@ -4,12 +4,12 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services.track
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.track.TrackEntity
 import dev.gradienttim.gradeway.entity.track.TrackStageEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
@@ -24,13 +24,13 @@ interface PlayerTrackService {
      * @param actor The actor performing the operation.
      * @param playerId The unique identifier of the player to be promoted.
      * @param trackId The unique identifier of the track on which the player's progression occurs.
-     * @return An `Either` containing a `PromotePlayerError` if the promotion fails, or `Unit` if the promotion is successful.
+     * @return A `GradewayResult` containing a `PromotePlayerError` if the promotion fails, or `Unit` if the promotion is successful.
      */
     fun promotePlayer(
         actor: Actor,
         playerId: UUID,
         trackId: UUID,
-    ): Either<PromotePlayerError, Unit>
+    ): GradewayResult<Unit, PromotePlayerError>
 
     /**
      * Promotes a player to the next stage within a specified track.
@@ -42,13 +42,13 @@ interface PlayerTrackService {
      * @param actor The actor performing the operation.
      * @param playerId The unique identifier of the player to be promoted.
      * @param track The track entity on which the player's progression is managed.
-     * @return An `Either` containing a `PromotePlayerError` if the promotion fails, or `Unit` if successful.
+     * @return A `GradewayResult` containing a `PromotePlayerError` if the promotion fails, or `Unit` if successful.
      */
     fun promotePlayer(
         actor: Actor,
         playerId: UUID,
         track: TrackEntity,
-    ): Either<PromotePlayerError, Unit>
+    ): GradewayResult<Unit, PromotePlayerError>
 
     /**
      * Promotes a player to the next stage within a specified track.
@@ -60,13 +60,13 @@ interface PlayerTrackService {
      * @param actor The actor performing the operation.
      * @param player The player entity to be promoted.
      * @param trackId The unique identifier of the track on which the player's progression occurs.
-     * @return An `Either` containing a `PromotePlayerError` if the promotion fails, or `Unit` if the promotion is successful.
+     * @return A `GradewayResult` containing a `PromotePlayerError` if the promotion fails, or `Unit` if the promotion is successful.
      */
     fun promotePlayer(
         actor: Actor,
         player: PlayerEntity,
         trackId: UUID,
-    ): Either<PromotePlayerError, Unit>
+    ): GradewayResult<Unit, PromotePlayerError>
 
     /**
      * Promotes a player to the next stage within a specified track.
@@ -78,13 +78,13 @@ interface PlayerTrackService {
      * @param actor The actor performing the operation.
      * @param player The player entity to be promoted.
      * @param track The track entity on which the player's progression is managed.
-     * @return An `Either` containing a `PromotePlayerError` if the promotion fails, or `Unit` if the promotion is successful.
+     * @return A `GradewayResult` containing a `PromotePlayerError` if the promotion fails, or `Unit` if the promotion is successful.
      */
     fun promotePlayer(
         actor: Actor,
         player: PlayerEntity,
         track: TrackEntity,
-    ): Either<PromotePlayerError, Unit>
+    ): GradewayResult<Unit, PromotePlayerError>
 
     /**
      * Demotes a player to the previous stage within a specified track.
@@ -96,13 +96,13 @@ interface PlayerTrackService {
      * @param actor The actor performing the operation.
      * @param playerId The unique identifier of the player to be demoted.
      * @param trackId The unique identifier of the track on which the player's regression occurs.
-     * @return An `Either` containing a `DemotePlayerError` if the demotion fails, or `Unit` if the demotion is successful.
+     * @return A `GradewayResult` containing a `DemotePlayerError` if the demotion fails, or `Unit` if the demotion is successful.
      */
     fun demotePlayer(
         actor: Actor,
         playerId: UUID,
         trackId: UUID,
-    ): Either<DemotePlayerError, Unit>
+    ): GradewayResult<Unit, DemotePlayerError>
 
     /**
      * Demotes a player to the previous stage within a specified track.
@@ -115,13 +115,13 @@ interface PlayerTrackService {
      * @param actor The actor performing the operation.
      * @param playerId The unique identifier of the player to be demoted.
      * @param track The track entity on which the player's regression occurs.
-     * @return An `Either` containing a `DemotePlayerError` if the demotion fails, or `Unit` if the demotion is successful.
+     * @return A `GradewayResult` containing a `DemotePlayerError` if the demotion fails, or `Unit` if the demotion is successful.
      */
     fun demotePlayer(
         actor: Actor,
         playerId: UUID,
         track: TrackEntity,
-    ): Either<DemotePlayerError, Unit>
+    ): GradewayResult<Unit, DemotePlayerError>
 
     /**
      * Demotes a player to the previous stage within a specified track.
@@ -133,13 +133,13 @@ interface PlayerTrackService {
      * @param actor The actor performing the operation.
      * @param player The player entity to be demoted.
      * @param trackId The unique identifier of the track on which the player's regression occurs.
-     * @return An `Either` containing a `DemotePlayerError` if the demotion fails, or `Unit` if the demotion is successful.
+     * @return A `GradewayResult` containing a `DemotePlayerError` if the demotion fails, or `Unit` if the demotion is successful.
      */
     fun demotePlayer(
         actor: Actor,
         player: PlayerEntity,
         trackId: UUID,
-    ): Either<DemotePlayerError, Unit>
+    ): GradewayResult<Unit, DemotePlayerError>
 
     /**
      * Demotes a player to the previous stage within a specified track.
@@ -152,14 +152,14 @@ interface PlayerTrackService {
      * @param actor The actor performing the operation.
      * @param player The player entity to be demoted.
      * @param track The track entity on which the player's regression occurs.
-     * @return An `Either` containing a `DemotePlayerError` if the demotion fails,
+     * @return A `GradewayResult` containing a `DemotePlayerError` if the demotion fails,
      * or `Unit` if the demotion is successful.
      */
     fun demotePlayer(
         actor: Actor,
         player: PlayerEntity,
         track: TrackEntity,
-    ): Either<DemotePlayerError, Unit>
+    ): GradewayResult<Unit, DemotePlayerError>
 
     /**
      * Retrieves the current stage of a player within a specified track.

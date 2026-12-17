@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
@@ -17,6 +16,8 @@ import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
+import dev.gradienttim.gradeway.utilities.result.errorOrNull
+import dev.gradienttim.gradeway.utilities.result.getOrElse
 import java.util.*
 import kotlin.test.*
 
@@ -51,7 +52,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.permissions.createPermission(Actor.System, value)
 
-        assertEquals(PermissionService.CreatePermissionError.AlreadyExists, result.leftOrNull())
+        assertEquals(PermissionService.CreatePermissionError.AlreadyExists, result.errorOrNull())
     }
 
     @Test
@@ -72,15 +73,15 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             PermissionService.CreatePermissionError.InvalidValue,
-            gradeway.permissions.createPermission(Actor.System, tooLong).leftOrNull(),
+            gradeway.permissions.createPermission(Actor.System, tooLong).errorOrNull(),
         )
         assertEquals(
             PermissionService.UpdatePermissionValueError.InvalidValue,
-            gradeway.permissions.updatePermissionValue(Actor.System, permission, tooLong).leftOrNull(),
+            gradeway.permissions.updatePermissionValue(Actor.System, permission, tooLong).errorOrNull(),
         )
         assertEquals(
             PermissionService.SetPermissionError.InvalidValue,
-            gradeway.roles.setPermission(Actor.System, role, tooLong).leftOrNull(),
+            gradeway.roles.setPermission(Actor.System, role, tooLong).errorOrNull(),
         )
     }
 
@@ -91,7 +92,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.permissions.updatePermissionValue(Actor.System, permission, permission.value)
 
-        assertEquals(PermissionService.UpdatePermissionValueError.ValueAlreadySet, result.leftOrNull())
+        assertEquals(PermissionService.UpdatePermissionValueError.ValueAlreadySet, result.errorOrNull())
     }
 
     @Test
@@ -103,7 +104,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.permissions.updatePermissionType(Actor.System, permission, PermissionEntity.Type.EQUALS)
 
-        assertEquals(PermissionService.UpdatePermissionTypeError.TypeAlreadySet, result.leftOrNull())
+        assertEquals(PermissionService.UpdatePermissionTypeError.TypeAlreadySet, result.errorOrNull())
     }
 
     // --- Template CRUD ---
@@ -112,7 +113,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
     fun `createTemplate rejects an invalid name`() {
         val result = gradeway.permissions.createTemplate(Actor.System, "")
 
-        assertEquals(PermissionService.CreateTemplateError.InvalidName, result.leftOrNull())
+        assertEquals(PermissionService.CreateTemplateError.InvalidName, result.errorOrNull())
     }
 
     @Test
@@ -131,7 +132,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.permissions.addPermissionToTemplate(Actor.System, template, permission)
 
-        assertEquals(PermissionService.AddPermissionToTemplateError.PermissionAlreadyExists, result.leftOrNull())
+        assertEquals(PermissionService.AddPermissionToTemplateError.PermissionAlreadyExists, result.errorOrNull())
     }
 
     @Test
@@ -145,7 +146,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.permissions.removePermissionFromTemplate(Actor.System, template, permission)
 
-        assertEquals(PermissionService.RemovePermissionFromTemplateError.PermissionNotExists, result.leftOrNull())
+        assertEquals(PermissionService.RemovePermissionFromTemplateError.PermissionNotExists, result.errorOrNull())
     }
 
     // --- Template linking / applying / revoking (role) ---
@@ -162,7 +163,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.permissions.linkTemplateToRole(Actor.System, template, role)
 
-        assertEquals(PermissionService.LinkTemplateError.WrongAssignedTo, result.leftOrNull())
+        assertEquals(PermissionService.LinkTemplateError.WrongAssignedTo, result.errorOrNull())
     }
 
     @Test
@@ -176,7 +177,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.permissions.linkTemplateToRole(Actor.System, template, role)
 
-        assertEquals(PermissionService.LinkTemplateError.AlreadyLinked, result.leftOrNull())
+        assertEquals(PermissionService.LinkTemplateError.AlreadyLinked, result.errorOrNull())
     }
 
     @Test
@@ -189,7 +190,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.permissions.unlinkTemplateFromRole(Actor.System, template, role)
 
-        assertEquals(PermissionService.UnlinkTemplateError.NotLinked, result.leftOrNull())
+        assertEquals(PermissionService.UnlinkTemplateError.NotLinked, result.errorOrNull())
     }
 
     @Test
@@ -276,7 +277,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.roles.setPermission(Actor.System, role, permissionValue, true)
 
-        assertEquals(PermissionService.SetPermissionError.PermissionAlreadyEnabled, result.leftOrNull())
+        assertEquals(PermissionService.SetPermissionError.PermissionAlreadyEnabled, result.errorOrNull())
     }
 
     @Test
@@ -285,7 +286,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
         val result = gradeway.roles.unsetPermission(Actor.System, role, "gradeway.test.${UUID.randomUUID()}")
 
-        assertEquals(PermissionService.UnsetPermissionError.PermissionNotFound, result.leftOrNull())
+        assertEquals(PermissionService.UnsetPermissionError.PermissionNotFound, result.errorOrNull())
     }
 
     // --- Effective permission resolution (the core resolution algorithm) ---

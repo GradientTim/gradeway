@@ -4,7 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.nio.file.Path
 
 /**
@@ -14,10 +14,10 @@ interface BackupManager {
     /**
      * Exports backup data.
      *
-     * @return An Either containing an ExportError if the export operation fails,
+     * @return A GradewayResult containing an ExportError if the export operation fails,
      *         or a Path representing the exported backup on success.
      */
-    fun export(): Either<ExportError, Path>
+    fun export(): GradewayResult<Path, ExportError>
 
     /**
      * Imports backup data from the specified file.
@@ -26,7 +26,7 @@ interface BackupManager {
      * @param wipe If true, the existing backup data will be wiped before importing. Defaults to true.
      * @return Either an ImportError if the import operation fails, or Unit if the import is successful.
      */
-    fun import(fileName: String, wipe: Boolean = true): Either<ImportError, Unit>
+    fun import(fileName: String, wipe: Boolean = true): GradewayResult<Unit, ImportError>
 
     sealed interface ExportError {
         object FileAlreadyExists : ExportError

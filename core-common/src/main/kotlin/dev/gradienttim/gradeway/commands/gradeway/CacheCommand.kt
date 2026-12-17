@@ -13,6 +13,8 @@ import dev.gradienttim.gradeway.command.param
 import dev.gradienttim.gradeway.command.string
 import dev.gradienttim.gradeway.commands.extensions.suggestStrings
 import dev.gradienttim.gradeway.platform.Caches
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 
@@ -22,7 +24,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.cacheCommand(
 ) {
     fun flush(source: TCommandSource, type: Caches.Type) {
         type.invalidate(gradeway.caches)
-            .onLeft { throwable ->
+            .onFailure { throwable ->
                 commandContext.sendTranslatedMessage(
                     source,
                     Component.translatable(
@@ -32,7 +34,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.cacheCommand(
                     )
                 )
             }
-            .onRight {
+            .onSuccess {
                 commandContext.sendTranslatedMessage(
                     source,
                     Component.translatable(

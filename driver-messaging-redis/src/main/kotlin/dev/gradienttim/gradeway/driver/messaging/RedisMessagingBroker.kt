@@ -4,10 +4,10 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.driver.messaging
 
-import arrow.core.Either
-import arrow.core.raise.context.either
-import arrow.core.raise.context.raise
 import dev.gradienttim.gradeway.messaging.MessagingBroker
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleError
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import redis.clients.jedis.BinaryJedisPubSub
 import redis.clients.jedis.RedisClient
 import redis.clients.jedis.builders.StandaloneClientBuilder
@@ -24,15 +24,15 @@ class RedisMessagingBroker(
     override val warnNoEncryption: Boolean = false
     override val warnNoSigning: Boolean = false
 
-    override fun open(): Either<Throwable, Unit> = either {
+    override fun open(): LifecycleResult = lifecycle {
         try {
             redisClient = builder.build()
         } catch (throwable: Throwable) {
-            raise(throwable)
+            fail(LifecycleError.Unexpected(throwable))
         }
     }
 
-    override fun close(): Either<Throwable, Unit> = either {
+    override fun close(): LifecycleResult = lifecycle {
         try {
             activePubSubs.values.forEach { it.unsubscribe() }
             activePubSubs.clear()
@@ -40,7 +40,7 @@ class RedisMessagingBroker(
             redisClient?.close()
             redisClient = null
         } catch (throwable: Throwable) {
-            raise(throwable)
+            fail(LifecycleError.Unexpected(throwable))
         }
     }
 

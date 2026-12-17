@@ -4,8 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.platform
 
-import arrow.core.Either
-import arrow.core.raise.either
 import com.github.benmanes.caffeine.cache.LoadingCache
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.entity.group.GroupEntity
@@ -16,6 +14,8 @@ import dev.gradienttim.gradeway.entity.player.PlayerPermissionEntity
 import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.resulted
 import net.kyori.adventure.key.Key
 import java.util.*
 
@@ -102,62 +102,38 @@ interface Caches {
 
     enum class Type {
         ALL {
-            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
-                try {
-                    caches.invalidateAll()
-                } catch (throwable: Throwable) {
-                    raise(throwable)
-                }
+            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
+                caches.invalidateAll()
             }
         },
 
         ENTITIES {
-            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
-                try {
-                    caches.invalidateEntities()
-                } catch (throwable: Throwable) {
-                    raise(throwable)
-                }
+            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
+                caches.invalidateEntities()
             }
         },
 
         ENTITY_PERMISSIONS {
-            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
-                try {
-                    caches.invalidateEntityPermissions()
-                } catch (throwable: Throwable) {
-                    raise(throwable)
-                }
+            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
+                caches.invalidateEntityPermissions()
             }
         },
 
         ENTITY_EFFECTIVE_WEIGHTS {
-            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
-                try {
-                    caches.invalidateEntityEffectiveWeights()
-                } catch (throwable: Throwable) {
-                    raise(throwable)
-                }
+            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
+                caches.invalidateEntityEffectiveWeights()
             }
         },
 
         ENTITY_EFFECTIVE_PERMISSIONS {
-            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
-                try {
-                    caches.invalidateEntityEffectivePermissions()
-                } catch (throwable: Throwable) {
-                    raise(throwable)
-                }
+            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
+                caches.invalidateEntityEffectivePermissions()
             }
         },
 
         ENTITY_EFFECTIVE_ATTRIBUTES {
-            override fun invalidate(caches: Caches): Either<Throwable, Unit> = either {
-                try {
-                    caches.invalidateEntityEffectiveAttributes()
-                } catch (throwable: Throwable) {
-                    raise(throwable)
-                }
+            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
+                caches.invalidateEntityEffectiveAttributes()
             }
         },
 
@@ -167,10 +143,10 @@ interface Caches {
          * Executes a cache invalidation process based on the specific cache scope associated with the subclass.
          *
          * @param caches The caches' registry.
-         * @return An `Either` containing a `Throwable` if an error occurs during the invalidation process,
+         * @return A `GradewayResult` containing a `Throwable` if an error occurs during the invalidation process,
          *         or `Unit` if the operation completes successfully.
          */
-        abstract fun invalidate(caches: Caches): Either<Throwable, Unit>
+        abstract fun invalidate(caches: Caches): GradewayResult<Unit, Throwable>
     }
 }
 

@@ -4,8 +4,8 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.update
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.managers.UpdateManager
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -20,5 +20,5 @@ fun interface ReleaseSource {
      *
      * @return A future completing with the latest release, or the throwable that caused retrieval to fail.
      */
-    fun fetchLatest(): CompletableFuture<Either<Throwable, UpdateManager.Release>>
+    fun fetchLatest(): CompletableFuture<GradewayResult<UpdateManager.Release, Throwable>>
 }

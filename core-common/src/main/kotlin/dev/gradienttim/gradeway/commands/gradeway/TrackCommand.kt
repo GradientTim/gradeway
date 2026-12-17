@@ -19,6 +19,8 @@ import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.TrackService.*
 import dev.gradienttim.gradeway.services.track.PlayerTrackService.DemotePlayerError
 import dev.gradienttim.gradeway.services.track.PlayerTrackService.PromotePlayerError
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -46,7 +48,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                     val slug = stringParam("slug")
 
                     gradeway.tracks.createTrack(actor, slug)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (commandContext.sendIfCancelled(source, error)) return@execute
                             if (error is CreateTrackError.InvalidSlug) {
                                 commandContext.sendTranslatedMessage(
@@ -80,7 +82,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             commandContext.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -105,7 +107,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
 
                     requestConfirmation(source, commandContext, gradeway, rootLiteral) {
                         gradeway.tracks.deleteTrack(actor, idOrSlug)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@requestConfirmation
                                 if (error is DeleteTrackError.EntityNotFound) {
                                     commandContext.sendTranslatedMessage(
@@ -129,7 +131,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                     return@requestConfirmation
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 commandContext.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -224,7 +226,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                             val slug = stringParam("slug")
 
                             gradeway.tracks.setSlug(actor, idOrSlug, slug)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (commandContext.sendIfCancelled(source, error)) return@execute
                                     if (error is SetSlugError.EntityNotFound) {
                                         commandContext.sendTranslatedMessage(
@@ -282,7 +284,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     commandContext.sendTranslatedMessage(
                                         source,
                                         Component.translatable(
@@ -321,7 +323,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                 }
 
                                 gradeway.tracks.addStage(actor, idOrSlug, roleUuid)
-                                    .onLeft { error ->
+                                    .onFailure { error ->
                                         if (commandContext.sendIfCancelled(source, error)) return@execute
                                         if (error is AddStageError.EntityNotFound) {
                                             commandContext.sendTranslatedMessage(
@@ -367,7 +369,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                             return@execute
                                         }
                                     }
-                                    .onRight { stage ->
+                                    .onSuccess { stage ->
                                         val position = transaction(gradeway.database) {
                                             TrackStagesTable
                                                 .selectAll()
@@ -424,7 +426,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                 }
 
                                 gradeway.tracks.removeStage(actor, stage)
-                                    .onLeft { error ->
+                                    .onFailure { error ->
                                         if (commandContext.sendIfCancelled(source, error)) return@execute
                                         if (error is RemoveStageError.EntityNotFound) {
                                             commandContext.sendTranslatedMessage(
@@ -450,7 +452,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                             return@execute
                                         }
                                     }
-                                    .onRight {
+                                    .onSuccess {
                                         commandContext.sendTranslatedMessage(
                                             source,
                                             Component.translatable(
@@ -504,7 +506,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                     val roleName = transaction(gradeway.database) { stage.role.name }
 
                                     gradeway.tracks.moveStage(actor, stage, position - 1)
-                                        .onLeft { error ->
+                                        .onFailure { error ->
                                             if (commandContext.sendIfCancelled(source, error)) return@execute
                                             if (error is MoveStageError.EntityNotFound) {
                                                 commandContext.sendTranslatedMessage(
@@ -554,7 +556,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                                 return@execute
                                             }
                                         }
-                                        .onRight {
+                                        .onSuccess {
                                             commandContext.sendTranslatedMessage(
                                                 source,
                                                 Component.translatable(
@@ -688,7 +690,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                         }
 
                         gradeway.tracks.promotePlayer(actor, player, track)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@execute
                                 if (error is PromotePlayerError.EntityNotFound) {
                                     commandContext.sendTranslatedMessage(
@@ -744,7 +746,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                     return@execute
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 commandContext.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -798,7 +800,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                         }
 
                         gradeway.tracks.demotePlayer(actor, player, track)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@execute
                                 if (error is DemotePlayerError.EntityNotFound) {
                                     commandContext.sendTranslatedMessage(
@@ -844,7 +846,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                     return@execute
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 commandContext.sendTranslatedMessage(
                                     source,
                                     Component.translatable(

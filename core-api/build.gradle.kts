@@ -16,7 +16,6 @@ dependencies {
 
     api(libs.caffeine)
     api(libs.koin.core)
-    api(libs.arrow.core)
     api(libs.kyori.adventure)
     api(libs.bundles.exposed)
     api(libs.mojang.brigadier)

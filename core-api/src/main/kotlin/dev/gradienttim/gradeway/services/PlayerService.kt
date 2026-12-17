@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.player.PlayerAttributeEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
@@ -15,6 +14,7 @@ import dev.gradienttim.gradeway.services.player.RolePlayerService
 import dev.gradienttim.gradeway.services.shared.SharedAttributeService
 import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.spec.PlayerCreateSpec
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
 /**
@@ -30,7 +30,7 @@ interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity
      * @param id The unique identifier of the player to be created.
      * @param name The name of the player to be created.
      * @param builder Configures further properties of the player before it is created.
-     * @return An instance of [Either] containing [CreatePlayerError] if the creation fails,
+     * @return An instance of [GradewayResult] containing [CreatePlayerError] if the creation fails,
      *         or the created player if the creation succeeds.
      */
     fun create(
@@ -38,20 +38,20 @@ interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity
         id: UUID,
         name: String,
         builder: PlayerCreateSpec.() -> Unit = {},
-    ): Either<CreatePlayerError, PlayerEntity>
+    ): GradewayResult<PlayerEntity, CreatePlayerError>
 
     /**
      * Deletes a player identified by the given unique identifier.
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the player to be deleted.
-     * @return An instance of [Either] containing [DeletePlayerError] if the deletion fails,
+     * @return An instance of [GradewayResult] containing [DeletePlayerError] if the deletion fails,
      *         or [Unit] if the deletion succeeds.
      */
     fun delete(
         actor: Actor,
         id: UUID,
-    ): Either<DeletePlayerError, Unit>
+    ): GradewayResult<Unit, DeletePlayerError>
 
     /**
      * Updates the name of a player identified by the specified unique identifier.
@@ -59,14 +59,14 @@ interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the player whose name is to be updated.
      * @param name The new name to assign to the player.
-     * @return An instance of [Either] containing [SetNameError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetNameError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setName(
         actor: Actor,
         id: UUID,
         name: String,
-    ): Either<SetNameError, Boolean>
+    ): GradewayResult<Boolean, SetNameError>
 
     /**
      * Updates the name of the specified player entity.
@@ -74,14 +74,14 @@ interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity
      * @param actor The actor performing the operation.
      * @param entity The player entity whose name is to be updated.
      * @param name The new name to assign to the player entity.
-     * @return An instance of [Either] containing [SetNameError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetNameError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setName(
         actor: Actor,
         entity: PlayerEntity,
         name: String,
-    ): Either<SetNameError, Boolean>
+    ): GradewayResult<Boolean, SetNameError>
 
     /**
      * Updates the weight of a player identified by the specified unique identifier.
@@ -89,14 +89,14 @@ interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the player whose weight is to be updated.
      * @param weight The new weight to assign to the player.
-     * @return An instance of [Either] containing [SetWeightError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetWeightError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setWeight(
         actor: Actor,
         id: UUID,
         weight: Int,
-    ): Either<SetWeightError, Boolean>
+    ): GradewayResult<Boolean, SetWeightError>
 
     /**
      * Updates the weight of the specified player entity.
@@ -104,14 +104,14 @@ interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity
      * @param actor The actor performing the operation.
      * @param entity The player entity whose weight is to be updated.
      * @param weight The new weight to assign to the player entity.
-     * @return An instance of [Either] containing [SetWeightError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetWeightError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setWeight(
         actor: Actor,
         entity: PlayerEntity,
         weight: Int,
-    ): Either<SetWeightError, Boolean>
+    ): GradewayResult<Boolean, SetWeightError>
 
     /**
      * Updates the weight of a player identified by its unique identifier or name.
@@ -119,14 +119,14 @@ interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the player whose weight needs to be updated.
      * @param weight The new weight to assign to the player entity.
-     * @return An instance of [Either] containing [SetWeightError] if the update fails,
+     * @return An instance of [GradewayResult] containing [SetWeightError] if the update fails,
      *         or `true` if the update succeeds.
      */
     fun setWeight(
         actor: Actor,
         idOrName: String,
         weight: Int,
-    ): Either<SetWeightError, Boolean>
+    ): GradewayResult<Boolean, SetWeightError>
 
     /**
      * Retrieves a player entity by its unique identifier.
@@ -250,7 +250,7 @@ interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity
     fun removeExpiredRoles(
         actor: Actor,
         playerIds: Collection<UUID>,
-    ): Either<RemoveExpiredRolesError, List<Pair<UUID, RoleEntity>>>
+    ): GradewayResult<List<Pair<UUID, RoleEntity>>, RemoveExpiredRolesError>
 
     /**
      * Removes every expired, non-paused role from every player, regardless of online status.
@@ -265,7 +265,7 @@ interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity
      */
     fun removeExpiredRoles(
         actor: Actor,
-    ): Either<RemoveExpiredRolesError, List<Pair<UUID, RoleEntity>>>
+    ): GradewayResult<List<Pair<UUID, RoleEntity>>, RemoveExpiredRolesError>
 
     sealed interface CreatePlayerError {
         object Cancelled : CreatePlayerError, EventCancelledError

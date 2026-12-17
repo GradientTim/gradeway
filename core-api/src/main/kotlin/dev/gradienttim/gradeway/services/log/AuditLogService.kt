@@ -4,10 +4,10 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services.log
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Snapshot
 import dev.gradienttim.gradeway.entity.log.AuditLogEntity
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
@@ -24,7 +24,7 @@ interface AuditLogService {
         actor: Actor,
         action: String,
         snapshot: Snapshot,
-    ): Either<CreateAuditLogError, AuditLogEntity>
+    ): GradewayResult<AuditLogEntity, CreateAuditLogError>
 
     /**
      * Deletes an audit log entry identified by its unique identifier.
@@ -33,7 +33,7 @@ interface AuditLogService {
      * @return Either an instance of [DeleteAuditLogError] if the deletion fails,
      *         or [Unit] if the deletion is successful.
      */
-    fun deleteAuditLog(id: UUID): Either<DeleteAuditLogError, Unit>
+    fun deleteAuditLog(id: UUID): GradewayResult<Unit, DeleteAuditLogError>
 
     /**
      * Deletes the specified audit log entry.
@@ -42,7 +42,7 @@ interface AuditLogService {
      *               the log record to remove from the system.
      * @return Either an instance of `DeleteAuditLogError` if the deletion fails, or `Unit` if the operation is successful.
      */
-    fun deleteAuditLog(entity: AuditLogEntity): Either<DeleteAuditLogError, Unit>
+    fun deleteAuditLog(entity: AuditLogEntity): GradewayResult<Unit, DeleteAuditLogError>
 
     /**
      * Retrieves an audit log entry by its unique identifier.

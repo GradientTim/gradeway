@@ -4,11 +4,11 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.utilities.SemVer
 import dev.gradienttim.gradeway.utilities.lifecycle.Disableable
 import dev.gradienttim.gradeway.utilities.lifecycle.Enableable
 import dev.gradienttim.gradeway.utilities.lifecycle.Reloadable
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -39,7 +39,7 @@ interface UpdateManager : Enableable, Disableable, Reloadable {
      *
      * @return A future completing with the latest release, or the throwable that caused the check to fail.
      */
-    fun check(): CompletableFuture<Either<Throwable, Release>>
+    fun check(): CompletableFuture<GradewayResult<Release, Throwable>>
 
     /**
      * A published Gradeway release.

@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.strategies
 
-import arrow.core.getOrElse
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
@@ -13,6 +12,8 @@ import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
+import dev.gradienttim.gradeway.utilities.result.getOrElse
+import dev.gradienttim.gradeway.utilities.result.isFailure
 import net.kyori.adventure.key.Key
 import java.io.File
 import java.nio.file.Files
@@ -130,7 +131,7 @@ class LuckPermsMigrationStrategyTest {
 
         val result = strategy.migrate(gzippedExportFile(json))
 
-        assertTrue(result.isLeft())
+        assertTrue(result.isFailure)
     }
 
     @Test

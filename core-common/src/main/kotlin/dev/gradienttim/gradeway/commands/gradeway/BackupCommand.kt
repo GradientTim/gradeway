@@ -10,6 +10,8 @@ import dev.gradienttim.gradeway.command.*
 import dev.gradienttim.gradeway.command.context.CommandContext
 import dev.gradienttim.gradeway.commands.extensions.requestConfirmation
 import dev.gradienttim.gradeway.managers.BackupManager
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 import kotlin.io.path.name
@@ -22,7 +24,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.backupCommand(
     fun handleImport(source: TCommandSource, fileName: String, wipe: Boolean = true) {
         requestConfirmation(source, commandContext, gradeway, rootLiteral) {
             gradeway.backups.import(fileName, wipe)
-                .onLeft { error ->
+                .onFailure { error ->
                     if (error is BackupManager.ImportError.FileNotFound) {
                         commandContext.sendTranslatedMessage(
                             source,
@@ -68,7 +70,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.backupCommand(
                         return@requestConfirmation
                     }
                 }
-                .onRight {
+                .onSuccess {
                     commandContext.sendTranslatedMessage(
                         source,
                         Component.translatable(
@@ -88,7 +90,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.backupCommand(
 
             execute {
                 gradeway.backups.export()
-                    .onLeft { error ->
+                    .onFailure { error ->
                         if (error is BackupManager.ExportError.FileAlreadyExists) {
                             commandContext.sendTranslatedMessage(
                                 source,
@@ -109,7 +111,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.backupCommand(
                             return@execute
                         }
                     }
-                    .onRight { file ->
+                    .onSuccess { file ->
                         commandContext.sendTranslatedMessage(
                             source,
                             Component.translatable(

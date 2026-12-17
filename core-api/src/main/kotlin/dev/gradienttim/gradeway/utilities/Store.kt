@@ -4,9 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.utilities
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.utilities.Store.SetError
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.resulted
 
 /**
  * Represents a generic storage abstraction with basic key-value management capabilities.
@@ -27,14 +27,14 @@ interface Store<in TKey, TValue> {
      *
      * @param key The key with which the specified value is to be associated.
      * @param value The value to be associated with the specified key.
-     * @return An `Either` containing `true` if the value was stored, `false` if the store could not hold
+     * @return A `GradewayResult` containing `true` if the value was stored, `false` if the store could not hold
      * a value for this key (e.g. the key refers to something that is currently unavailable), or a
      * `SetError` if an error occurs.
      */
     fun set(
         key: TKey,
         value: TValue,
-    ): Either<SetError, Boolean>
+    ): GradewayResult<Boolean, SetError>
 
     /**
      * Removes the entry associated with the specified key from the store.
@@ -43,12 +43,12 @@ interface Store<in TKey, TValue> {
      * an `UnsetError` is returned.
      *
      * @param key The key whose associated entry is to be removed from the store.
-     * @return An `Either` containing `Boolean` indicating the success of the operation,
+     * @return A `GradewayResult` containing `Boolean` indicating the success of the operation,
      * or an `UnsetError` if an error occurs.
      */
     fun unset(
         key: TKey,
-    ): Either<UnsetError, Boolean>
+    ): GradewayResult<Boolean, UnsetError>
 
     /**
      * Retrieves the value associated with the specified key from the store.
@@ -70,10 +70,10 @@ interface Store<in TKey, TValue> {
      * from the store. If an error occurs during the process, a `ClearError`
      * indicating the failure will be returned.
      *
-     * @return An `Either` containing `Unit` if the operation is successful,
+     * @return A `GradewayResult` containing `Unit` if the operation is successful,
      * or a `ClearError` if an error occurs.
      */
-    fun clear(): Either<ClearError, Unit>
+    fun clear(): GradewayResult<Unit, ClearError>
 
     sealed interface SetError {
         data class Unexpected(val throwable: Throwable) : SetError
@@ -95,13 +95,14 @@ interface Store<in TKey, TValue> {
  * The new value is stored and then returned.
  *
  * @param key The key whose associated boolean value is to be toggled.
- * @return An `Either` containing the new boolean value after toggling, or a `SetError` if storing it
+ * @return A `GradewayResult` containing the new boolean value after toggling, or a `SetError` if storing it
  * fails or the store could not hold a value for this key.
  */
-fun <TKey> Store<TKey, Boolean>.toggle(key: TKey): Either<SetError, Boolean> = either {
-    val newValue = !(get(key) ?: false)
-    if (!set(key, newValue).bind()) {
-        raise(SetError.Unexpected(IllegalStateException("The value for key '$key' could not be stored.")))
+fun <TKey> Store<TKey, Boolean>.toggle(key: TKey): GradewayResult<Boolean, SetError> =
+    resulted<_, SetError>(SetError::Unexpected) {
+        val newValue = !(get(key) ?: false)
+        if (!set(key, newValue).bind()) {
+            fail(SetError.Unexpected(IllegalStateException("The value for key '$key' could not be stored.")))
+        }
+        newValue
     }
-    newValue
-}

@@ -4,12 +4,12 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.configs.BaseConfig
 import dev.gradienttim.gradeway.configs.DriversConfig
 import dev.gradienttim.gradeway.configs.GradewayConfig
 import dev.gradienttim.gradeway.configs.PlatformConfig
 import dev.gradienttim.gradeway.utilities.lifecycle.Loadable
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
 import kotlinx.serialization.KSerializer
 
 /**
@@ -63,7 +63,7 @@ interface ConfigManager<TPlatformConfig : PlatformConfig> : Loadable {
      * - Accessing platform-specific configurations in a structured way.
      * - Persisting platform-related settings to storage or loading them from storage.
      * - Handling potential errors that may occur during configuration loading or saving
-     *   through the use of the `Either` type.
+     *   through the use of the `LifecycleResult` type.
      *
      * The `platformEntry` serves as a centralized point for managing platform settings
      * within the system.
@@ -109,24 +109,24 @@ interface ConfigManager<TPlatformConfig : PlatformConfig> : Loadable {
          * Loads the configuration data from the source.
          *
          * This method attempts to retrieve and populate the current configuration instance
-         * from the underlying data source. It encapsulates the outcome in an `Either` type,
+         * from the underlying data source. It encapsulates the outcome in a `LifecycleResult` type,
          * representing a success or a failure scenario.
          *
-         * @return An `Either` containing a `Throwable` in case of a failure during the load
+         * @return A `LifecycleResult` containing a `Throwable` in case of a failure during the load
          *         operation, or `Unit` if the configuration is successfully loaded.
          */
-        fun load(): Either<Throwable, Unit>
+        fun load(): LifecycleResult
 
         /**
          * Persists the current configuration state back to the source.
          *
          * This method attempts to save the current in-memory configuration represented by the [config]
          * property to the underlying data source. The outcome of the save operation is encapsulated in
-         * an `Either` type, allowing for safe handling of both success and failure scenarios.
+         * a `LifecycleResult` type, allowing for safe handling of both success and failure scenarios.
          *
-         * @return An `Either` that contains a `Throwable` if an error occurs during the save
+         * @return A `LifecycleResult` that contains a `Throwable` if an error occurs during the save
          *         operation, or `Unit` if the configuration is successfully saved.
          */
-        fun save(): Either<Throwable, Unit>
+        fun save(): LifecycleResult
     }
 }

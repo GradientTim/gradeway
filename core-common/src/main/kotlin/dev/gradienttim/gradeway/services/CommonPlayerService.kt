@@ -4,8 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
@@ -27,6 +25,10 @@ import dev.gradienttim.gradeway.extensions.isNameValid
 import dev.gradienttim.gradeway.messaging.payloads.*
 import dev.gradienttim.gradeway.platform.CommonCaches
 import dev.gradienttim.gradeway.spec.PlayerCreateSpec
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
+import dev.gradienttim.gradeway.utilities.result.resulted
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -47,13 +49,22 @@ class CommonPlayerService(
         id: UUID,
         name: String,
         builder: PlayerCreateSpec.() -> Unit,
-    ): Either<PlayerService.CreatePlayerError, DatabasePlayerEntity> = gradeway.audited(actor) { audit ->
-        val spec = PlayerCreateSpec(id, name).apply(builder)
-        fireCancellable(gradeway, PlayerCreateEvent(actor, spec), PlayerService.CreatePlayerError.Cancelled)
-        if (!spec.name.isNameValid(TableConstants.PLAYERS_TABLE_MAX_NAME_LENGTH)) {
-            raise(PlayerService.CreatePlayerError.InvalidName)
-        }
-        try {
+    ): GradewayResult<DatabasePlayerEntity, PlayerService.CreatePlayerError> =
+        gradeway.audited<_, PlayerService.CreatePlayerError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    PlayerService.CreatePlayerError.EntityAlreadyExists
+                } else {
+                    PlayerService.CreatePlayerError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            val spec = PlayerCreateSpec(id, name).apply(builder)
+            fireCancellable(gradeway, PlayerCreateEvent(actor, spec), PlayerService.CreatePlayerError.Cancelled)
+            if (!spec.name.isNameValid(TableConstants.PLAYERS_TABLE_MAX_NAME_LENGTH)) {
+                fail(PlayerService.CreatePlayerError.InvalidName)
+            }
             transaction(gradeway.database) {
                 DatabasePlayerEntity.new(id) {
                     this.name = spec.name
@@ -63,54 +74,49 @@ class CommonPlayerService(
                     audit.emit(PlayerCreatedEvent(actor, it.id.value, it.name, it.weight))
                 }
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(PlayerService.CreatePlayerError.EntityAlreadyExists)
-            }
-            raise(PlayerService.CreatePlayerError.Unexpected(throwable))
         }
-    }
 
     override fun delete(
         actor: Actor,
         id: UUID,
-    ): Either<PlayerService.DeletePlayerError, Unit> = gradeway.audited(actor) { audit ->
-        val entity = findById(id) ?: raise(PlayerService.DeletePlayerError.EntityNotFound)
-        fireCancellable(gradeway, PlayerDeleteEvent(actor, entity), PlayerService.DeletePlayerError.Cancelled)
-        try {
+    ): GradewayResult<Unit, PlayerService.DeletePlayerError> =
+        gradeway.audited<_, PlayerService.DeletePlayerError>(
+            actor = actor,
+            onException = PlayerService.DeletePlayerError::Unexpected,
+        ) { audit ->
+            val entity = findById(id) ?: fail(PlayerService.DeletePlayerError.EntityNotFound)
+            fireCancellable(gradeway, PlayerDeleteEvent(actor, entity), PlayerService.DeletePlayerError.Cancelled)
             transaction(gradeway.database) {
                 audit.deleted(entity)
                 audit.emit(PlayerDeletedEvent(actor, entity.id.value, entity.name))
                 entity.delete()
             }
-        } catch (throwable: Throwable) {
-            raise(PlayerService.DeletePlayerError.Unexpected(throwable))
         }
-    }
 
     override fun setName(
         actor: Actor,
         id: UUID,
         name: String,
-    ): Either<PlayerService.SetNameError, Boolean> = either {
-        val entity = findById(id) ?: raise(PlayerService.SetNameError.EntityNotFound)
-        return setName(actor, entity, name)
-    }
+    ): GradewayResult<Boolean, PlayerService.SetNameError> =
+        resulted<_, PlayerService.SetNameError>(PlayerService.SetNameError::Unexpected) {
+            val entity = findById(id) ?: fail(PlayerService.SetNameError.EntityNotFound)
+            setName(actor, entity, name).bind()
+        }
 
     override fun setName(
         actor: Actor,
         entity: PlayerEntity,
         name: String,
-    ): Either<PlayerService.SetNameError, Boolean> = gradeway.audited(actor) { audit ->
-        if (!name.isNameValid(TableConstants.PLAYERS_TABLE_MAX_NAME_LENGTH)) {
-            raise(PlayerService.SetNameError.InvalidName)
-        }
-        if (entity !is DatabasePlayerEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
-            raise(PlayerService.SetNameError.Unexpected(throwable))
-        }
-        fireCancellable(gradeway, PlayerRenameEvent(actor, entity, name), PlayerService.SetNameError.Cancelled)
-        try {
+    ): GradewayResult<Boolean, PlayerService.SetNameError> =
+        gradeway.audited<_, PlayerService.SetNameError>(actor, PlayerService.SetNameError::Unexpected) { audit ->
+            if (!name.isNameValid(TableConstants.PLAYERS_TABLE_MAX_NAME_LENGTH)) {
+                fail(PlayerService.SetNameError.InvalidName)
+            }
+            if (entity !is DatabasePlayerEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
+                fail(PlayerService.SetNameError.Unexpected(throwable))
+            }
+            fireCancellable(gradeway, PlayerRenameEvent(actor, entity, name), PlayerService.SetNameError.Cancelled)
             transaction(gradeway.database) {
                 val before = entity.snapshot()
                 audit.emit(PlayerRenamedEvent(actor, entity.id.value, entity.name, name))
@@ -119,35 +125,33 @@ class CommonPlayerService(
                 audit.updated(entity, before)
                 flushed
             }
-        } catch (throwable: Throwable) {
-            raise(PlayerService.SetNameError.Unexpected(throwable))
         }
-    }
 
     override fun setWeight(
         actor: Actor,
         id: UUID,
         weight: Int,
-    ): Either<PlayerService.SetWeightError, Boolean> = either {
-        val entity = findById(id) ?: raise(PlayerService.SetWeightError.EntityNotFound)
-        return setWeight(actor, entity, weight)
-    }
+    ): GradewayResult<Boolean, PlayerService.SetWeightError> =
+        resulted<_, PlayerService.SetWeightError>(PlayerService.SetWeightError::Unexpected) {
+            val entity = findById(id) ?: fail(PlayerService.SetWeightError.EntityNotFound)
+            setWeight(actor, entity, weight).bind()
+        }
 
     override fun setWeight(
         actor: Actor,
         entity: PlayerEntity,
         weight: Int,
-    ): Either<PlayerService.SetWeightError, Boolean> = gradeway.audited(actor) { audit ->
-        if (entity !is DatabasePlayerEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
-            raise(PlayerService.SetWeightError.Unexpected(throwable))
-        }
-        fireCancellable(
-            gradeway,
-            PlayerWeightChangeEvent(actor, entity, weight),
-            PlayerService.SetWeightError.Cancelled,
-        )
-        try {
+    ): GradewayResult<Boolean, PlayerService.SetWeightError> =
+        gradeway.audited<_, PlayerService.SetWeightError>(actor, PlayerService.SetWeightError::Unexpected) { audit ->
+            if (entity !is DatabasePlayerEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
+                fail(PlayerService.SetWeightError.Unexpected(throwable))
+            }
+            fireCancellable(
+                gradeway,
+                PlayerWeightChangeEvent(actor, entity, weight),
+                PlayerService.SetWeightError.Cancelled,
+            )
             transaction(gradeway.database) {
                 val before = entity.snapshot()
                 audit.emit(PlayerWeightChangedEvent(actor, entity.id.value, entity.weight, weight))
@@ -156,19 +160,17 @@ class CommonPlayerService(
                 audit.updated(entity, before)
                 flushed
             }
-        } catch (throwable: Throwable) {
-            raise(PlayerService.SetWeightError.Unexpected(throwable))
         }
-    }
 
     override fun setWeight(
         actor: Actor,
         idOrName: String,
         weight: Int,
-    ): Either<PlayerService.SetWeightError, Boolean> = either {
-        val entity = findByIdOrName(idOrName) ?: raise(PlayerService.SetWeightError.EntityNotFound)
-        return setWeight(actor, entity, weight)
-    }
+    ): GradewayResult<Boolean, PlayerService.SetWeightError> =
+        resulted<_, PlayerService.SetWeightError>(PlayerService.SetWeightError::Unexpected) {
+            val entity = findByIdOrName(idOrName) ?: fail(PlayerService.SetWeightError.EntityNotFound)
+            setWeight(actor, entity, weight).bind()
+        }
 
     override fun getEffectiveWeight(id: UUID): Int {
         return gradeway.caches.playerEffectiveWeights.get(id)
@@ -273,46 +275,62 @@ class CommonPlayerService(
         playerId: UUID,
         roleId: UUID,
         until: Instant?,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity> = either {
-        val player = findById(playerId) ?: raise(PlayerService.AddRoleError.EntityNotFound)
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.AddRoleError.TargetNotFound)
-        return addRole(actor, player, role, until)
-    }
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        resulted<_, PlayerService.AddRoleError>(PlayerService.AddRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.AddRoleError.EntityNotFound)
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.AddRoleError.TargetNotFound)
+            addRole(actor, player, role, until).bind()
+        }
 
     override fun addRole(
         actor: Actor,
         playerId: UUID,
         role: RoleEntity,
         until: Instant?,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity> = either {
-        val player = findById(playerId) ?: raise(PlayerService.AddRoleError.EntityNotFound)
-        return addRole(actor, player, role, until)
-    }
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        resulted<_, PlayerService.AddRoleError>(PlayerService.AddRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.AddRoleError.EntityNotFound)
+            addRole(actor, player, role, until).bind()
+        }
 
     override fun addRole(
         actor: Actor,
         player: PlayerEntity,
         roleId: UUID,
         until: Instant?,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity> = either {
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.AddRoleError.TargetNotFound)
-        return addRole(actor, player, role, until)
-    }
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        resulted<_, PlayerService.AddRoleError>(PlayerService.AddRoleError::Unexpected) {
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.AddRoleError.TargetNotFound)
+            addRole(actor, player, role, until).bind()
+        }
 
     override fun addRole(
         actor: Actor,
         player: PlayerEntity,
         role: RoleEntity,
         until: Instant?,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity> = gradeway.audited(actor) { audit ->
-        removeExpiredRoles(actor, player)
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        gradeway.audited<_, PlayerService.AddRoleError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    PlayerService.AddRoleError.AlreadyExists
+                } else {
+                    PlayerService.AddRoleError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            removeExpiredRoles(actor, player)
 
-        if (until != null && until < gradeway.now()) {
-            raise(PlayerService.AddRoleError.UntilInPast)
-        }
-        fireCancellable(gradeway, PlayerRoleAddEvent(actor, player, role, until), PlayerService.AddRoleError.Cancelled)
+            if (until != null && until < gradeway.now()) {
+                fail(PlayerService.AddRoleError.UntilInPast)
+            }
+            fireCancellable(
+                gradeway,
+                PlayerRoleAddEvent(actor, player, role, until),
+                PlayerService.AddRoleError.Cancelled,
+            )
 
-        try {
             transaction(gradeway.database) {
                 DatabasePlayerRoleEntity.new {
                     this.roleId = role.id
@@ -323,537 +341,575 @@ class CommonPlayerService(
                     audit.emit(PlayerRoleAddedEvent(actor, player.id.value, role.id.value, until))
                 }
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(PlayerService.AddRoleError.AlreadyExists)
-            }
-            raise(PlayerService.AddRoleError.Unexpected(throwable))
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.CREATED)
+            )
         }
-    }.onRight {
-        gradeway.messaging.publish(
-            PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.CREATED)
-        )
-    }
 
     override fun addRole(
         actor: Actor,
         playerIdOrName: String,
         roleId: UUID,
         untilAt: Instant?,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.AddRoleError.EntityNotFound)
-        return addRole(actor, player, roleId, untilAt)
-    }
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        resulted<_, PlayerService.AddRoleError>(PlayerService.AddRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.AddRoleError.EntityNotFound)
+            addRole(actor, player, roleId, untilAt).bind()
+        }
 
     override fun addRole(
         actor: Actor,
         playerIdOrName: String,
         role: RoleEntity,
         untilAt: Instant?,
-    ): Either<PlayerService.AddRoleError, PlayerRoleEntity> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.AddRoleError.EntityNotFound)
-        return addRole(actor, player, role, untilAt)
-    }
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        resulted<_, PlayerService.AddRoleError>(PlayerService.AddRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.AddRoleError.EntityNotFound)
+            addRole(actor, player, role, untilAt).bind()
+        }
 
     override fun removeRole(
         actor: Actor,
         playerId: UUID,
         roleId: UUID,
-    ): Either<PlayerService.RemoveRoleError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.RemoveRoleError.EntityNotFound)
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.RemoveRoleError.TargetNotFound)
-        return removeRole(actor, player, role)
-    }
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError> =
+        resulted<_, PlayerService.RemoveRoleError>(PlayerService.RemoveRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.RemoveRoleError.EntityNotFound)
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.RemoveRoleError.TargetNotFound)
+            removeRole(actor, player, role).bind()
+        }
 
     override fun removeRole(
         actor: Actor,
         playerId: UUID,
         role: RoleEntity,
-    ): Either<PlayerService.RemoveRoleError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.RemoveRoleError.EntityNotFound)
-        return removeRole(actor, player, role)
-    }
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError> =
+        resulted<_, PlayerService.RemoveRoleError>(PlayerService.RemoveRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.RemoveRoleError.EntityNotFound)
+            removeRole(actor, player, role).bind()
+        }
 
     override fun removeRole(
         actor: Actor,
         player: PlayerEntity,
         roleId: UUID,
-    ): Either<PlayerService.RemoveRoleError, Unit> = either {
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.RemoveRoleError.TargetNotFound)
-        return removeRole(actor, player, role)
-    }
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError> =
+        resulted<_, PlayerService.RemoveRoleError>(PlayerService.RemoveRoleError::Unexpected) {
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.RemoveRoleError.TargetNotFound)
+            removeRole(actor, player, role).bind()
+        }
 
     override fun removeRole(
         actor: Actor,
         player: PlayerEntity,
         role: RoleEntity,
-    ): Either<PlayerService.RemoveRoleError, Unit> = gradeway.audited(actor) { audit ->
-        removeExpiredRoles(actor, player)
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError> =
+        gradeway.audited<_, PlayerService.RemoveRoleError>(actor, PlayerService.RemoveRoleError::Unexpected) { audit ->
+            removeExpiredRoles(actor, player)
 
-        transaction(gradeway.database) {
-            val playerRoleEntity = player.roles.find { it.roleId == role.id }
-            if (playerRoleEntity == null) {
-                raise(PlayerService.RemoveRoleError.NotExists)
-            }
-            if (playerRoleEntity !is DatabasePlayerRoleEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
-                raise(PlayerService.RemoveRoleError.Unexpected(throwable))
-            }
-            fireCancellable(
-                gradeway,
-                PlayerRoleRemoveEvent(actor, player, role),
-                PlayerService.RemoveRoleError.Cancelled,
-            )
-            try {
-                audit.deleted(playerRoleEntity)
-                audit.emit(PlayerRoleRemovedEvent(actor, player.id.value, role.id.value))
-                playerRoleEntity.delete()
-            } catch (throwable: Throwable) {
-                raise(PlayerService.RemoveRoleError.Unexpected(throwable))
-            }
-        }
-    }.onRight {
-        gradeway.messaging.publish(
-            PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.DELETED)
-        )
-    }
-
-    override fun removeRole(
-        actor: Actor,
-        playerIdOrName: String,
-        roleId: UUID,
-    ): Either<PlayerService.RemoveRoleError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.RemoveRoleError.EntityNotFound)
-        return removeRole(actor, player, roleId)
-    }
-
-    override fun removeRole(
-        actor: Actor,
-        playerIdOrName: String,
-        role: RoleEntity,
-    ): Either<PlayerService.RemoveRoleError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.RemoveRoleError.EntityNotFound)
-        return removeRole(actor, player, role)
-    }
-
-    override fun setRoleUntilAt(
-        actor: Actor,
-        playerId: UUID,
-        roleId: UUID,
-        untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.SetRoleUntilAtError.EntityNotFound)
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.SetRoleUntilAtError.TargetNotFound)
-        return setRoleUntilAt(actor, player, role, untilAt)
-    }
-
-    override fun setRoleUntilAt(
-        actor: Actor,
-        player: PlayerEntity,
-        roleId: UUID,
-        untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit> = either {
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.SetRoleUntilAtError.TargetNotFound)
-        return setRoleUntilAt(actor, player, role, untilAt)
-    }
-
-    override fun setRoleUntilAt(
-        actor: Actor,
-        playerId: UUID,
-        role: RoleEntity,
-        untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.SetRoleUntilAtError.EntityNotFound)
-        return setRoleUntilAt(actor, player, role, untilAt)
-    }
-
-    override fun setRoleUntilAt(
-        actor: Actor,
-        player: PlayerEntity,
-        role: RoleEntity,
-        untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit> = gradeway.audited(actor) { audit ->
-        removeExpiredRoles(actor, player)
-
-        if (untilAt < gradeway.now()) {
-            raise(PlayerService.SetRoleUntilAtError.UntilInPast)
-        }
-
-        transaction(gradeway.database) {
-            val playerRoleEntity = player.roles.find { it.roleId == role.id }
-            if (playerRoleEntity == null) {
-                raise(PlayerService.SetRoleUntilAtError.RelationNotFound)
-            }
-            if (playerRoleEntity !is DatabasePlayerRoleEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
-                raise(PlayerService.SetRoleUntilAtError.Unexpected(throwable))
-            }
-            fireCancellable(
-                gradeway,
-                PlayerRoleExpiryChangeEvent(actor, player, role, untilAt),
-                PlayerService.SetRoleUntilAtError.Cancelled,
-            )
-            try {
-                val before = playerRoleEntity.snapshot()
-                val previousUntilAt = playerRoleEntity.untilAt
-                playerRoleEntity.untilAt = untilAt
-                audit.emit(
-                    PlayerRoleExpiryChangedEvent(actor, player.id.value, role.id.value, previousUntilAt, untilAt)
-                )
-                playerRoleEntity.flush()
-                audit.updated(playerRoleEntity, before)
-            } catch (throwable: Throwable) {
-                raise(PlayerService.SetRoleUntilAtError.Unexpected(throwable))
-            }
-        }
-    }.onRight {
-        gradeway.messaging.publish(
-            PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
-        )
-    }
-
-    override fun setRoleUntilAt(
-        actor: Actor,
-        playerIdOrName: String,
-        roleId: UUID,
-        untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.SetRoleUntilAtError.EntityNotFound)
-        return setRoleUntilAt(actor, player, roleId, untilAt)
-    }
-
-    override fun setRoleUntilAt(
-        actor: Actor,
-        playerIdOrName: String,
-        role: RoleEntity,
-        untilAt: Instant,
-    ): Either<PlayerService.SetRoleUntilAtError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.SetRoleUntilAtError.EntityNotFound)
-        return setRoleUntilAt(actor, player, role, untilAt)
-    }
-
-    override fun setRolePausedAt(
-        actor: Actor,
-        playerId: UUID,
-        roleId: UUID,
-        pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.SetRolePausedAtError.EntityNotFound)
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.SetRolePausedAtError.TargetNotFound)
-        return setRolePausedAt(actor, player, role, pausedAt)
-    }
-
-    override fun setRolePausedAt(
-        actor: Actor,
-        playerId: UUID,
-        role: RoleEntity,
-        pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.SetRolePausedAtError.EntityNotFound)
-        return setRolePausedAt(actor, player, role, pausedAt)
-    }
-
-    override fun setRolePausedAt(
-        actor: Actor,
-        player: PlayerEntity,
-        roleId: UUID,
-        pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit> = either {
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.SetRolePausedAtError.TargetNotFound)
-        return setRolePausedAt(actor, player, role, pausedAt)
-    }
-
-    override fun setRolePausedAt(
-        actor: Actor,
-        player: PlayerEntity,
-        role: RoleEntity,
-        pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit> = gradeway.audited(actor) { audit ->
-        removeExpiredRoles(actor, player)
-
-        if (pausedAt < gradeway.now()) {
-            raise(PlayerService.SetRolePausedAtError.PauseInPast)
-        }
-
-        transaction(gradeway.database) {
-            val playerRoleEntity = player.roles.find { it.roleId == role.id }
-            if (playerRoleEntity == null) {
-                raise(PlayerService.SetRolePausedAtError.RelationNotFound)
-            }
-            if (playerRoleEntity !is DatabasePlayerRoleEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
-                raise(PlayerService.SetRolePausedAtError.Unexpected(throwable))
-            }
-            fireCancellable(
-                gradeway,
-                PlayerRolePauseEvent(actor, player, role, pausedAt),
-                PlayerService.SetRolePausedAtError.Cancelled,
-            )
-            try {
-                val before = playerRoleEntity.snapshot()
-                playerRoleEntity.pausedAt = pausedAt
-                audit.emit(PlayerRolePausedEvent(actor, player.id.value, role.id.value, pausedAt))
-                playerRoleEntity.flush()
-                audit.updated(playerRoleEntity, before)
-            } catch (throwable: Throwable) {
-                raise(PlayerService.SetRolePausedAtError.Unexpected(throwable))
-            }
-        }
-    }.onRight {
-        gradeway.messaging.publish(
-            PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
-        )
-    }
-
-    override fun setRolePausedAt(
-        actor: Actor,
-        playerIdOrName: String,
-        roleId: UUID,
-        pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.SetRolePausedAtError.EntityNotFound)
-        return setRolePausedAt(actor, player, roleId, pausedAt)
-    }
-
-    override fun setRolePausedAt(
-        actor: Actor,
-        playerIdOrName: String,
-        role: RoleEntity,
-        pausedAt: Instant,
-    ): Either<PlayerService.SetRolePausedAtError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.SetRolePausedAtError.EntityNotFound)
-        return setRolePausedAt(actor, player, role, pausedAt)
-    }
-
-    override fun pauseRole(
-        actor: Actor,
-        playerId: UUID,
-        roleId: UUID,
-    ): Either<PlayerService.PauseRoleError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.PauseRoleError.EntityNotFound)
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.PauseRoleError.TargetNotFound)
-        return pauseRole(actor, player, role)
-    }
-
-    override fun pauseRole(
-        actor: Actor,
-        playerId: UUID,
-        role: RoleEntity,
-    ): Either<PlayerService.PauseRoleError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.PauseRoleError.EntityNotFound)
-        return pauseRole(actor, player, role)
-    }
-
-    override fun pauseRole(
-        actor: Actor,
-        player: PlayerEntity,
-        roleId: UUID,
-    ): Either<PlayerService.PauseRoleError, Unit> = either {
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.PauseRoleError.TargetNotFound)
-        return pauseRole(actor, player, role)
-    }
-
-    override fun pauseRole(
-        actor: Actor,
-        player: PlayerEntity,
-        role: RoleEntity,
-    ): Either<PlayerService.PauseRoleError, Unit> = gradeway.audited(actor) { audit ->
-        removeExpiredRoles(actor, player)
-
-        transaction(gradeway.database) {
-            val playerRoleEntity = player.roles.find { it.roleId == role.id }
-            if (playerRoleEntity == null) {
-                raise(PlayerService.PauseRoleError.RelationNotFound)
-            }
-            if (playerRoleEntity.pausedAt != null) {
-                raise(PlayerService.PauseRoleError.AlreadyPaused)
-            }
-            if (playerRoleEntity !is DatabasePlayerRoleEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
-                raise(PlayerService.PauseRoleError.Unexpected(throwable))
-            }
-            val pausedAt = gradeway.now()
-            fireCancellable(
-                gradeway,
-                PlayerRolePauseEvent(actor, player, role, pausedAt),
-                PlayerService.PauseRoleError.Cancelled,
-            )
-            try {
-                val before = playerRoleEntity.snapshot()
-                playerRoleEntity.pausedAt = pausedAt
-                audit.emit(PlayerRolePausedEvent(actor, player.id.value, role.id.value, pausedAt))
-                playerRoleEntity.flush()
-                audit.updated(playerRoleEntity, before)
-            } catch (throwable: Throwable) {
-                raise(PlayerService.PauseRoleError.Unexpected(throwable))
-            }
-        }
-    }.onRight {
-        gradeway.messaging.publish(
-            PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
-        )
-    }
-
-    override fun pauseRole(
-        actor: Actor,
-        playerIdOrName: String,
-        roleId: UUID,
-    ): Either<PlayerService.PauseRoleError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.PauseRoleError.EntityNotFound)
-        return pauseRole(actor, player, roleId)
-    }
-
-    override fun pauseRole(
-        actor: Actor,
-        playerIdOrName: String,
-        role: RoleEntity,
-    ): Either<PlayerService.PauseRoleError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.PauseRoleError.EntityNotFound)
-        return pauseRole(actor, player, role)
-    }
-
-    override fun resumeRole(
-        actor: Actor,
-        playerId: UUID,
-        roleId: UUID,
-    ): Either<PlayerService.ResumeRoleError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.ResumeRoleError.EntityNotFound)
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.ResumeRoleError.TargetNotFound)
-        return resumeRole(actor, player, role)
-    }
-
-    override fun resumeRole(
-        actor: Actor,
-        playerId: UUID,
-        role: RoleEntity,
-    ): Either<PlayerService.ResumeRoleError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.ResumeRoleError.EntityNotFound)
-        return resumeRole(actor, player, role)
-    }
-
-    override fun resumeRole(
-        actor: Actor,
-        player: PlayerEntity,
-        roleId: UUID,
-    ): Either<PlayerService.ResumeRoleError, Unit> = either {
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.ResumeRoleError.TargetNotFound)
-        return resumeRole(actor, player, role)
-    }
-
-    override fun resumeRole(
-        actor: Actor,
-        player: PlayerEntity,
-        role: RoleEntity,
-    ): Either<PlayerService.ResumeRoleError, Unit> = gradeway.audited(actor) { audit ->
-        removeExpiredRoles(actor, player)
-
-        transaction(gradeway.database) {
-            val playerRoleEntity = player.roles.find { it.roleId == role.id }
-            if (playerRoleEntity == null) {
-                raise(PlayerService.ResumeRoleError.RelationNotFound)
-            }
-
-            val pausedAt = playerRoleEntity.pausedAt ?: raise(PlayerService.ResumeRoleError.NotPaused)
-
-            if (playerRoleEntity !is DatabasePlayerRoleEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
-                raise(PlayerService.ResumeRoleError.Unexpected(throwable))
-            }
-
-            fireCancellable(
-                gradeway,
-                PlayerRoleResumeEvent(actor, player, role),
-                PlayerService.ResumeRoleError.Cancelled,
-            )
-
-            try {
-                val before = playerRoleEntity.snapshot()
-                val untilAt = playerRoleEntity.untilAt
-                if (untilAt != null) {
-                    playerRoleEntity.untilAt = untilAt + Duration.between(pausedAt, gradeway.now())
+            transaction(gradeway.database) {
+                val playerRoleEntity = player.roles.find { it.roleId == role.id }
+                if (playerRoleEntity == null) {
+                    fail(PlayerService.RemoveRoleError.NotExists)
                 }
-                playerRoleEntity.pausedAt = null
-                audit.emit(PlayerRoleResumedEvent(actor, player.id.value, role.id.value, playerRoleEntity.untilAt))
-                playerRoleEntity.flush()
-                audit.updated(playerRoleEntity, before)
-            } catch (throwable: Throwable) {
-                raise(PlayerService.ResumeRoleError.Unexpected(throwable))
+                if (playerRoleEntity !is DatabasePlayerRoleEntity) {
+                    val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
+                    fail(PlayerService.RemoveRoleError.Unexpected(throwable))
+                }
+                fireCancellable(
+                    gradeway,
+                    PlayerRoleRemoveEvent(actor, player, role),
+                    PlayerService.RemoveRoleError.Cancelled,
+                )
+                try {
+                    audit.deleted(playerRoleEntity)
+                    audit.emit(PlayerRoleRemovedEvent(actor, player.id.value, role.id.value))
+                    playerRoleEntity.delete()
+                } catch (throwable: Throwable) {
+                    fail(PlayerService.RemoveRoleError.Unexpected(throwable))
+                }
             }
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.DELETED)
+            )
         }
-    }.onRight {
-        gradeway.messaging.publish(
-            PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
-        )
-    }
+
+    override fun removeRole(
+        actor: Actor,
+        playerIdOrName: String,
+        roleId: UUID,
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError> =
+        resulted<_, PlayerService.RemoveRoleError>(PlayerService.RemoveRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.RemoveRoleError.EntityNotFound)
+            removeRole(actor, player, roleId).bind()
+        }
+
+    override fun removeRole(
+        actor: Actor,
+        playerIdOrName: String,
+        role: RoleEntity,
+    ): GradewayResult<Unit, PlayerService.RemoveRoleError> =
+        resulted<_, PlayerService.RemoveRoleError>(PlayerService.RemoveRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.RemoveRoleError.EntityNotFound)
+            removeRole(actor, player, role).bind()
+        }
+
+    override fun setRoleUntilAt(
+        actor: Actor,
+        playerId: UUID,
+        roleId: UUID,
+        untilAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError> =
+        resulted<_, PlayerService.SetRoleUntilAtError>(PlayerService.SetRoleUntilAtError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.SetRoleUntilAtError.EntityNotFound)
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.SetRoleUntilAtError.TargetNotFound)
+            setRoleUntilAt(actor, player, role, untilAt).bind()
+        }
+
+    override fun setRoleUntilAt(
+        actor: Actor,
+        player: PlayerEntity,
+        roleId: UUID,
+        untilAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError> =
+        resulted<_, PlayerService.SetRoleUntilAtError>(PlayerService.SetRoleUntilAtError::Unexpected) {
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.SetRoleUntilAtError.TargetNotFound)
+            setRoleUntilAt(actor, player, role, untilAt).bind()
+        }
+
+    override fun setRoleUntilAt(
+        actor: Actor,
+        playerId: UUID,
+        role: RoleEntity,
+        untilAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError> =
+        resulted<_, PlayerService.SetRoleUntilAtError>(PlayerService.SetRoleUntilAtError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.SetRoleUntilAtError.EntityNotFound)
+            setRoleUntilAt(actor, player, role, untilAt).bind()
+        }
+
+    override fun setRoleUntilAt(
+        actor: Actor,
+        player: PlayerEntity,
+        role: RoleEntity,
+        untilAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError> =
+        gradeway.audited<_, PlayerService.SetRoleUntilAtError>(
+            actor = actor,
+            onException = PlayerService.SetRoleUntilAtError::Unexpected,
+        ) { audit ->
+            removeExpiredRoles(actor, player)
+
+            if (untilAt < gradeway.now()) {
+                fail(PlayerService.SetRoleUntilAtError.UntilInPast)
+            }
+
+            transaction(gradeway.database) {
+                val playerRoleEntity = player.roles.find { it.roleId == role.id }
+                if (playerRoleEntity == null) {
+                    fail(PlayerService.SetRoleUntilAtError.RelationNotFound)
+                }
+                if (playerRoleEntity !is DatabasePlayerRoleEntity) {
+                    val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
+                    fail(PlayerService.SetRoleUntilAtError.Unexpected(throwable))
+                }
+                fireCancellable(
+                    gradeway,
+                    PlayerRoleExpiryChangeEvent(actor, player, role, untilAt),
+                    PlayerService.SetRoleUntilAtError.Cancelled,
+                )
+                try {
+                    val before = playerRoleEntity.snapshot()
+                    val previousUntilAt = playerRoleEntity.untilAt
+                    playerRoleEntity.untilAt = untilAt
+                    audit.emit(
+                        PlayerRoleExpiryChangedEvent(actor, player.id.value, role.id.value, previousUntilAt, untilAt)
+                    )
+                    playerRoleEntity.flush()
+                    audit.updated(playerRoleEntity, before)
+                } catch (throwable: Throwable) {
+                    fail(PlayerService.SetRoleUntilAtError.Unexpected(throwable))
+                }
+            }
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
+            )
+        }
+
+    override fun setRoleUntilAt(
+        actor: Actor,
+        playerIdOrName: String,
+        roleId: UUID,
+        untilAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError> =
+        resulted<_, PlayerService.SetRoleUntilAtError>(PlayerService.SetRoleUntilAtError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.SetRoleUntilAtError.EntityNotFound)
+            setRoleUntilAt(actor, player, roleId, untilAt).bind()
+        }
+
+    override fun setRoleUntilAt(
+        actor: Actor,
+        playerIdOrName: String,
+        role: RoleEntity,
+        untilAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRoleUntilAtError> =
+        resulted<_, PlayerService.SetRoleUntilAtError>(PlayerService.SetRoleUntilAtError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.SetRoleUntilAtError.EntityNotFound)
+            setRoleUntilAt(actor, player, role, untilAt).bind()
+        }
+
+    override fun setRolePausedAt(
+        actor: Actor,
+        playerId: UUID,
+        roleId: UUID,
+        pausedAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError> =
+        resulted<_, PlayerService.SetRolePausedAtError>(PlayerService.SetRolePausedAtError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.SetRolePausedAtError.EntityNotFound)
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.SetRolePausedAtError.TargetNotFound)
+            setRolePausedAt(actor, player, role, pausedAt).bind()
+        }
+
+    override fun setRolePausedAt(
+        actor: Actor,
+        playerId: UUID,
+        role: RoleEntity,
+        pausedAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError> =
+        resulted<_, PlayerService.SetRolePausedAtError>(PlayerService.SetRolePausedAtError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.SetRolePausedAtError.EntityNotFound)
+            setRolePausedAt(actor, player, role, pausedAt).bind()
+        }
+
+    override fun setRolePausedAt(
+        actor: Actor,
+        player: PlayerEntity,
+        roleId: UUID,
+        pausedAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError> =
+        resulted<_, PlayerService.SetRolePausedAtError>(PlayerService.SetRolePausedAtError::Unexpected) {
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.SetRolePausedAtError.TargetNotFound)
+            setRolePausedAt(actor, player, role, pausedAt).bind()
+        }
+
+    override fun setRolePausedAt(
+        actor: Actor,
+        player: PlayerEntity,
+        role: RoleEntity,
+        pausedAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError> =
+        gradeway.audited<_, PlayerService.SetRolePausedAtError>(
+            actor = actor,
+            onException = PlayerService.SetRolePausedAtError::Unexpected,
+        ) { audit ->
+            removeExpiredRoles(actor, player)
+
+            if (pausedAt < gradeway.now()) {
+                fail(PlayerService.SetRolePausedAtError.PauseInPast)
+            }
+
+            transaction(gradeway.database) {
+                val playerRoleEntity = player.roles.find { it.roleId == role.id }
+                if (playerRoleEntity == null) {
+                    fail(PlayerService.SetRolePausedAtError.RelationNotFound)
+                }
+                if (playerRoleEntity !is DatabasePlayerRoleEntity) {
+                    val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
+                    fail(PlayerService.SetRolePausedAtError.Unexpected(throwable))
+                }
+                fireCancellable(
+                    gradeway,
+                    PlayerRolePauseEvent(actor, player, role, pausedAt),
+                    PlayerService.SetRolePausedAtError.Cancelled,
+                )
+                try {
+                    val before = playerRoleEntity.snapshot()
+                    playerRoleEntity.pausedAt = pausedAt
+                    audit.emit(PlayerRolePausedEvent(actor, player.id.value, role.id.value, pausedAt))
+                    playerRoleEntity.flush()
+                    audit.updated(playerRoleEntity, before)
+                } catch (throwable: Throwable) {
+                    fail(PlayerService.SetRolePausedAtError.Unexpected(throwable))
+                }
+            }
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
+            )
+        }
+
+    override fun setRolePausedAt(
+        actor: Actor,
+        playerIdOrName: String,
+        roleId: UUID,
+        pausedAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError> =
+        resulted<_, PlayerService.SetRolePausedAtError>(PlayerService.SetRolePausedAtError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.SetRolePausedAtError.EntityNotFound)
+            setRolePausedAt(actor, player, roleId, pausedAt).bind()
+        }
+
+    override fun setRolePausedAt(
+        actor: Actor,
+        playerIdOrName: String,
+        role: RoleEntity,
+        pausedAt: Instant,
+    ): GradewayResult<Unit, PlayerService.SetRolePausedAtError> =
+        resulted<_, PlayerService.SetRolePausedAtError>(PlayerService.SetRolePausedAtError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.SetRolePausedAtError.EntityNotFound)
+            setRolePausedAt(actor, player, role, pausedAt).bind()
+        }
+
+    override fun pauseRole(
+        actor: Actor,
+        playerId: UUID,
+        roleId: UUID,
+    ): GradewayResult<Unit, PlayerService.PauseRoleError> =
+        resulted<_, PlayerService.PauseRoleError>(PlayerService.PauseRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.PauseRoleError.EntityNotFound)
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.PauseRoleError.TargetNotFound)
+            pauseRole(actor, player, role).bind()
+        }
+
+    override fun pauseRole(
+        actor: Actor,
+        playerId: UUID,
+        role: RoleEntity,
+    ): GradewayResult<Unit, PlayerService.PauseRoleError> =
+        resulted<_, PlayerService.PauseRoleError>(PlayerService.PauseRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.PauseRoleError.EntityNotFound)
+            pauseRole(actor, player, role).bind()
+        }
+
+    override fun pauseRole(
+        actor: Actor,
+        player: PlayerEntity,
+        roleId: UUID,
+    ): GradewayResult<Unit, PlayerService.PauseRoleError> =
+        resulted<_, PlayerService.PauseRoleError>(PlayerService.PauseRoleError::Unexpected) {
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.PauseRoleError.TargetNotFound)
+            pauseRole(actor, player, role).bind()
+        }
+
+    override fun pauseRole(
+        actor: Actor,
+        player: PlayerEntity,
+        role: RoleEntity,
+    ): GradewayResult<Unit, PlayerService.PauseRoleError> =
+        gradeway.audited<_, PlayerService.PauseRoleError>(actor, PlayerService.PauseRoleError::Unexpected) { audit ->
+            removeExpiredRoles(actor, player)
+
+            transaction(gradeway.database) {
+                val playerRoleEntity = player.roles.find { it.roleId == role.id }
+                if (playerRoleEntity == null) {
+                    fail(PlayerService.PauseRoleError.RelationNotFound)
+                }
+                if (playerRoleEntity.pausedAt != null) {
+                    fail(PlayerService.PauseRoleError.AlreadyPaused)
+                }
+                if (playerRoleEntity !is DatabasePlayerRoleEntity) {
+                    val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
+                    fail(PlayerService.PauseRoleError.Unexpected(throwable))
+                }
+                val pausedAt = gradeway.now()
+                fireCancellable(
+                    gradeway,
+                    PlayerRolePauseEvent(actor, player, role, pausedAt),
+                    PlayerService.PauseRoleError.Cancelled,
+                )
+                try {
+                    val before = playerRoleEntity.snapshot()
+                    playerRoleEntity.pausedAt = pausedAt
+                    audit.emit(PlayerRolePausedEvent(actor, player.id.value, role.id.value, pausedAt))
+                    playerRoleEntity.flush()
+                    audit.updated(playerRoleEntity, before)
+                } catch (throwable: Throwable) {
+                    fail(PlayerService.PauseRoleError.Unexpected(throwable))
+                }
+            }
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
+            )
+        }
+
+    override fun pauseRole(
+        actor: Actor,
+        playerIdOrName: String,
+        roleId: UUID,
+    ): GradewayResult<Unit, PlayerService.PauseRoleError> =
+        resulted<_, PlayerService.PauseRoleError>(PlayerService.PauseRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.PauseRoleError.EntityNotFound)
+            pauseRole(actor, player, roleId).bind()
+        }
+
+    override fun pauseRole(
+        actor: Actor,
+        playerIdOrName: String,
+        role: RoleEntity,
+    ): GradewayResult<Unit, PlayerService.PauseRoleError> =
+        resulted<_, PlayerService.PauseRoleError>(PlayerService.PauseRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.PauseRoleError.EntityNotFound)
+            pauseRole(actor, player, role).bind()
+        }
+
+    override fun resumeRole(
+        actor: Actor,
+        playerId: UUID,
+        roleId: UUID,
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError> =
+        resulted<_, PlayerService.ResumeRoleError>(PlayerService.ResumeRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.ResumeRoleError.EntityNotFound)
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.ResumeRoleError.TargetNotFound)
+            resumeRole(actor, player, role).bind()
+        }
+
+    override fun resumeRole(
+        actor: Actor,
+        playerId: UUID,
+        role: RoleEntity,
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError> =
+        resulted<_, PlayerService.ResumeRoleError>(PlayerService.ResumeRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.ResumeRoleError.EntityNotFound)
+            resumeRole(actor, player, role).bind()
+        }
+
+    override fun resumeRole(
+        actor: Actor,
+        player: PlayerEntity,
+        roleId: UUID,
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError> =
+        resulted<_, PlayerService.ResumeRoleError>(PlayerService.ResumeRoleError::Unexpected) {
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.ResumeRoleError.TargetNotFound)
+            resumeRole(actor, player, role).bind()
+        }
+
+    override fun resumeRole(
+        actor: Actor,
+        player: PlayerEntity,
+        role: RoleEntity,
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError> =
+        gradeway.audited<_, PlayerService.ResumeRoleError>(actor, PlayerService.ResumeRoleError::Unexpected) { audit ->
+            removeExpiredRoles(actor, player)
+
+            transaction(gradeway.database) {
+                val playerRoleEntity = player.roles.find { it.roleId == role.id }
+                if (playerRoleEntity == null) {
+                    fail(PlayerService.ResumeRoleError.RelationNotFound)
+                }
+
+                val pausedAt = playerRoleEntity.pausedAt ?: fail(PlayerService.ResumeRoleError.NotPaused)
+
+                if (playerRoleEntity !is DatabasePlayerRoleEntity) {
+                    val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
+                    fail(PlayerService.ResumeRoleError.Unexpected(throwable))
+                }
+
+                fireCancellable(
+                    gradeway,
+                    PlayerRoleResumeEvent(actor, player, role),
+                    PlayerService.ResumeRoleError.Cancelled,
+                )
+
+                try {
+                    val before = playerRoleEntity.snapshot()
+                    val untilAt = playerRoleEntity.untilAt
+                    if (untilAt != null) {
+                        playerRoleEntity.untilAt = untilAt + Duration.between(pausedAt, gradeway.now())
+                    }
+                    playerRoleEntity.pausedAt = null
+                    audit.emit(PlayerRoleResumedEvent(actor, player.id.value, role.id.value, playerRoleEntity.untilAt))
+                    playerRoleEntity.flush()
+                    audit.updated(playerRoleEntity, before)
+                } catch (throwable: Throwable) {
+                    fail(PlayerService.ResumeRoleError.Unexpected(throwable))
+                }
+            }
+        }.onSuccess {
+            gradeway.messaging.publish(
+                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
+            )
+        }
 
     override fun resumeRole(
         actor: Actor,
         playerIdOrName: String,
         roleId: UUID,
-    ): Either<PlayerService.ResumeRoleError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.ResumeRoleError.EntityNotFound)
-        return resumeRole(actor, player, roleId)
-    }
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError> =
+        resulted<_, PlayerService.ResumeRoleError>(PlayerService.ResumeRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.ResumeRoleError.EntityNotFound)
+            resumeRole(actor, player, roleId).bind()
+        }
 
     override fun resumeRole(
         actor: Actor,
         playerIdOrName: String,
         role: RoleEntity,
-    ): Either<PlayerService.ResumeRoleError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.ResumeRoleError.EntityNotFound)
-        return resumeRole(actor, player, role)
-    }
+    ): GradewayResult<Unit, PlayerService.ResumeRoleError> =
+        resulted<_, PlayerService.ResumeRoleError>(PlayerService.ResumeRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.ResumeRoleError.EntityNotFound)
+            resumeRole(actor, player, role).bind()
+        }
 
     override fun setPrimaryRole(
         actor: Actor,
         playerId: UUID,
         roleId: UUID,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.SetPrimaryRoleError.EntityNotFound)
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.SetPrimaryRoleError.TargetNotFound)
-        return setPrimaryRole(actor, player, role)
-    }
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError> =
+        resulted<_, PlayerService.SetPrimaryRoleError>(PlayerService.SetPrimaryRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.SetPrimaryRoleError.EntityNotFound)
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.SetPrimaryRoleError.TargetNotFound)
+            setPrimaryRole(actor, player, role).bind()
+        }
 
     override fun setPrimaryRole(
         actor: Actor,
         playerId: UUID,
         role: RoleEntity,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.SetPrimaryRoleError.EntityNotFound)
-        return setPrimaryRole(actor, player, role)
-    }
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError> =
+        resulted<_, PlayerService.SetPrimaryRoleError>(PlayerService.SetPrimaryRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.SetPrimaryRoleError.EntityNotFound)
+            setPrimaryRole(actor, player, role).bind()
+        }
 
     override fun setPrimaryRole(
         actor: Actor,
         player: PlayerEntity,
         roleId: UUID,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit> = either {
-        val role = gradeway.roles.findById(roleId) ?: raise(PlayerService.SetPrimaryRoleError.TargetNotFound)
-        return setPrimaryRole(actor, player, role)
-    }
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError> =
+        resulted<_, PlayerService.SetPrimaryRoleError>(PlayerService.SetPrimaryRoleError::Unexpected) {
+            val role = gradeway.roles.findById(roleId) ?: fail(PlayerService.SetPrimaryRoleError.TargetNotFound)
+            setPrimaryRole(actor, player, role).bind()
+        }
 
     override fun setPrimaryRole(
         actor: Actor,
         player: PlayerEntity,
         role: RoleEntity,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit> = gradeway.audited(actor) { audit ->
-        removeExpiredRoles(actor, player)
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError> =
+        gradeway.audited<_, PlayerService.SetPrimaryRoleError>(
+            actor = actor,
+            onException = PlayerService.SetPrimaryRoleError::Unexpected,
+        ) { audit ->
+            removeExpiredRoles(actor, player)
 
-        if (player.primaryRoleId == role.id) {
-            raise(PlayerService.SetPrimaryRoleError.AlreadyPrimary)
-        }
+            if (player.primaryRoleId == role.id) {
+                fail(PlayerService.SetPrimaryRoleError.AlreadyPrimary)
+            }
 
-        if (player !is DatabasePlayerEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
-            raise(PlayerService.SetPrimaryRoleError.Unexpected(throwable))
-        }
-        fireCancellable(
-            gradeway,
-            PlayerPrimaryRoleChangeEvent(actor, player, role),
-            PlayerService.SetPrimaryRoleError.Cancelled,
-        )
+            if (player !is DatabasePlayerEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
+                fail(PlayerService.SetPrimaryRoleError.Unexpected(throwable))
+            }
+            fireCancellable(
+                gradeway,
+                PlayerPrimaryRoleChangeEvent(actor, player, role),
+                PlayerService.SetPrimaryRoleError.Cancelled,
+            )
 
-        try {
             transaction(gradeway.database) {
                 val before = player.snapshot()
                 audit.emit(
@@ -863,56 +919,59 @@ class CommonPlayerService(
                 player.flush()
                 audit.updated(player, before)
             }
-        } catch (throwable: Throwable) {
-            raise(PlayerService.SetPrimaryRoleError.Unexpected(throwable))
         }
-    }
 
     override fun setPrimaryRole(
         actor: Actor,
         playerIdOrName: String,
         roleId: UUID,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.SetPrimaryRoleError.EntityNotFound)
-        return setPrimaryRole(actor, player, roleId)
-    }
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError> =
+        resulted<_, PlayerService.SetPrimaryRoleError>(PlayerService.SetPrimaryRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.SetPrimaryRoleError.EntityNotFound)
+            setPrimaryRole(actor, player, roleId).bind()
+        }
 
     override fun setPrimaryRole(
         actor: Actor,
         playerIdOrName: String,
         role: RoleEntity,
-    ): Either<PlayerService.SetPrimaryRoleError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.SetPrimaryRoleError.EntityNotFound)
-        return setPrimaryRole(actor, player, role)
-    }
+    ): GradewayResult<Unit, PlayerService.SetPrimaryRoleError> =
+        resulted<_, PlayerService.SetPrimaryRoleError>(PlayerService.SetPrimaryRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.SetPrimaryRoleError.EntityNotFound)
+            setPrimaryRole(actor, player, role).bind()
+        }
 
     override fun clearPrimaryRole(
         actor: Actor,
         playerId: UUID,
-    ): Either<PlayerService.ClearPrimaryRoleError, Unit> = either {
-        val player = findById(playerId) ?: raise(PlayerService.ClearPrimaryRoleError.EntityNotFound)
-        return clearPrimaryRole(actor, player)
-    }
+    ): GradewayResult<Unit, PlayerService.ClearPrimaryRoleError> =
+        resulted<_, PlayerService.ClearPrimaryRoleError>(PlayerService.ClearPrimaryRoleError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.ClearPrimaryRoleError.EntityNotFound)
+            clearPrimaryRole(actor, player).bind()
+        }
 
     override fun clearPrimaryRole(
         actor: Actor,
         player: PlayerEntity,
-    ): Either<PlayerService.ClearPrimaryRoleError, Unit> = gradeway.audited(actor) { audit ->
-        if (player.primaryRoleId == null) {
-            raise(PlayerService.ClearPrimaryRoleError.NoPrimaryRole)
-        }
+    ): GradewayResult<Unit, PlayerService.ClearPrimaryRoleError> =
+        gradeway.audited<_, PlayerService.ClearPrimaryRoleError>(
+            actor = actor,
+            onException = PlayerService.ClearPrimaryRoleError::Unexpected,
+        ) { audit ->
+            if (player.primaryRoleId == null) {
+                fail(PlayerService.ClearPrimaryRoleError.NoPrimaryRole)
+            }
 
-        if (player !is DatabasePlayerEntity) {
-            val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
-            raise(PlayerService.ClearPrimaryRoleError.Unexpected(throwable))
-        }
-        fireCancellable(
-            gradeway,
-            PlayerPrimaryRoleChangeEvent(actor, player, null),
-            PlayerService.ClearPrimaryRoleError.Cancelled,
-        )
+            if (player !is DatabasePlayerEntity) {
+                val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
+                fail(PlayerService.ClearPrimaryRoleError.Unexpected(throwable))
+            }
+            fireCancellable(
+                gradeway,
+                PlayerPrimaryRoleChangeEvent(actor, player, null),
+                PlayerService.ClearPrimaryRoleError.Cancelled,
+            )
 
-        try {
             transaction(gradeway.database) {
                 val before = player.snapshot()
                 audit.emit(PlayerPrimaryRoleChangedEvent(actor, player.id.value, player.primaryRoleId?.value, null))
@@ -920,46 +979,44 @@ class CommonPlayerService(
                 player.flush()
                 audit.updated(player, before)
             }
-        } catch (throwable: Throwable) {
-            raise(PlayerService.ClearPrimaryRoleError.Unexpected(throwable))
         }
-    }
 
     override fun applyDefaultRole(
         actor: Actor,
         playerId: UUID,
         firstJoin: Boolean,
-    ): Either<PlayerService.ApplyDefaultRoleError, RoleEntity?> = either {
-        val config = gradeway.configs.gradewayEntry.config.defaultRole
-        val player = findById(playerId) ?: raise(PlayerService.ApplyDefaultRoleError.EntityNotFound)
+    ): GradewayResult<RoleEntity?, PlayerService.ApplyDefaultRoleError> =
+        resulted<_, PlayerService.ApplyDefaultRoleError>(PlayerService.ApplyDefaultRoleError::Unexpected) {
+            val config = gradeway.configs.gradewayEntry.config.defaultRole
+            val player = findById(playerId) ?: fail(PlayerService.ApplyDefaultRoleError.EntityNotFound)
 
-        val shouldAssign = (firstJoin && config.assignOnFirstJoin) ||
-                (config.assignWhenNoPrimaryRole && player.primaryRoleId == null)
-        if (!shouldAssign) {
-            return@either null
+            val shouldAssign = (firstJoin && config.assignOnFirstJoin) ||
+                    (config.assignWhenNoPrimaryRole && player.primaryRoleId == null)
+            if (!shouldAssign) {
+                return@resulted null
+            }
+
+            val role = gradeway.roles.getDefaultRole() ?: return@resulted null
+
+            addRole(actor, player, role).onFailure { error ->
+                if (error is PlayerService.AddRoleError.Cancelled) {
+                    fail(PlayerService.ApplyDefaultRoleError.Cancelled)
+                }
+                if (error !is PlayerService.AddRoleError.AlreadyExists) {
+                    fail(PlayerService.ApplyDefaultRoleError.Unexpected(defaultRoleFailure("add", role, error)))
+                }
+            }
+            setPrimaryRole(actor, player, role).onFailure { error ->
+                if (error is PlayerService.SetPrimaryRoleError.Cancelled) {
+                    fail(PlayerService.ApplyDefaultRoleError.Cancelled)
+                }
+                if (error !is PlayerService.SetPrimaryRoleError.AlreadyPrimary) {
+                    fail(PlayerService.ApplyDefaultRoleError.Unexpected(defaultRoleFailure("set primary", role, error)))
+                }
+            }
+
+            role
         }
-
-        val role = gradeway.roles.getDefaultRole() ?: return@either null
-
-        addRole(actor, player, role).onLeft { error ->
-            if (error is PlayerService.AddRoleError.Cancelled) {
-                raise(PlayerService.ApplyDefaultRoleError.Cancelled)
-            }
-            if (error !is PlayerService.AddRoleError.AlreadyExists) {
-                raise(PlayerService.ApplyDefaultRoleError.Unexpected(defaultRoleFailure("add", role, error)))
-            }
-        }
-        setPrimaryRole(actor, player, role).onLeft { error ->
-            if (error is PlayerService.SetPrimaryRoleError.Cancelled) {
-                raise(PlayerService.ApplyDefaultRoleError.Cancelled)
-            }
-            if (error !is PlayerService.SetPrimaryRoleError.AlreadyPrimary) {
-                raise(PlayerService.ApplyDefaultRoleError.Unexpected(defaultRoleFailure("set primary", role, error)))
-            }
-        }
-
-        role
-    }
 
     private fun defaultRoleFailure(action: String, role: RoleEntity, error: Any): Throwable =
         (error as? PlayerService.AddRoleError.Unexpected)?.throwable
@@ -969,10 +1026,11 @@ class CommonPlayerService(
     override fun clearPrimaryRole(
         actor: Actor,
         playerIdOrName: String,
-    ): Either<PlayerService.ClearPrimaryRoleError, Unit> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.ClearPrimaryRoleError.EntityNotFound)
-        return clearPrimaryRole(actor, player)
-    }
+    ): GradewayResult<Unit, PlayerService.ClearPrimaryRoleError> =
+        resulted<_, PlayerService.ClearPrimaryRoleError>(PlayerService.ClearPrimaryRoleError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.ClearPrimaryRoleError.EntityNotFound)
+            clearPrimaryRole(actor, player).bind()
+        }
 
     /**
      * Deletes the given already-expired player-role rows and returns the `(playerId, role)` pair for
@@ -1004,63 +1062,76 @@ class CommonPlayerService(
     override fun removeExpiredRoles(
         actor: Actor,
         playerId: UUID,
-    ): Either<PlayerService.RemoveExpiredRolesError, List<RoleEntity>> = either {
-        val player = findById(playerId) ?: raise(PlayerService.RemoveExpiredRolesError.EntityNotFound)
-        return removeExpiredRoles(actor, player)
-    }
+    ): GradewayResult<List<RoleEntity>, PlayerService.RemoveExpiredRolesError> =
+        resulted<_, PlayerService.RemoveExpiredRolesError>(PlayerService.RemoveExpiredRolesError::Unexpected) {
+            val player = findById(playerId) ?: fail(PlayerService.RemoveExpiredRolesError.EntityNotFound)
+            removeExpiredRoles(actor, player).bind()
+        }
 
     override fun removeExpiredRoles(
         actor: Actor,
         player: PlayerEntity,
-    ): Either<PlayerService.RemoveExpiredRolesError, List<RoleEntity>> = gradeway.audited(actor) { audit ->
-        transaction(gradeway.database) {
-            val expiredPlayerRoleEntities = player.roles
-                .filter { it.pausedAt == null && it.untilAt != null && it.untilAt!! <= gradeway.now() }
-                .filterIsInstance<DatabasePlayerRoleEntity>()
+    ): GradewayResult<List<RoleEntity>, PlayerService.RemoveExpiredRolesError> =
+        gradeway.audited<_, PlayerService.RemoveExpiredRolesError>(
+            actor = actor,
+            onException = PlayerService.RemoveExpiredRolesError::Unexpected,
+        ) { audit ->
+            transaction(gradeway.database) {
+                val expiredPlayerRoleEntities = player.roles
+                    .filter { it.pausedAt == null && it.untilAt != null && it.untilAt!! <= gradeway.now() }
+                    .filterIsInstance<DatabasePlayerRoleEntity>()
 
-            try {
-                deleteExpiredPlayerRoleRows(actor, audit, expiredPlayerRoleEntities).map { it.second }
-            } catch (throwable: Throwable) {
-                raise(PlayerService.RemoveExpiredRolesError.Unexpected(throwable))
+                try {
+                    deleteExpiredPlayerRoleRows(actor, audit, expiredPlayerRoleEntities).map { it.second }
+                } catch (throwable: Throwable) {
+                    fail(PlayerService.RemoveExpiredRolesError.Unexpected(throwable))
+                }
             }
         }
-    }
 
     override fun removeExpiredRoles(
         actor: Actor,
         playerIdOrName: String,
-    ): Either<PlayerService.RemoveExpiredRolesError, List<RoleEntity>> = either {
-        val player = findByIdOrName(playerIdOrName) ?: raise(PlayerService.RemoveExpiredRolesError.EntityNotFound)
-        return removeExpiredRoles(actor, player)
-    }
+    ): GradewayResult<List<RoleEntity>, PlayerService.RemoveExpiredRolesError> =
+        resulted<_, PlayerService.RemoveExpiredRolesError>(PlayerService.RemoveExpiredRolesError::Unexpected) {
+            val player = findByIdOrName(playerIdOrName) ?: fail(PlayerService.RemoveExpiredRolesError.EntityNotFound)
+            removeExpiredRoles(actor, player).bind()
+        }
 
     override fun removeExpiredRoles(
         actor: Actor,
         playerIds: Collection<UUID>,
-    ): Either<PlayerService.RemoveExpiredRolesError, List<Pair<UUID, RoleEntity>>> = gradeway.audited(actor) { audit ->
-        if (playerIds.isEmpty()) {
-            return@audited emptyList()
-        }
+    ): GradewayResult<List<Pair<UUID, RoleEntity>>, PlayerService.RemoveExpiredRolesError> =
+        gradeway.audited<_, PlayerService.RemoveExpiredRolesError>(
+            actor = actor,
+            onException = PlayerService.RemoveExpiredRolesError::Unexpected,
+        ) { audit ->
+            if (playerIds.isEmpty()) {
+                return@audited emptyList()
+            }
 
-        transaction(gradeway.database) {
-            val expiredPlayerRoleEntities = DatabasePlayerRoleEntity.find {
-                (PlayerRolesTable.playerId inList playerIds) and
-                        PlayerRolesTable.pausedAt.isNull() and
-                        (PlayerRolesTable.untilAt less gradeway.now())
-            }.toList()
+            transaction(gradeway.database) {
+                val expiredPlayerRoleEntities = DatabasePlayerRoleEntity.find {
+                    (PlayerRolesTable.playerId inList playerIds) and
+                            PlayerRolesTable.pausedAt.isNull() and
+                            (PlayerRolesTable.untilAt less gradeway.now())
+                }.toList()
 
-            try {
-                deleteExpiredPlayerRoleRows(actor, audit, expiredPlayerRoleEntities)
-            } catch (throwable: Throwable) {
-                raise(PlayerService.RemoveExpiredRolesError.Unexpected(throwable))
+                try {
+                    deleteExpiredPlayerRoleRows(actor, audit, expiredPlayerRoleEntities)
+                } catch (throwable: Throwable) {
+                    fail(PlayerService.RemoveExpiredRolesError.Unexpected(throwable))
+                }
             }
         }
-    }
 
     override fun removeExpiredRoles(
         actor: Actor,
-    ): Either<PlayerService.RemoveExpiredRolesError, List<Pair<UUID, RoleEntity>>> =
-        gradeway.audited(actor) { audit ->
+    ): GradewayResult<List<Pair<UUID, RoleEntity>>, PlayerService.RemoveExpiredRolesError> =
+        gradeway.audited<_, PlayerService.RemoveExpiredRolesError>(
+            actor = actor,
+            onException = PlayerService.RemoveExpiredRolesError::Unexpected,
+        ) { audit ->
             transaction(gradeway.database) {
                 val expiredPlayerRoleEntities = DatabasePlayerRoleEntity.find {
                     PlayerRolesTable.pausedAt.isNull() and (PlayerRolesTable.untilAt less gradeway.now())
@@ -1069,7 +1140,7 @@ class CommonPlayerService(
                 try {
                     deleteExpiredPlayerRoleRows(actor, audit, expiredPlayerRoleEntities)
                 } catch (throwable: Throwable) {
-                    raise(PlayerService.RemoveExpiredRolesError.Unexpected(throwable))
+                    fail(PlayerService.RemoveExpiredRolesError.Unexpected(throwable))
                 }
             }
         }

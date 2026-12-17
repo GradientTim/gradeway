@@ -11,6 +11,8 @@ import dev.gradienttim.gradeway.bukkit.notification.BukkitIngameNotificationPlat
 import dev.gradienttim.gradeway.bukkit.permission.GradewayPermissibleBase
 import dev.gradienttim.gradeway.messaging.payloads.*
 import dev.gradienttim.gradeway.update.UpdateMessages
+import dev.gradienttim.gradeway.utilities.result.isSuccess
+import dev.gradienttim.gradeway.utilities.result.onFailure
 import org.bukkit.Server
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -34,13 +36,13 @@ class ConnectionListener(
     fun onPlayerJoin(event: PlayerJoinEvent) {
         val player = event.player
 
-        val firstJoin = gradeway.players.create(Actor.System, player.uniqueId, player.name).isRight()
+        val firstJoin = gradeway.players.create(Actor.System, player.uniqueId, player.name).isSuccess
         gradeway.players.removeExpiredRoles(Actor.System, player.uniqueId)
-            .onLeft { error ->
+            .onFailure { error ->
                 gradeway.logger.error("Failed to remove expired roles for ${player.name}: $error")
             }
         gradeway.players.applyDefaultRole(Actor.System, player.uniqueId, firstJoin)
-            .onLeft { error ->
+            .onFailure { error ->
                 gradeway.logger.error("Failed to apply the default role for ${player.name}: $error")
             }
 

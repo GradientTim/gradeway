@@ -4,11 +4,11 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.reference
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.services.AttributeService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.jdbc.SizedIterable
 
@@ -41,7 +41,7 @@ interface AttributeReference<TReference> {
      * @param actor The actor performing the operation.
      * @param attribute The attribute to be added. It contains the type, key, and value
      *                  necessary to represent the attribute being added.
-     * @return An [Either] instance which:
+     * @return A [GradewayResult] instance which:
      *         - Contains an [AttributeService.AddAttributeError] if the operation fails,
      *           detailing reasons such as the entity not being found, the attribute
      *           already existing, or an unexpected error.
@@ -50,7 +50,7 @@ interface AttributeReference<TReference> {
     fun <TValue : Any> addAttribute(
         actor: Actor,
         attribute: Attribute<TValue>,
-    ): Either<AttributeService.AddAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.AddAttributeError>
 
     /**
      * Updates the value of an attribute associated with the specified key.
@@ -62,7 +62,7 @@ interface AttributeReference<TReference> {
      * @param actor The actor performing the operation.
      * @param key The unique identifier for the attribute to be updated.
      * @param value The new value to associate with the specified attribute key.
-     * @return An [Either] instance which:
+     * @return A [GradewayResult] instance which:
      *         - Contains a [AttributeService.UpdateAttributeError] if the operation fails, detailing reasons
      *           such as the entity not being found, the attribute not existing, the type not being registered,
      *           or an unexpected error.
@@ -72,7 +72,7 @@ interface AttributeReference<TReference> {
         actor: Actor,
         key: Key,
         value: TValue,
-    ): Either<AttributeService.UpdateAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.UpdateAttributeError>
 
     /**
      * Removes the attribute associated with the specified key.
@@ -83,12 +83,12 @@ interface AttributeReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param key The unique identifier of the attribute to be removed.
-     * @return An [Either] instance which:
+     * @return A [GradewayResult] instance which:
      *         - Contains a [AttributeService.RemoveAttributeError] if the operation fails, providing details
      *           about the failure.
      *         - Contains [Unit] upon successful removal of the attribute.
      */
-    fun removeAttribute(actor: Actor, key: Key): Either<AttributeService.RemoveAttributeError, Unit>
+    fun removeAttribute(actor: Actor, key: Key): GradewayResult<Unit, AttributeService.RemoveAttributeError>
 
     /**
      * Clears all attributes associated with the current instance.
@@ -99,12 +99,12 @@ interface AttributeReference<TReference> {
      * associated with the attributes is not found, or due to an unexpected error.
      *
      * @param actor The actor performing the operation.
-     * @return An [Either] instance which:
+     * @return A [GradewayResult] instance which:
      *         - Contains a [AttributeService.ClearAttributesError] if the operation fails, detailing
      *           reasons such as no attributes found, the entity not being found, or an unexpected error.
      *         - Contains [Unit] on successful removal of all attributes.
      */
-    fun clearAttributes(actor: Actor): Either<AttributeService.ClearAttributesError, Unit>
+    fun clearAttributes(actor: Actor): GradewayResult<Unit, AttributeService.ClearAttributesError>
 
     /**
      * Checks if an attribute with the specified key exists in the collection of attributes.

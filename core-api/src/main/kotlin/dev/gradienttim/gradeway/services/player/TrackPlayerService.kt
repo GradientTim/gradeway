@@ -4,13 +4,13 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services.player
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.track.TrackEntity
 import dev.gradienttim.gradeway.entity.track.TrackStageEntity
 import dev.gradienttim.gradeway.services.track.PlayerTrackService.DemotePlayerError
 import dev.gradienttim.gradeway.services.track.PlayerTrackService.PromotePlayerError
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
@@ -19,49 +19,49 @@ interface TrackPlayerService {
         actor: Actor,
         playerId: UUID,
         trackId: UUID,
-    ): Either<PromotePlayerError, Unit>
+    ): GradewayResult<Unit, PromotePlayerError>
 
     fun promote(
         actor: Actor,
         playerId: UUID,
         trackId: TrackEntity,
-    ): Either<PromotePlayerError, Unit>
+    ): GradewayResult<Unit, PromotePlayerError>
 
     fun promote(
         actor: Actor,
         playerId: PlayerEntity,
         trackId: UUID,
-    ): Either<PromotePlayerError, Unit>
+    ): GradewayResult<Unit, PromotePlayerError>
 
     fun promote(
         actor: Actor,
         player: PlayerEntity,
         track: TrackEntity,
-    ): Either<PromotePlayerError, Unit>
+    ): GradewayResult<Unit, PromotePlayerError>
 
     fun demote(
         actor: Actor,
         playerId: UUID,
         trackId: UUID,
-    ): Either<DemotePlayerError, Unit>
+    ): GradewayResult<Unit, DemotePlayerError>
 
     fun demote(
         actor: Actor,
         playerId: UUID,
         trackId: TrackEntity,
-    ): Either<DemotePlayerError, Unit>
+    ): GradewayResult<Unit, DemotePlayerError>
 
     fun demote(
         actor: Actor,
         playerId: PlayerEntity,
         trackId: UUID,
-    ): Either<DemotePlayerError, Unit>
+    ): GradewayResult<Unit, DemotePlayerError>
 
     fun demote(
         actor: Actor,
         player: PlayerEntity,
         track: TrackEntity,
-    ): Either<DemotePlayerError, Unit>
+    ): GradewayResult<Unit, DemotePlayerError>
 
     fun findCurrentStage(playerId: UUID, trackId: UUID): TrackStageEntity?
     fun findCurrentStage(playerId: UUID, track: TrackEntity): TrackStageEntity?

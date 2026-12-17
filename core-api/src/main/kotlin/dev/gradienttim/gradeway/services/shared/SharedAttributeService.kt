@@ -4,11 +4,11 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services.shared
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.services.AttributeService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import net.kyori.adventure.key.Key
 import java.util.*
 
@@ -31,7 +31,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
         actor: Actor,
         id: UUID,
         attribute: Attribute<TValue>,
-    ): Either<AttributeService.AddAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.AddAttributeError>
 
     /**
      * Adds an attribute to the specified entity.
@@ -46,7 +46,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
         actor: Actor,
         entity: TEntity,
         attribute: Attribute<TValue>,
-    ): Either<AttributeService.AddAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.AddAttributeError>
 
     /**
      * Adds an attribute to an entity identified by the given unique identifier or name.
@@ -61,7 +61,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
         actor: Actor,
         idOrName: String,
         attribute: Attribute<TValue>,
-    ): Either<AttributeService.AddAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.AddAttributeError>
 
     /**
      * Updates the value of an existing attribute for a specific entity.
@@ -78,7 +78,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
         id: UUID,
         key: Key,
         value: TValue,
-    ): Either<AttributeService.UpdateAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.UpdateAttributeError>
 
     /**
      * Updates the value of an existing attribute for the specified entity.
@@ -95,7 +95,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
         entity: TEntity,
         key: Key,
         value: TValue,
-    ): Either<AttributeService.UpdateAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.UpdateAttributeError>
 
     /**
      * Updates the value of an existing attribute for an entity identified by the given unique identifier or name.
@@ -112,7 +112,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
         idOrName: String,
         key: Key,
         value: TValue,
-    ): Either<AttributeService.UpdateAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.UpdateAttributeError>
 
     /**
      * Removes an attribute identified by the given key from an entity specified by its unique identifier.
@@ -127,7 +127,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
         actor: Actor,
         id: UUID,
         key: Key,
-    ): Either<AttributeService.RemoveAttributeError, Unit>
+    ): GradewayResult<Unit, AttributeService.RemoveAttributeError>
 
     /**
      * Removes an attribute identified by the given key from the specified entity.
@@ -142,7 +142,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
         actor: Actor,
         entity: TEntity,
         key: Key,
-    ): Either<AttributeService.RemoveAttributeError, Unit>
+    ): GradewayResult<Unit, AttributeService.RemoveAttributeError>
 
     /**
      * Removes an attribute identified by the given key from an entity specified by its unique identifier or name.
@@ -157,7 +157,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
         actor: Actor,
         idOrName: String,
         key: Key,
-    ): Either<AttributeService.RemoveAttributeError, Unit>
+    ): GradewayResult<Unit, AttributeService.RemoveAttributeError>
 
     /**
      * Clears all attributes associated with the entity identified by the given UUID.
@@ -170,7 +170,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
     fun clearAttributes(
         actor: Actor,
         id: UUID,
-    ): Either<AttributeService.ClearAttributesError, Unit>
+    ): GradewayResult<Unit, AttributeService.ClearAttributesError>
 
     /**
      * Clears all attributes associated with the specified entity.
@@ -183,7 +183,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
     fun clearAttributes(
         actor: Actor,
         entity: TEntity,
-    ): Either<AttributeService.ClearAttributesError, Unit>
+    ): GradewayResult<Unit, AttributeService.ClearAttributesError>
 
     /**
      * Clears all attributes associated with the entity identified by the given unique identifier or name.
@@ -196,7 +196,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
     fun clearAttributes(
         actor: Actor,
         idOrName: String,
-    ): Either<AttributeService.ClearAttributesError, Unit>
+    ): GradewayResult<Unit, AttributeService.ClearAttributesError>
 
     /**
      * Checks if an attribute with the specified key exists for the entity identified by the given UUID.
@@ -283,7 +283,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
     fun getEffectiveAttribute(
         id: UUID,
         key: Key,
-    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+    ): GradewayResult<SharedAttributeEntity?, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves the attribute that effectively applies to the specified entity.
@@ -297,7 +297,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
     fun getEffectiveAttribute(
         entity: TEntity,
         key: Key,
-    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+    ): GradewayResult<SharedAttributeEntity?, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves the attribute that effectively applies to the entity identified by the given unique identifier
@@ -311,7 +311,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
     fun getEffectiveAttribute(
         idOrName: String,
         key: Key,
-    ): Either<AttributeService.ResolveAttributeError, SharedAttributeEntity?>
+    ): GradewayResult<SharedAttributeEntity?, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves every attribute that effectively applies to the entity identified by the given UUID.
@@ -323,7 +323,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
      */
     fun getEffectiveAttributes(
         id: UUID,
-    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
+    ): GradewayResult<Map<Key, SharedAttributeEntity>, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves every attribute that effectively applies to the specified entity.
@@ -335,7 +335,7 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
      */
     fun getEffectiveAttributes(
         entity: TEntity,
-    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
+    ): GradewayResult<Map<Key, SharedAttributeEntity>, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves every attribute that effectively applies to the entity identified by the given unique identifier
@@ -347,5 +347,5 @@ interface SharedAttributeService<TEntity, TAttributeEntity> {
      */
     fun getEffectiveAttributes(
         idOrName: String,
-    ): Either<AttributeService.ResolveAttributeError, Map<Key, SharedAttributeEntity>>
+    ): GradewayResult<Map<Key, SharedAttributeEntity>, AttributeService.ResolveAttributeError>
 }

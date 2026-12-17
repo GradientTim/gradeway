@@ -22,6 +22,7 @@ import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
 import dev.gradienttim.gradeway.reference.AttributeReference
+import dev.gradienttim.gradeway.utilities.result.onFailure
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.*
@@ -277,7 +278,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
     private fun scheduleExpiredRoleCleanup(player: PlayerEntity) {
         gradeway.scheduler.runTaskLater {
             gradeway.players.removeExpiredRoles(Actor.System, player)
-                .onLeft { error ->
+                .onFailure { error ->
                     gradeway.logger.error("Failed to remove expired roles for ${player.id.value}: $error")
                 }
         }

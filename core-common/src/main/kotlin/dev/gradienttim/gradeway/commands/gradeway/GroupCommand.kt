@@ -20,6 +20,8 @@ import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.eqUuidStr
 import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.GroupService
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 import org.jetbrains.exposed.v1.core.*
@@ -36,8 +38,8 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
         val actor = commandContext.sourceToActor(source)
         gradeway.groups.create(actor, name) {
             this.defaultWeight = defaultWeight
-        }.onLeft { error ->
-            if (commandContext.sendIfCancelled(source, error)) return@onLeft
+        }.onFailure { error ->
+            if (commandContext.sendIfCancelled(source, error)) return@onFailure
             if (error is GroupService.CreateGroupError.InvalidName) {
                 commandContext.sendTranslatedMessage(
                     source,
@@ -59,7 +61,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
                 )
                 return
             }
-        }.onRight {
+        }.onSuccess {
             commandContext.sendTranslatedMessage(
                 source,
                 Component.translatable(
@@ -107,7 +109,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
 
                     requestConfirmation(source, commandContext, gradeway, rootLiteral) {
                         gradeway.groups.delete(actor, idOrName)
-                            .onLeft { error ->
+                            .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@requestConfirmation
                                 if (error is GroupService.DeleteGroupError.EntityNotFound) {
                                     commandContext.sendTranslatedMessage(
@@ -131,7 +133,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
                                     return@requestConfirmation
                                 }
                             }
-                            .onRight {
+                            .onSuccess {
                                 commandContext.sendTranslatedMessage(
                                     source,
                                     Component.translatable(
@@ -219,7 +221,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
                             val name = stringParam("name")
 
                             gradeway.groups.setName(actor, idOrName, name)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (commandContext.sendIfCancelled(source, error)) return@execute
                                     if (error is GroupService.SetNameError.EntityNotFound) {
                                         commandContext.sendTranslatedMessage(
@@ -265,7 +267,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     commandContext.sendTranslatedMessage(
                                         source,
                                         Component.translatable(
@@ -289,7 +291,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
                             val defaultWeight = intParam("defaultWeight")
 
                             gradeway.groups.setDefaultWeight(actor, idOrName, defaultWeight)
-                                .onLeft { error ->
+                                .onFailure { error ->
                                     if (commandContext.sendIfCancelled(source, error)) return@execute
                                     if (error is GroupService.SetDefaultWeightError.EntityNotFound) {
                                         commandContext.sendTranslatedMessage(
@@ -324,7 +326,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
                                         return@execute
                                     }
                                 }
-                                .onRight {
+                                .onSuccess {
                                     commandContext.sendTranslatedMessage(
                                         source,
                                         Component.translatable(
@@ -503,7 +505,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerGroupRo
                     }
 
                     gradeway.groups.addRoleToGroup(actor, idOrName, roleUniqueId)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is GroupService.AddTargetError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -551,7 +553,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerGroupRo
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(
@@ -591,7 +593,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerGroupRo
                     }
 
                     gradeway.groups.removeRoleFromGroup(actor, idOrName, roleUniqueId)
-                        .onLeft { error ->
+                        .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is GroupService.RemoveTargetError.EntityNotFound) {
                                 context.sendTranslatedMessage(
@@ -639,7 +641,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerGroupRo
                                 return@execute
                             }
                         }
-                        .onRight {
+                        .onSuccess {
                             context.sendTranslatedMessage(
                                 source,
                                 Component.translatable(

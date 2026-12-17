@@ -4,9 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.driver.messaging
 
-import arrow.core.Either
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.messaging.MessagingBroker
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import org.postgresql.PGConnection
 import org.postgresql.PGNotification
 import org.postgresql.ds.PGSimpleDataSource
@@ -24,7 +24,7 @@ class PostgresMessagingBroker(val dataSource: PGSimpleDataSource) : MessagingBro
     override val warnNoEncryption: Boolean = false
     override val warnNoSigning: Boolean = false
 
-    override fun open(): Either<Throwable, Unit> = either {
+    override fun open(): LifecycleResult = lifecycle {
         val connection = dataSource.connection
         val newSession = ListenerSession(connection, connection.unwrap(PGConnection::class.java))
 
@@ -35,8 +35,8 @@ class PostgresMessagingBroker(val dataSource: PGSimpleDataSource) : MessagingBro
         session.set(newSession)
     }
 
-    override fun close(): Either<Throwable, Unit> = either {
-        val activeSession = session.getAndSet(null) ?: return@either
+    override fun close(): LifecycleResult = lifecycle {
+        val activeSession = session.getAndSet(null) ?: return@lifecycle
         activeSession.close()
     }
 

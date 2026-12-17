@@ -4,9 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import arrow.core.Either
-import arrow.core.raise.catch
-import arrow.core.raise.either
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.audited
@@ -31,6 +28,10 @@ import dev.gradienttim.gradeway.messaging.payloads.TrackChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.TrackStageChangedPayload
 import dev.gradienttim.gradeway.services.track.PlayerTrackService
 import dev.gradienttim.gradeway.spec.TrackCreateSpec
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import dev.gradienttim.gradeway.utilities.result.onFailure
+import dev.gradienttim.gradeway.utilities.result.onSuccess
+import dev.gradienttim.gradeway.utilities.result.resulted
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import org.jetbrains.exposed.v1.jdbc.emptySized
@@ -39,6 +40,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import java.util.*
 
+@Suppress("LargeClass")
 class CommonTrackService(
     val gradeway: CommonGradeway<*>
 ) : TrackService {
@@ -46,13 +48,22 @@ class CommonTrackService(
         actor: Actor,
         slug: String,
         builder: TrackCreateSpec.() -> Unit,
-    ): Either<TrackService.CreateTrackError, DatabaseTrackEntity> = gradeway.audited(actor) { audit ->
-        val spec = TrackCreateSpec(slug).apply(builder)
-        fireCancellable(gradeway, TrackCreateEvent(actor, spec), TrackService.CreateTrackError.Cancelled)
-        if (!spec.slug.isNameValid(TableConstants.TRACKS_TABLE_MAX_SLUG_LENGTH)) {
-            raise(TrackService.CreateTrackError.InvalidSlug)
-        }
-        try {
+    ): GradewayResult<DatabaseTrackEntity, TrackService.CreateTrackError> =
+        gradeway.audited<_, TrackService.CreateTrackError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    TrackService.CreateTrackError.EntityAlreadyExists
+                } else {
+                    TrackService.CreateTrackError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            val spec = TrackCreateSpec(slug).apply(builder)
+            fireCancellable(gradeway, TrackCreateEvent(actor, spec), TrackService.CreateTrackError.Cancelled)
+            if (!spec.slug.isNameValid(TableConstants.TRACKS_TABLE_MAX_SLUG_LENGTH)) {
+                fail(TrackService.CreateTrackError.InvalidSlug)
+            }
             transaction(gradeway.database) {
                 DatabaseTrackEntity.new {
                     this.slug = spec.slug
@@ -61,80 +72,83 @@ class CommonTrackService(
                     audit.emit(TrackCreatedEvent(actor, it.id.value, it.slug))
                 }
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(TrackService.CreateTrackError.EntityAlreadyExists)
-            }
-            raise(TrackService.CreateTrackError.Unexpected(throwable))
+        }.onSuccess { track ->
+            gradeway.messaging.publish(TrackChangedPayload(track.id.value.toString(), MessagingAction.CREATED))
         }
-    }.onRight { track ->
-        gradeway.messaging.publish(TrackChangedPayload(track.id.value.toString(), MessagingAction.CREATED))
-    }
 
     override fun deleteTrack(
         actor: Actor,
         id: UUID,
-    ): Either<TrackService.DeleteTrackError, Unit> = either {
-        val entity = findTrackById(id) ?: raise(TrackService.DeleteTrackError.EntityNotFound)
-        return deleteTrack(actor, entity)
-    }
+    ): GradewayResult<Unit, TrackService.DeleteTrackError> =
+        resulted<_, TrackService.DeleteTrackError>(TrackService.DeleteTrackError::Unexpected) {
+            val entity = findTrackById(id) ?: fail(TrackService.DeleteTrackError.EntityNotFound)
+            deleteTrack(actor, entity).bind()
+        }
 
     override fun deleteTrack(
         actor: Actor,
         track: TrackEntity,
-    ): Either<TrackService.DeleteTrackError, Unit> = gradeway.audited(actor) { audit ->
-        if (track !is DatabaseTrackEntity) {
-            val throwable = Throwable("Entity is not a type of DatabaseTrackEntity")
-            raise(TrackService.DeleteTrackError.Unexpected(throwable))
-        }
-        fireCancellable(gradeway, TrackDeleteEvent(actor, track), TrackService.DeleteTrackError.Cancelled)
-        try {
+    ): GradewayResult<Unit, TrackService.DeleteTrackError> =
+        gradeway.audited<_, TrackService.DeleteTrackError>(actor, TrackService.DeleteTrackError::Unexpected) { audit ->
+            if (track !is DatabaseTrackEntity) {
+                val throwable = Throwable("Entity is not a type of DatabaseTrackEntity")
+                fail(TrackService.DeleteTrackError.Unexpected(throwable))
+            }
+            fireCancellable(gradeway, TrackDeleteEvent(actor, track), TrackService.DeleteTrackError.Cancelled)
             transaction(gradeway.database) {
                 audit.deleted(track)
                 audit.emit(TrackDeletedEvent(actor, track.id.value, track.slug))
                 track.delete()
             }
-        } catch (throwable: Throwable) {
-            raise(TrackService.DeleteTrackError.Unexpected(throwable))
+        }.onSuccess {
+            gradeway.messaging.publish(TrackChangedPayload(track.id.value.toString(), MessagingAction.DELETED))
         }
-    }.onRight {
-        gradeway.messaging.publish(TrackChangedPayload(track.id.value.toString(), MessagingAction.DELETED))
-    }
 
     override fun deleteTrack(
         actor: Actor,
         idOrSlug: String,
-    ): Either<TrackService.DeleteTrackError, Unit> = either {
-        val entity = findTrackByIdOrSlug(idOrSlug) ?: raise(TrackService.DeleteTrackError.EntityNotFound)
-        return deleteTrack(actor, entity)
-    }
+    ): GradewayResult<Unit, TrackService.DeleteTrackError> =
+        resulted<_, TrackService.DeleteTrackError>(TrackService.DeleteTrackError::Unexpected) {
+            val entity = findTrackByIdOrSlug(idOrSlug) ?: fail(TrackService.DeleteTrackError.EntityNotFound)
+            deleteTrack(actor, entity).bind()
+        }
 
     override fun setSlug(
         actor: Actor,
         id: UUID,
         slug: String,
-    ): Either<TrackService.SetSlugError, Unit> = either {
-        val entity = findTrackById(id) ?: raise(TrackService.SetSlugError.EntityNotFound)
-        return setSlug(actor, entity, slug)
-    }
+    ): GradewayResult<Unit, TrackService.SetSlugError> =
+        resulted<_, TrackService.SetSlugError>(TrackService.SetSlugError::Unexpected) {
+            val entity = findTrackById(id) ?: fail(TrackService.SetSlugError.EntityNotFound)
+            setSlug(actor, entity, slug).bind()
+        }
 
     override fun setSlug(
         actor: Actor,
         track: TrackEntity,
         slug: String,
-    ): Either<TrackService.SetSlugError, Unit> = gradeway.audited(actor) { audit ->
-        if (!slug.isNameValid(TableConstants.TRACKS_TABLE_MAX_SLUG_LENGTH)) {
-            raise(TrackService.SetSlugError.InvalidSlug)
-        }
-        if (track.slug == slug) {
-            raise(TrackService.SetSlugError.SlugAlreadySet)
-        }
-        if (track !is DatabaseTrackEntity) {
-            val throwable = Throwable("Entity is not a type of DatabaseTrackEntity")
-            raise(TrackService.SetSlugError.Unexpected(throwable))
-        }
-        fireCancellable(gradeway, TrackSlugChangeEvent(actor, track, slug), TrackService.SetSlugError.Cancelled)
-        try {
+    ): GradewayResult<Unit, TrackService.SetSlugError> =
+        gradeway.audited<_, TrackService.SetSlugError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    TrackService.SetSlugError.SlugAlreadyExists
+                } else {
+                    TrackService.SetSlugError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            if (!slug.isNameValid(TableConstants.TRACKS_TABLE_MAX_SLUG_LENGTH)) {
+                fail(TrackService.SetSlugError.InvalidSlug)
+            }
+            if (track.slug == slug) {
+                fail(TrackService.SetSlugError.SlugAlreadySet)
+            }
+            if (track !is DatabaseTrackEntity) {
+                val throwable = Throwable("Entity is not a type of DatabaseTrackEntity")
+                fail(TrackService.SetSlugError.Unexpected(throwable))
+            }
+            fireCancellable(gradeway, TrackSlugChangeEvent(actor, track, slug), TrackService.SetSlugError.Cancelled)
             transaction(gradeway.database) {
                 val before = track.snapshot()
                 audit.emit(TrackSlugChangedEvent(actor, track.id.value, track.slug, slug))
@@ -142,43 +156,47 @@ class CommonTrackService(
                 track.flush()
                 audit.updated(track, before)
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(TrackService.SetSlugError.SlugAlreadyExists)
-            }
-            raise(TrackService.SetSlugError.Unexpected(throwable))
+        }.onSuccess {
+            gradeway.messaging.publish(TrackChangedPayload(track.id.value.toString(), MessagingAction.UPDATED))
         }
-    }.onRight {
-        gradeway.messaging.publish(TrackChangedPayload(track.id.value.toString(), MessagingAction.UPDATED))
-    }
 
     override fun setSlug(
         actor: Actor,
         idOrSlug: String,
         slug: String,
-    ): Either<TrackService.SetSlugError, Unit> = either {
-        val entity = findTrackByIdOrSlug(idOrSlug) ?: raise(TrackService.SetSlugError.EntityNotFound)
-        return setSlug(actor, entity, slug)
-    }
+    ): GradewayResult<Unit, TrackService.SetSlugError> =
+        resulted<_, TrackService.SetSlugError>(TrackService.SetSlugError::Unexpected) {
+            val entity = findTrackByIdOrSlug(idOrSlug) ?: fail(TrackService.SetSlugError.EntityNotFound)
+            setSlug(actor, entity, slug).bind()
+        }
 
     override fun addStage(
         actor: Actor,
         trackId: UUID,
         roleId: UUID,
-    ): Either<TrackService.AddStageError, TrackStageEntity> =
-        either {
-            val track = findTrackById(trackId) ?: raise(TrackService.AddStageError.EntityNotFound)
-            val role = gradeway.roles.findById(roleId) ?: raise(TrackService.AddStageError.TargetNotFound)
-            return addStage(actor, track, role)
+    ): GradewayResult<TrackStageEntity, TrackService.AddStageError> =
+        resulted<_, TrackService.AddStageError>(TrackService.AddStageError::Unexpected) {
+            val track = findTrackById(trackId) ?: fail(TrackService.AddStageError.EntityNotFound)
+            val role = gradeway.roles.findById(roleId) ?: fail(TrackService.AddStageError.TargetNotFound)
+            addStage(actor, track, role).bind()
         }
 
     override fun addStage(
         actor: Actor,
         track: TrackEntity,
         role: RoleEntity,
-    ): Either<TrackService.AddStageError, DatabaseTrackStageEntity> = gradeway.audited(actor) { audit ->
-        fireCancellable(gradeway, TrackStageAddEvent(actor, track, role), TrackService.AddStageError.Cancelled)
-        try {
+    ): GradewayResult<DatabaseTrackStageEntity, TrackService.AddStageError> =
+        gradeway.audited<_, TrackService.AddStageError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable.isIntegrityConstraintViolation()) {
+                    TrackService.AddStageError.AlreadyExists
+                } else {
+                    TrackService.AddStageError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
+            fireCancellable(gradeway, TrackStageAddEvent(actor, track, role), TrackService.AddStageError.Cancelled)
             transaction(gradeway.database) {
                 val maxPosition = TrackStagesTable.position.max()
                 val nextPosition = TrackStagesTable
@@ -195,75 +213,73 @@ class CommonTrackService(
                     audit.emit(TrackStageAddedEvent(actor, track.id.value, it.id.value, role.id.value, nextPosition))
                 }
             }
-        } catch (throwable: Throwable) {
-            if (throwable.isIntegrityConstraintViolation()) {
-                raise(TrackService.AddStageError.AlreadyExists)
-            }
-            raise(TrackService.AddStageError.Unexpected(throwable))
+        }.onSuccess { stage ->
+            gradeway.messaging.publish(
+                TrackStageChangedPayload(track.id.value.toString(), stage.id.value.toString(), MessagingAction.CREATED)
+            )
         }
-    }.onRight { stage ->
-        gradeway.messaging.publish(
-            TrackStageChangedPayload(track.id.value.toString(), stage.id.value.toString(), MessagingAction.CREATED)
-        )
-    }
 
     override fun addStage(
         actor: Actor,
         trackIdOrSlug: String,
         roleId: UUID,
-    ): Either<TrackService.AddStageError, TrackStageEntity> = either {
-        val track = findTrackByIdOrSlug(trackIdOrSlug) ?: raise(TrackService.AddStageError.EntityNotFound)
-        val role = gradeway.roles.findById(roleId) ?: raise(TrackService.AddStageError.TargetNotFound)
-        return addStage(actor, track, role)
-    }
+    ): GradewayResult<TrackStageEntity, TrackService.AddStageError> =
+        resulted<_, TrackService.AddStageError>(TrackService.AddStageError::Unexpected) {
+            val track = findTrackByIdOrSlug(trackIdOrSlug) ?: fail(TrackService.AddStageError.EntityNotFound)
+            val role = gradeway.roles.findById(roleId) ?: fail(TrackService.AddStageError.TargetNotFound)
+            addStage(actor, track, role).bind()
+        }
 
     override fun removeStage(
         actor: Actor,
         stageId: UUID,
-    ): Either<TrackService.RemoveStageError, Unit> = either {
-        val entity = findStageById(stageId) ?: raise(TrackService.RemoveStageError.EntityNotFound)
-        return removeStage(actor, entity)
-    }
+    ): GradewayResult<Unit, TrackService.RemoveStageError> =
+        resulted<_, TrackService.RemoveStageError>(TrackService.RemoveStageError::Unexpected) {
+            val entity = findStageById(stageId) ?: fail(TrackService.RemoveStageError.EntityNotFound)
+            removeStage(actor, entity).bind()
+        }
 
     override fun removeStage(
         actor: Actor,
         stage: TrackStageEntity,
-    ): Either<TrackService.RemoveStageError, Unit> = gradeway.audited(actor) { audit ->
-        if (stage !is DatabaseTrackStageEntity) {
-            val throwable = Throwable("Entity is not a type of DatabaseTrackStageEntity")
-            raise(TrackService.RemoveStageError.Unexpected(throwable))
-        }
-        fireCancellable(gradeway, TrackStageRemoveEvent(actor, stage), TrackService.RemoveStageError.Cancelled)
-        try {
+    ): GradewayResult<Unit, TrackService.RemoveStageError> =
+        gradeway.audited<_, TrackService.RemoveStageError>(actor, TrackService.RemoveStageError::Unexpected) { audit ->
+            if (stage !is DatabaseTrackStageEntity) {
+                val throwable = Throwable("Entity is not a type of DatabaseTrackStageEntity")
+                fail(TrackService.RemoveStageError.Unexpected(throwable))
+            }
+            fireCancellable(gradeway, TrackStageRemoveEvent(actor, stage), TrackService.RemoveStageError.Cancelled)
             transaction(gradeway.database) {
                 audit.deleted(stage)
                 audit.emit(TrackStageRemovedEvent(actor, stage.trackId.value, stage.id.value, stage.roleId.value))
                 stage.delete()
             }
-        } catch (throwable: Throwable) {
-            raise(TrackService.RemoveStageError.Unexpected(throwable))
+        }.onSuccess {
+            gradeway.messaging.publish(
+                TrackStageChangedPayload(
+                    stage.trackId.value.toString(),
+                    stage.id.value.toString(),
+                    MessagingAction.DELETED,
+                )
+            )
         }
-    }.onRight {
-        gradeway.messaging.publish(
-            TrackStageChangedPayload(stage.trackId.value.toString(), stage.id.value.toString(), MessagingAction.DELETED)
-        )
-    }
 
     override fun moveStage(
         actor: Actor,
         stageId: UUID,
         index: Int,
-    ): Either<TrackService.MoveStageError, TrackStageEntity> = either {
-        val entity = findStageById(stageId) ?: raise(TrackService.MoveStageError.EntityNotFound)
-        return moveStage(actor, entity, index)
-    }
+    ): GradewayResult<TrackStageEntity, TrackService.MoveStageError> =
+        resulted<_, TrackService.MoveStageError>(TrackService.MoveStageError::Unexpected) {
+            val entity = findStageById(stageId) ?: fail(TrackService.MoveStageError.EntityNotFound)
+            moveStage(actor, entity, index).bind()
+        }
 
     override fun moveStage(
         actor: Actor,
         stage: TrackStageEntity,
         index: Int,
-    ): Either<TrackService.MoveStageError, TrackStageEntity> = gradeway.audited(actor) { audit ->
-        catch({
+    ): GradewayResult<TrackStageEntity, TrackService.MoveStageError> =
+        gradeway.audited<_, TrackService.MoveStageError>(actor, TrackService.MoveStageError::Unexpected) { audit ->
             transaction(gradeway.database) {
                 val stageIds = TrackStagesTable
                     .select(TrackStagesTable.id)
@@ -274,13 +290,13 @@ class CommonTrackService(
 
                 val currentIndex = stageIds.indexOf(stage.id.value)
                 if (currentIndex == -1) {
-                    raise(TrackService.MoveStageError.EntityNotFound)
+                    fail(TrackService.MoveStageError.EntityNotFound)
                 }
                 if (index !in stageIds.indices) {
-                    raise(TrackService.MoveStageError.InvalidPosition(stageIds.size))
+                    fail(TrackService.MoveStageError.InvalidPosition(stageIds.size))
                 }
                 if (index == currentIndex) {
-                    raise(TrackService.MoveStageError.AlreadyAtPosition)
+                    fail(TrackService.MoveStageError.AlreadyAtPosition)
                 }
                 fireCancellable(
                     gradeway,
@@ -311,16 +327,17 @@ class CommonTrackService(
                 }
 
                 DatabaseTrackStageEntity.findById(stage.id.value)?.also { it.refresh() }
-                    ?: raise(TrackService.MoveStageError.EntityNotFound)
+                    ?: fail(TrackService.MoveStageError.EntityNotFound)
             }
-        }) { throwable ->
-            raise(TrackService.MoveStageError.Unexpected(throwable))
+        }.onSuccess { moved ->
+            gradeway.messaging.publish(
+                TrackStageChangedPayload(
+                    moved.trackId.value.toString(),
+                    moved.id.value.toString(),
+                    MessagingAction.UPDATED,
+                )
+            )
         }
-    }.onRight { moved ->
-        gradeway.messaging.publish(
-            TrackStageChangedPayload(moved.trackId.value.toString(), moved.id.value.toString(), MessagingAction.UPDATED)
-        )
-    }
 
     override fun findTrackById(id: UUID): DatabaseTrackEntity? {
         return transaction(gradeway.database) {
@@ -369,45 +386,57 @@ class CommonTrackService(
         actor: Actor,
         playerId: UUID,
         trackId: UUID,
-    ): Either<PlayerTrackService.PromotePlayerError, Unit> = either {
-        val player = gradeway.players.findById(playerId)
-            ?: raise(PlayerTrackService.PromotePlayerError.EntityNotFound)
-        val track = findTrackById(trackId) ?: raise(PlayerTrackService.PromotePlayerError.TargetNotFound)
-        return promotePlayer(actor, player, track)
-    }
+    ): GradewayResult<Unit, PlayerTrackService.PromotePlayerError> =
+        resulted<_, PlayerTrackService.PromotePlayerError>(PlayerTrackService.PromotePlayerError::Unexpected) {
+            val player = gradeway.players.findById(playerId)
+                ?: fail(PlayerTrackService.PromotePlayerError.EntityNotFound)
+            val track = findTrackById(trackId) ?: fail(PlayerTrackService.PromotePlayerError.TargetNotFound)
+            promotePlayer(actor, player, track).bind()
+        }
 
     override fun promotePlayer(
         actor: Actor,
         playerId: UUID,
         track: TrackEntity,
-    ): Either<PlayerTrackService.PromotePlayerError, Unit> = either {
-        val player = gradeway.players.findById(playerId)
-            ?: raise(PlayerTrackService.PromotePlayerError.EntityNotFound)
-        return promotePlayer(actor, player, track)
-    }
+    ): GradewayResult<Unit, PlayerTrackService.PromotePlayerError> =
+        resulted<_, PlayerTrackService.PromotePlayerError>(PlayerTrackService.PromotePlayerError::Unexpected) {
+            val player = gradeway.players.findById(playerId)
+                ?: fail(PlayerTrackService.PromotePlayerError.EntityNotFound)
+            promotePlayer(actor, player, track).bind()
+        }
 
     override fun promotePlayer(
         actor: Actor,
         player: PlayerEntity,
         trackId: UUID,
-    ): Either<PlayerTrackService.PromotePlayerError, Unit> = either {
-        val track = findTrackById(trackId) ?: raise(PlayerTrackService.PromotePlayerError.TargetNotFound)
-        return promotePlayer(actor, player, track)
-    }
+    ): GradewayResult<Unit, PlayerTrackService.PromotePlayerError> =
+        resulted<_, PlayerTrackService.PromotePlayerError>(PlayerTrackService.PromotePlayerError::Unexpected) {
+            val track = findTrackById(trackId) ?: fail(PlayerTrackService.PromotePlayerError.TargetNotFound)
+            promotePlayer(actor, player, track).bind()
+        }
 
     override fun promotePlayer(
         actor: Actor,
         player: PlayerEntity,
         track: TrackEntity,
-    ): Either<PlayerTrackService.PromotePlayerError, Unit> = gradeway.audited(actor) { audit ->
-        catch({
+    ): GradewayResult<Unit, PlayerTrackService.PromotePlayerError> =
+        gradeway.audited<_, PlayerTrackService.PromotePlayerError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable is StageChangeCancelledException) {
+                    PlayerTrackService.PromotePlayerError.Cancelled
+                } else {
+                    PlayerTrackService.PromotePlayerError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
             transaction(gradeway.database) {
                 val currentStage = findPlayersCurrentStage(player, track)
                 val targetStage = if (currentStage == null) {
-                    findFirstStage(track) ?: raise(PlayerTrackService.PromotePlayerError.NoStages)
+                    findFirstStage(track) ?: fail(PlayerTrackService.PromotePlayerError.NoStages)
                 } else {
                     findPlayersNextStage(player, track)
-                        ?: raise(PlayerTrackService.PromotePlayerError.MaximumStageReached)
+                        ?: fail(PlayerTrackService.PromotePlayerError.MaximumStageReached)
                 }
                 fireCancellable(
                     gradeway,
@@ -425,55 +454,61 @@ class CommonTrackService(
                     )
                 )
             }
-        }) { throwable ->
-            if (throwable is StageChangeCancelledException) {
-                raise(PlayerTrackService.PromotePlayerError.Cancelled)
-            }
-            raise(PlayerTrackService.PromotePlayerError.Unexpected(throwable))
         }
-    }
 
     override fun demotePlayer(
         actor: Actor,
         playerId: UUID,
         trackId: UUID,
-    ): Either<PlayerTrackService.DemotePlayerError, Unit> = either {
-        val player = gradeway.players.findById(playerId)
-            ?: raise(PlayerTrackService.DemotePlayerError.EntityNotFound)
-        val track = findTrackById(trackId) ?: raise(PlayerTrackService.DemotePlayerError.TargetNotFound)
-        return demotePlayer(actor, player, track)
-    }
+    ): GradewayResult<Unit, PlayerTrackService.DemotePlayerError> =
+        resulted<_, PlayerTrackService.DemotePlayerError>(PlayerTrackService.DemotePlayerError::Unexpected) {
+            val player = gradeway.players.findById(playerId)
+                ?: fail(PlayerTrackService.DemotePlayerError.EntityNotFound)
+            val track = findTrackById(trackId) ?: fail(PlayerTrackService.DemotePlayerError.TargetNotFound)
+            demotePlayer(actor, player, track).bind()
+        }
 
     override fun demotePlayer(
         actor: Actor,
         playerId: UUID,
         track: TrackEntity,
-    ): Either<PlayerTrackService.DemotePlayerError, Unit> = either {
-        val player = gradeway.players.findById(playerId)
-            ?: raise(PlayerTrackService.DemotePlayerError.EntityNotFound)
-        return demotePlayer(actor, player, track)
-    }
+    ): GradewayResult<Unit, PlayerTrackService.DemotePlayerError> =
+        resulted<_, PlayerTrackService.DemotePlayerError>(PlayerTrackService.DemotePlayerError::Unexpected) {
+            val player = gradeway.players.findById(playerId)
+                ?: fail(PlayerTrackService.DemotePlayerError.EntityNotFound)
+            demotePlayer(actor, player, track).bind()
+        }
 
     override fun demotePlayer(
         actor: Actor,
         player: PlayerEntity,
         trackId: UUID,
-    ): Either<PlayerTrackService.DemotePlayerError, Unit> = either {
-        val track = findTrackById(trackId) ?: raise(PlayerTrackService.DemotePlayerError.TargetNotFound)
-        return demotePlayer(actor, player, track)
-    }
+    ): GradewayResult<Unit, PlayerTrackService.DemotePlayerError> =
+        resulted<_, PlayerTrackService.DemotePlayerError>(PlayerTrackService.DemotePlayerError::Unexpected) {
+            val track = findTrackById(trackId) ?: fail(PlayerTrackService.DemotePlayerError.TargetNotFound)
+            demotePlayer(actor, player, track).bind()
+        }
 
     override fun demotePlayer(
         actor: Actor,
         player: PlayerEntity,
         track: TrackEntity,
-    ): Either<PlayerTrackService.DemotePlayerError, Unit> = gradeway.audited(actor) { audit ->
-        catch({
+    ): GradewayResult<Unit, PlayerTrackService.DemotePlayerError> =
+        gradeway.audited<_, PlayerTrackService.DemotePlayerError>(
+            actor = actor,
+            onException = { throwable ->
+                if (throwable is StageChangeCancelledException) {
+                    PlayerTrackService.DemotePlayerError.Cancelled
+                } else {
+                    PlayerTrackService.DemotePlayerError.Unexpected(throwable)
+                }
+            },
+        ) { audit ->
             transaction(gradeway.database) {
                 val currentStage = findPlayersCurrentStage(player, track)
-                    ?: raise(PlayerTrackService.DemotePlayerError.MinimumStageReached)
+                    ?: fail(PlayerTrackService.DemotePlayerError.MinimumStageReached)
                 val targetStage = findPlayersPreviousStage(player, track)
-                    ?: raise(PlayerTrackService.DemotePlayerError.MinimumStageReached)
+                    ?: fail(PlayerTrackService.DemotePlayerError.MinimumStageReached)
                 fireCancellable(
                     gradeway,
                     PlayerDemoteEvent(actor, player, track, currentStage.role, targetStage.role),
@@ -490,13 +525,7 @@ class CommonTrackService(
                     )
                 )
             }
-        }) { throwable ->
-            if (throwable is StageChangeCancelledException) {
-                raise(PlayerTrackService.DemotePlayerError.Cancelled)
-            }
-            raise(PlayerTrackService.DemotePlayerError.Unexpected(throwable))
         }
-    }
 
     override fun findPlayersCurrentStage(
         playerId: UUID,
@@ -666,12 +695,12 @@ class CommonTrackService(
         )
     }
 
-    private inline fun <E : Any> Either<E, *>.throwUnless(
+    private inline fun <E : Any> GradewayResult<*, E>.throwUnless(
         message: String,
         isTolerated: (E) -> Boolean,
         cause: (E) -> Throwable?
     ) {
-        onLeft { failure ->
+        onFailure { failure ->
             if (failure is EventCancelledError) {
                 throw StageChangeCancelledException()
             }

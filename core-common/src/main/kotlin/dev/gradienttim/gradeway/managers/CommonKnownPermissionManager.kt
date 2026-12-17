@@ -4,14 +4,14 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
-import arrow.core.raise.either
+import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
+import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import java.util.concurrent.ConcurrentHashMap
 
 class CommonKnownPermissionManager : KnownPermissionsManager {
     override val registry: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    override fun unload(): Either<Throwable, Unit> = either {
+    override fun unload(): LifecycleResult = lifecycle {
         registry.clear()
     }
 

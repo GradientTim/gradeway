@@ -4,12 +4,12 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.managers
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.notification.Notification
 import dev.gradienttim.gradeway.utilities.Store
 import dev.gradienttim.gradeway.utilities.lifecycle.Disableable
 import dev.gradienttim.gradeway.utilities.lifecycle.Enableable
 import dev.gradienttim.gradeway.utilities.lifecycle.Reloadable
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
 /**
@@ -43,10 +43,10 @@ interface NotificationManager : Enableable, Disableable, Reloadable {
      *
      * @param uniqueId The unique identifier of the notifier whose receiving state is to be updated.
      * @param state The desired receiving state; true to enable receiving notifications, false to disable.
-     * @return An Either containing a SetError if the operation fails, or the resulting receiving state
+     * @return A GradewayResult containing a SetError if the operation fails, or the resulting receiving state
      *         (true if notifications are now enabled, false if they are now disabled).
      */
-    fun setReceiving(uniqueId: UUID, state: Boolean): Either<Store.SetError, Boolean>
+    fun setReceiving(uniqueId: UUID, state: Boolean): GradewayResult<Boolean, Store.SetError>
 
     /**
      * Toggles the receiving state for a notifier associated with the given unique identifier.
@@ -54,8 +54,8 @@ interface NotificationManager : Enableable, Disableable, Reloadable {
      * currently disabled, it will be enabled.
      *
      * @param uniqueId The unique identifier of the notifier whose receiving state is to be toggled.
-     * @return An Either containing a SetError if the operation fails, or the resulting receiving state
+     * @return A GradewayResult containing a SetError if the operation fails, or the resulting receiving state
      *         after toggling (true if notifications are now enabled, false if they are now disabled).
      */
-    fun toggleReceiving(uniqueId: UUID): Either<Store.SetError, Boolean>
+    fun toggleReceiving(uniqueId: UUID): GradewayResult<Boolean, Store.SetError>
 }

@@ -4,13 +4,13 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services.attribute
 
-import arrow.core.Either
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.services.AttributeService
+import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import net.kyori.adventure.key.Key
 import java.util.*
 
@@ -33,7 +33,7 @@ interface RoleAttributeService {
         actor: Actor,
         id: UUID,
         attribute: Attribute<TValue>,
-    ): Either<AttributeService.AddAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.AddAttributeError>
 
     /**
      * Adds an attribute to a specific role entity.
@@ -41,14 +41,14 @@ interface RoleAttributeService {
      * @param actor The actor performing the operation.
      * @param entity The [RoleEntity] instance representing the role to which the attribute will be added.
      * @param attribute The attribute to be associated with the specified role entity.
-     * @return An [Either] containing [AttributeService.AddAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.AddAttributeError] if the operation fails,
      *         or `true` if the update succeeds.
      */
     fun <TValue : Any> addRoleAttribute(
         actor: Actor,
         entity: RoleEntity,
         attribute: Attribute<TValue>,
-    ): Either<AttributeService.AddAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.AddAttributeError>
 
     /**
      * Adds an attribute to a role identified by its unique ID or name.
@@ -63,7 +63,7 @@ interface RoleAttributeService {
         actor: Actor,
         idOrName: String,
         attribute: Attribute<TValue>,
-    ): Either<AttributeService.AddAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.AddAttributeError>
 
     /**
      * Updates the value of an existing attribute for a role identified by its unique ID.
@@ -72,7 +72,7 @@ interface RoleAttributeService {
      * @param id The unique identifier of the role for which the attribute value will be updated.
      * @param key The key identifying the attribute to be updated.
      * @param value The new value to assign to the specified attribute.
-     * @return An [Either] instance containing [AttributeService.UpdateAttributeError] if the operation fails,
+     * @return A [GradewayResult] instance containing [AttributeService.UpdateAttributeError] if the operation fails,
      *         or `true` if the update succeeds.
      */
     fun <TValue : Any> updateRoleAttribute(
@@ -80,7 +80,7 @@ interface RoleAttributeService {
         id: UUID,
         key: Key,
         value: TValue,
-    ): Either<AttributeService.UpdateAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.UpdateAttributeError>
 
     /**
      * Updates the value of an existing attribute for a specific role entity.
@@ -89,7 +89,7 @@ interface RoleAttributeService {
      * @param entity The [RoleEntity] instance representing the role whose attribute needs to be updated.
      * @param key The [Key] identifying the attribute to be updated.
      * @param value The new value of type [TValue] to assign to the specified attribute.
-     * @return An [Either] containing [AttributeService.UpdateAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.UpdateAttributeError] if the operation fails,
      *         or `true` if the update succeeds.
      */
     fun <TValue : Any> updateRoleAttribute(
@@ -97,7 +97,7 @@ interface RoleAttributeService {
         entity: RoleEntity,
         key: Key,
         value: TValue,
-    ): Either<AttributeService.UpdateAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.UpdateAttributeError>
 
     /**
      * Updates the value of an existing attribute for a role identified by its unique ID or name.
@@ -106,7 +106,7 @@ interface RoleAttributeService {
      * @param idOrName The unique identifier or name of the role for which the attribute value will be updated.
      * @param key The key identifying the attribute to be updated.
      * @param value The new value to assign to the specified attribute.
-     * @return An [Either] instance containing [AttributeService.UpdateAttributeError] if the operation fails,
+     * @return A [GradewayResult] instance containing [AttributeService.UpdateAttributeError] if the operation fails,
      *         or `true` if the update succeeds.
      */
     fun <TValue : Any> updateRoleAttribute(
@@ -114,7 +114,7 @@ interface RoleAttributeService {
         idOrName: String,
         key: Key,
         value: TValue,
-    ): Either<AttributeService.UpdateAttributeError, SharedAttributeEntity>
+    ): GradewayResult<SharedAttributeEntity, AttributeService.UpdateAttributeError>
 
     /**
      * Removes an attribute associated with a role identified by its unique ID.
@@ -122,14 +122,14 @@ interface RoleAttributeService {
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the role from which the attribute will be removed.
      * @param key The key identifying the attribute to be removed.
-     * @return An [Either] containing [AttributeService.RemoveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.RemoveAttributeError] if the operation fails,
      *         or `true` if the update succeeds.
      */
     fun removeRoleAttribute(
         actor: Actor,
         id: UUID,
         key: Key,
-    ): Either<AttributeService.RemoveAttributeError, Unit>
+    ): GradewayResult<Unit, AttributeService.RemoveAttributeError>
 
     /**
      * Removes an attribute associated with a specific role entity.
@@ -137,14 +137,14 @@ interface RoleAttributeService {
      * @param actor The actor performing the operation.
      * @param entity The [RoleEntity] instance representing the role from which the attribute will be removed.
      * @param key The [Key] identifying the attribute to be removed.
-     * @return An [Either] containing [AttributeService.RemoveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.RemoveAttributeError] if the operation fails,
      *         or `true` if the update succeeds.
      */
     fun removeRoleAttribute(
         actor: Actor,
         entity: RoleEntity,
         key: Key,
-    ): Either<AttributeService.RemoveAttributeError, Unit>
+    ): GradewayResult<Unit, AttributeService.RemoveAttributeError>
 
     /**
      * Removes an attribute associated with a role identified by its unique ID or name.
@@ -152,53 +152,53 @@ interface RoleAttributeService {
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the role from which the attribute will be removed.
      * @param key The key identifying the attribute to be removed.
-     * @return An [Either] containing [AttributeService.RemoveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.RemoveAttributeError] if the operation fails,
      *         or `true` if the update succeeds.
      */
     fun removeRoleAttribute(
         actor: Actor,
         idOrName: String,
         key: Key,
-    ): Either<AttributeService.RemoveAttributeError, Unit>
+    ): GradewayResult<Unit, AttributeService.RemoveAttributeError>
 
     /**
      * Removes all attributes associated with a role identified by its unique ID.
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the role whose attributes should be cleared.
-     * @return An [Either] containing [AttributeService.ClearAttributesError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ClearAttributesError] if the operation fails,
      *         or `true` if the update succeeds.
      */
     fun clearRoleAttributes(
         actor: Actor,
         id: UUID,
-    ): Either<AttributeService.ClearAttributesError, Unit>
+    ): GradewayResult<Unit, AttributeService.ClearAttributesError>
 
     /**
      * Removes all attributes associated with a specific role entity.
      *
      * @param actor The actor performing the operation.
      * @param entity The [RoleEntity] instance representing the role whose attributes should be cleared.
-     * @return An [Either] containing [AttributeService.ClearAttributesError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ClearAttributesError] if the operation fails,
      *         or `true` if the update succeeds.
      */
     fun clearRoleAttributes(
         actor: Actor,
         entity: RoleEntity,
-    ): Either<AttributeService.ClearAttributesError, Unit>
+    ): GradewayResult<Unit, AttributeService.ClearAttributesError>
 
     /**
      * Removes all attributes associated with a role identified by its unique ID or name.
      *
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the role whose attributes should be cleared.
-     * @return An [Either] containing [AttributeService.ClearAttributesError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ClearAttributesError] if the operation fails,
      *         or `true` if the update succeeds.
      */
     fun clearRoleAttributes(
         actor: Actor,
         idOrName: String,
-    ): Either<AttributeService.ClearAttributesError, Unit>
+    ): GradewayResult<Unit, AttributeService.ClearAttributesError>
 
     /**
      * Determines if a role, identified by its unique ID, has an attribute associated with the specified key.
@@ -263,13 +263,13 @@ interface RoleAttributeService {
      *
      * @param id The unique identifier of the role.
      * @param key The key identifying the attribute to resolve.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or the winning [RoleAttributeEntity], or `null` if no source defines it.
      */
     fun getEffectiveRoleAttribute(
         id: UUID,
         key: Key,
-    ): Either<AttributeService.ResolveAttributeError, RoleAttributeEntity?>
+    ): GradewayResult<RoleAttributeEntity?, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves the attribute that effectively applies to the given role entity.
@@ -277,13 +277,13 @@ interface RoleAttributeService {
      *
      * @param entity The role entity.
      * @param key The key identifying the attribute to resolve.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or the winning [RoleAttributeEntity], or `null` if no source defines it.
      */
     fun getEffectiveRoleAttribute(
         entity: RoleEntity,
         key: Key,
-    ): Either<AttributeService.ResolveAttributeError, RoleAttributeEntity?>
+    ): GradewayResult<RoleAttributeEntity?, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves the attribute that effectively applies to a role identified by its unique ID or name.
@@ -291,47 +291,47 @@ interface RoleAttributeService {
      *
      * @param idOrName The unique identifier or name of the role.
      * @param key The key identifying the attribute to resolve.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or the winning [RoleAttributeEntity], or `null` if no source defines it.
      */
     fun getEffectiveRoleAttribute(
         idOrName: String,
         key: Key,
-    ): Either<AttributeService.ResolveAttributeError, RoleAttributeEntity?>
+    ): GradewayResult<RoleAttributeEntity?, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves every attribute that effectively applies to a role identified by its unique ID.
      * For each key, the winning source is chosen as described in [getEffectiveRoleAttribute].
      *
      * @param id The unique identifier of the role.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or a map of each attribute key to its winning [RoleAttributeEntity].
      */
     fun getEffectiveRoleAttributes(
         id: UUID,
-    ): Either<AttributeService.ResolveAttributeError, Map<Key, RoleAttributeEntity>>
+    ): GradewayResult<Map<Key, RoleAttributeEntity>, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves every attribute that effectively applies to the given role entity.
      * For each key, the winning source is chosen as described in [getEffectiveRoleAttribute].
      *
      * @param entity The role entity.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or a map of each attribute key to its winning [RoleAttributeEntity].
      */
     fun getEffectiveRoleAttributes(
         entity: RoleEntity,
-    ): Either<AttributeService.ResolveAttributeError, Map<Key, RoleAttributeEntity>>
+    ): GradewayResult<Map<Key, RoleAttributeEntity>, AttributeService.ResolveAttributeError>
 
     /**
      * Resolves every attribute that effectively applies to a role identified by its unique ID or name.
      * For each key, the winning source is chosen as described in [getEffectiveRoleAttribute].
      *
      * @param idOrName The unique identifier or name of the role.
-     * @return An [Either] containing [AttributeService.ResolveAttributeError] if the operation fails,
+     * @return A [GradewayResult] containing [AttributeService.ResolveAttributeError] if the operation fails,
      *         or a map of each attribute key to its winning [RoleAttributeEntity].
      */
     fun getEffectiveRoleAttributes(
         idOrName: String,
-    ): Either<AttributeService.ResolveAttributeError, Map<Key, RoleAttributeEntity>>
+    ): GradewayResult<Map<Key, RoleAttributeEntity>, AttributeService.ResolveAttributeError>
 }
