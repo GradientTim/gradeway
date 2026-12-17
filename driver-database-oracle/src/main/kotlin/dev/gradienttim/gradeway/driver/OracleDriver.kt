@@ -32,11 +32,11 @@ class OracleDriver : Driver(), DatabaseAdapter {
             default = 1521
         )
 
-        val databaseUserName = environment.string(
+        val databaseUserName = environment.stringOrNull(
             names = arrayOf("GRADEWAY_DATABASE_USER", "GRADEWAY_ORACLE_USER"),
         )
 
-        val databaseUserPassword = environment.string(
+        val databaseUserPassword = environment.stringOrNull(
             names = arrayOf("GRADEWAY_DATABASE_PASSWORD", "GRADEWAY_ORACLE_PASSWORD"),
         )
 

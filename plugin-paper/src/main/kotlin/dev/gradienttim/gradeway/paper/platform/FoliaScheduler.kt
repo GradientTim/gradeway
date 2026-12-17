@@ -11,14 +11,14 @@ import org.bukkit.plugin.java.JavaPlugin
 import java.util.concurrent.TimeUnit
 
 class FoliaScheduler(val plugin: JavaPlugin) : Scheduler {
-    override fun runTask(task: () -> Unit) {
+    override fun runTask(task: Runnable) {
         plugin.server.globalRegionScheduler.execute(plugin, task)
     }
 
-    override fun runTaskLater(delay: Long, unit: TimeUnit, task: () -> Unit): Scheduler.Task {
+    override fun runTaskLater(delay: Long, unit: TimeUnit, task: Runnable): Scheduler.Task {
         val scheduledTask = plugin.server.globalRegionScheduler.runDelayed(
             plugin,
-            { task() },
+            { task.run() },
             delay.toTicks(unit)
         )
         return FoliaGradewayTask(scheduledTask)
@@ -29,11 +29,11 @@ class FoliaScheduler(val plugin: JavaPlugin) : Scheduler {
         delayUnit: TimeUnit,
         interval: Long,
         intervalUnit: TimeUnit,
-        task: () -> Unit
+        task: Runnable
     ): Scheduler.Task {
         val scheduledTask = plugin.server.globalRegionScheduler.runAtFixedRate(
             plugin,
-            { task() },
+            { task.run() },
             delay.toTicks(delayUnit),
             interval.toTicks(intervalUnit)
         )

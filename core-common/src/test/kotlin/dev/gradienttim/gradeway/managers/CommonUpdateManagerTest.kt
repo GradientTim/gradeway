@@ -10,8 +10,6 @@ import dev.gradienttim.gradeway.update.GitHubReleaseSource
 import dev.gradienttim.gradeway.update.ReleaseSource
 import dev.gradienttim.gradeway.utilities.SemVer
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import dev.gradienttim.gradeway.utilities.result.getOrNull
-import dev.gradienttim.gradeway.utilities.result.isFailure
 import java.util.concurrent.CompletableFuture
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -33,8 +33,20 @@ interface GroupPermissionService {
         actor: Actor,
         id: UUID,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setGroupPermission
+     */
+    fun setGroupPermission(
+        actor: Actor,
+        id: UUID,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setGroupPermission(actor, id, permission, true)
 
     /**
      * Sets a specific permission for a group, identified by their associated [GroupEntity], to either enable or disabled.
@@ -50,8 +62,20 @@ interface GroupPermissionService {
         actor: Actor,
         entity: GroupEntity,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setGroupPermission
+     */
+    fun setGroupPermission(
+        actor: Actor,
+        entity: GroupEntity,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setGroupPermission(actor, entity, permission, true)
 
     /**
      * Sets a specific permission for a group, identified by their unique identifier or name, to either enable or disabled.
@@ -67,8 +91,20 @@ interface GroupPermissionService {
         actor: Actor,
         idOrName: String,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setGroupPermission
+     */
+    fun setGroupPermission(
+        actor: Actor,
+        idOrName: String,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setGroupPermission(actor, idOrName, permission, true)
 
     /**
      * Sets multiple permissions for a group, identified by their unique identifier.

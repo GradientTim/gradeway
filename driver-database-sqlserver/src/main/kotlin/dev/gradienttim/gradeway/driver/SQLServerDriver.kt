@@ -32,11 +32,11 @@ class SQLServerDriver : Driver(), DatabaseAdapter {
             default = 1433
         )
 
-        val databaseUserName = environment.string(
+        val databaseUserName = environment.stringOrNull(
             names = arrayOf("GRADEWAY_DATABASE_USER", "GRADEWAY_SQLSERVER_USER"),
         )
 
-        val databaseUserPassword = environment.string(
+        val databaseUserPassword = environment.stringOrNull(
             names = arrayOf("GRADEWAY_DATABASE_PASSWORD", "GRADEWAY_SQLSERVER_PASSWORD"),
         )
 

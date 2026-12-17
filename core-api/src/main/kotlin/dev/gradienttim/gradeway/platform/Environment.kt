@@ -11,7 +11,7 @@ interface Environment {
      * @param names The names to look up, searched in the order they are provided.
      * @return The integer value associated with the first matching name, or null if none is found.
      */
-    fun int(vararg names: String): Int?
+    fun intOrNull(vararg names: String): Int?
 
     /**
      * Retrieves a long value from the environment by searching the given names in order.
@@ -19,7 +19,7 @@ interface Environment {
      * @param names The names to look up, searched in the order they are provided.
      * @return The long value associated with the first matching name, or null if none is found.
      */
-    fun long(vararg names: String): Long?
+    fun longOrNull(vararg names: String): Long?
 
     /**
      * Retrieves a double value from the environment by searching the given names in order.
@@ -27,7 +27,7 @@ interface Environment {
      * @param names The names to look up, searched in the order they are provided.
      * @return The double value associated with the first matching name, or null if none is found.
      */
-    fun double(vararg names: String): Double?
+    fun doubleOrNull(vararg names: String): Double?
 
     /**
      * Retrieves a string value from the environment by searching the given names in order.
@@ -35,7 +35,7 @@ interface Environment {
      * @param names The names to look up, searched in the order they are provided.
      * @return The string value associated with the first matching name, or null if none is found.
      */
-    fun string(vararg names: String): String?
+    fun stringOrNull(vararg names: String): String?
 
     /**
      * Retrieves a boolean value from the environment by searching the given names in order.
@@ -43,7 +43,7 @@ interface Environment {
      * @param names The names to look up, searched in the order they are provided.
      * @return The boolean value associated with the first matching name, or null if none is found.
      */
-    fun boolean(vararg names: String): Boolean?
+    fun booleanOrNull(vararg names: String): Boolean?
 
     /**
      * Retrieves a required integer value from the environment by searching the given names in order.
@@ -97,7 +97,7 @@ interface Environment {
      * @param default The value to return if no matching name is found.
      * @return The integer value associated with the first matching name, or [default].
      */
-    fun intDefault(vararg names: String, default: Int): Int = int(*names) ?: default
+    fun intDefault(vararg names: String, default: Int): Int = intOrNull(*names) ?: default
 
     /**
      * Retrieves a long value from the environment, returning a default if no match is found.
@@ -106,7 +106,7 @@ interface Environment {
      * @param default The value to return if no matching name is found.
      * @return The long value associated with the first matching name, or [default].
      */
-    fun longDefault(vararg names: String, default: Long): Long = long(*names) ?: default
+    fun longDefault(vararg names: String, default: Long): Long = longOrNull(*names) ?: default
 
     /**
      * Retrieves a double value from the environment, returning a default if no match is found.
@@ -115,7 +115,7 @@ interface Environment {
      * @param default The value to return if no matching name is found.
      * @return The double value associated with the first matching name, or [default].
      */
-    fun doubleDefault(vararg names: String, default: Double): Double = double(*names) ?: default
+    fun doubleDefault(vararg names: String, default: Double): Double = doubleOrNull(*names) ?: default
 
     /**
      * Retrieves a string value from the environment, returning a default if no match is found.
@@ -124,7 +124,7 @@ interface Environment {
      * @param default The value to return if no matching name is found.
      * @return The string value associated with the first matching name, or [default].
      */
-    fun stringDefault(vararg names: String, default: String): String = string(*names) ?: default
+    fun stringDefault(vararg names: String, default: String): String = stringOrNull(*names) ?: default
 
     /**
      * Retrieves a boolean value from the environment, returning a default if no match is found.
@@ -133,5 +133,5 @@ interface Environment {
      * @param default The value to return if no matching name is found.
      * @return The boolean value associated with the first matching name, or [default].
      */
-    fun booleanDefault(vararg names: String, default: Boolean): Boolean = boolean(*names) ?: default
+    fun booleanDefault(vararg names: String, default: Boolean): Boolean = booleanOrNull(*names) ?: default
 }

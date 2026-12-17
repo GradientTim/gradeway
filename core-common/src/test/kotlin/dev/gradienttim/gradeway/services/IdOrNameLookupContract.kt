@@ -15,7 +15,6 @@ import dev.gradienttim.gradeway.database.models.player.PlayerPermissionsTable
 import dev.gradienttim.gradeway.database.models.player.PlayersTable
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.extensions.eqUuidStr
-import dev.gradienttim.gradeway.utilities.result.errorOrNull
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.innerJoin

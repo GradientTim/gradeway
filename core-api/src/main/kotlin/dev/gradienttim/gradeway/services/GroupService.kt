@@ -39,8 +39,30 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
     fun create(
         actor: Actor,
         name: String,
-        builder: GroupCreateSpec.() -> Unit = {},
+        builder: GroupCreateSpec.() -> Unit,
     ): GradewayResult<GroupEntity, CreateGroupError>
+
+    /**
+     * Creates a group without configuring further properties.
+     *
+     * @see create
+     */
+    fun create(
+        actor: Actor,
+        name: String,
+    ): GradewayResult<GroupEntity, CreateGroupError> = create(actor, name) {}
+
+    /**
+     * Creates a group with the properties of [spec], which is copied and not modified.
+     *
+     * @see create
+     */
+    fun create(
+        actor: Actor,
+        spec: GroupCreateSpec,
+    ): GradewayResult<GroupEntity, CreateGroupError> = create(actor, spec.name) {
+        defaultWeight = spec.defaultWeight
+    }
 
     /**
      * Deletes a group entity identified by the provided UUID.
@@ -202,6 +224,20 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
         orderBy: Set<Pair<Expression<*>, SortOrder>> = emptySet(),
         limit: Int = 20
     ): SizedIterable<GroupEntity>
+
+    /**
+     * Retrieves up to 20 groups, without filtering or ordering them.
+     *
+     * @see list
+     */
+    fun list(): SizedIterable<GroupEntity> = list(null)
+
+    /**
+     * Retrieves up to [limit] groups, without filtering or ordering them.
+     *
+     * @see list
+     */
+    fun list(limit: Int): SizedIterable<GroupEntity> = list(null, emptySet(), limit)
 
     /**
      * Associates a role with a group by their respective unique identifiers.

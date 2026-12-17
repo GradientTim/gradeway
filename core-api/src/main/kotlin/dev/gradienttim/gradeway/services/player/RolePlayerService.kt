@@ -17,6 +17,7 @@ import java.util.*
  * Service interface for managing roles assigned to players.
  * Provides methods to add, remove, pause, resume, and update roles with specific conditions or time constraints.
  */
+@Suppress("TooManyFunctions")
 interface RolePlayerService {
     /**
      * Assigns a role to a player with an optional expiration date.
@@ -32,8 +33,20 @@ interface RolePlayerService {
         actor: Actor,
         playerId: UUID,
         roleId: UUID,
-        until: Instant? = null,
+        until: Instant?,
     ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
+
+    /**
+     * Assigns a role to a player without an expiration date.
+     *
+     * @see addRole
+     */
+    fun addRole(
+        actor: Actor,
+        playerId: UUID,
+        roleId: UUID,
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        addRole(actor, playerId, roleId, null)
 
     /**
      * Assigns a specified role to a player with an optional expiration date.
@@ -49,8 +62,20 @@ interface RolePlayerService {
         actor: Actor,
         playerId: UUID,
         role: RoleEntity,
-        until: Instant? = null,
+        until: Instant?,
     ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
+
+    /**
+     * Assigns a role to a player without an expiration date.
+     *
+     * @see addRole
+     */
+    fun addRole(
+        actor: Actor,
+        playerId: UUID,
+        role: RoleEntity,
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        addRole(actor, playerId, role, null)
 
     /**
      * Assigns a specified role to a player in the system with an optional expiration date.
@@ -66,8 +91,20 @@ interface RolePlayerService {
         actor: Actor,
         player: PlayerEntity,
         roleId: UUID,
-        until: Instant? = null,
+        until: Instant?,
     ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
+
+    /**
+     * Assigns a role to a player without an expiration date.
+     *
+     * @see addRole
+     */
+    fun addRole(
+        actor: Actor,
+        player: PlayerEntity,
+        roleId: UUID,
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        addRole(actor, player, roleId, null)
 
     /**
      * Assigns a role to a player with an optional expiration date.
@@ -83,8 +120,20 @@ interface RolePlayerService {
         actor: Actor,
         player: PlayerEntity,
         role: RoleEntity,
-        until: Instant? = null,
+        until: Instant?,
     ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
+
+    /**
+     * Assigns a role to a player without an expiration date.
+     *
+     * @see addRole
+     */
+    fun addRole(
+        actor: Actor,
+        player: PlayerEntity,
+        role: RoleEntity,
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        addRole(actor, player, role, null)
 
     /**
      * Adds a role to a player identified by their ID or name, with an optional expiration time.
@@ -103,6 +152,18 @@ interface RolePlayerService {
     ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
 
     /**
+     * Assigns a role to a player without an expiration date.
+     *
+     * @see addRole
+     */
+    fun addRole(
+        actor: Actor,
+        playerIdOrName: String,
+        roleId: UUID,
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        addRole(actor, playerIdOrName, roleId, null)
+
+    /**
      * Adds a role to a player either by their unique identifier or by their name.
      * The role will be assigned until the specified expiration time.
      *
@@ -118,6 +179,18 @@ interface RolePlayerService {
         role: RoleEntity,
         untilAt: Instant?,
     ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError>
+
+    /**
+     * Assigns a role to a player without an expiration date.
+     *
+     * @see addRole
+     */
+    fun addRole(
+        actor: Actor,
+        playerIdOrName: String,
+        role: RoleEntity,
+    ): GradewayResult<PlayerRoleEntity, PlayerService.AddRoleError> =
+        addRole(actor, playerIdOrName, role, null)
 
     /**
      * Removes a role from a player in the system.

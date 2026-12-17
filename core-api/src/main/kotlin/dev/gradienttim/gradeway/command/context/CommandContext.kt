@@ -66,6 +66,7 @@ interface CommandContext<TCommandSource> {
     fun sendTranslatedMessage(source: TCommandSource, component: TranslatableComponent)
 
     companion object {
+        @JvmField
         val EMPTY_UUID = UUID(0, 0)
     }
 }

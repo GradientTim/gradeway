@@ -10,7 +10,6 @@ import dev.gradienttim.gradeway.TestScheduler
 import dev.gradienttim.gradeway.TestStores
 import dev.gradienttim.gradeway.platform.CommonLogger
 import dev.gradienttim.gradeway.platform.KnownPermissionSource
-import dev.gradienttim.gradeway.utilities.result.errorOrNull
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import java.nio.file.Files
 import java.util.*

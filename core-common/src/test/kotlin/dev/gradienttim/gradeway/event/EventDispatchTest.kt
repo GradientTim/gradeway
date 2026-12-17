@@ -20,7 +20,6 @@ import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.services.PermissionService
 import dev.gradienttim.gradeway.services.RoleService
 import dev.gradienttim.gradeway.services.track.PlayerTrackService
-import dev.gradienttim.gradeway.utilities.result.errorOrNull
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import java.util.*
 import kotlin.test.*

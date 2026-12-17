@@ -23,7 +23,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.backupCommand(
 ) {
     fun handleImport(source: TCommandSource, fileName: String, wipe: Boolean = true) {
         requestConfirmation(source, commandContext, gradeway, rootLiteral) {
-            gradeway.backups.import(fileName, wipe)
+            gradeway.backups.importBackup(fileName, wipe)
                 .onFailure { error ->
                     if (error is BackupManager.ImportError.FileNotFound) {
                         commandContext.sendTranslatedMessage(

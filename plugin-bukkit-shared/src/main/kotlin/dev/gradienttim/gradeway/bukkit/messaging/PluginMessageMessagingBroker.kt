@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap
 class PluginMessageMessagingBroker(
     private val plugin: JavaPlugin
 ) : MessagingBroker, PluginMessageListener {
-    private val listeners = ConcurrentHashMap<String, ((payload: ByteArray) -> Boolean)>()
+    private val listeners = ConcurrentHashMap<String, MessagingBroker.Handler>()
 
     override val warnNoEncryption: Boolean = true
     override val warnNoSigning: Boolean = true
@@ -62,13 +62,13 @@ class PluginMessageMessagingBroker(
         return true
     }
 
-    override fun subscribe(channel: String, handler: (payload: ByteArray) -> Boolean): Boolean {
+    override fun subscribe(channel: String, handler: MessagingBroker.Handler): Boolean {
         listeners[channel] = handler
         return true
     }
 
     override fun onPluginMessageReceived(channel: String, player: Player, message: ByteArray) {
         if (channel != MessagingConstants.SYNC_CHANNEL) return
-        listeners[channel]?.invoke(message)
+        listeners[channel]?.handle(message)
     }
 }

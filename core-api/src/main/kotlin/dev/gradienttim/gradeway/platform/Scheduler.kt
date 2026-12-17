@@ -14,19 +14,26 @@ interface Scheduler {
     /**
      * Executes the provided task immediately on the current thread.
      *
-     * @param task A lambda function representing the task to be executed.
+     * @param task The task to be executed.
      */
-    fun runTask(task: () -> Unit)
+    fun runTask(task: Runnable)
 
     /**
      * Schedules a task to be executed after a specified delay.
      *
      * @param delay The amount of time to wait before executing the task. Defaults to `1`.
      * @param unit The time unit of the delay parameter. Defaults to `TimeUnit.MILLISECONDS`.
-     * @param task The lambda function representing the task to be executed.
+     * @param task The task to be executed.
      * @return An instance of [Task] that can be used to cancel the scheduled task.
      */
-    fun runTaskLater(delay: Long = 1, unit: TimeUnit = TimeUnit.MILLISECONDS, task: () -> Unit): Task
+    fun runTaskLater(delay: Long = 1, unit: TimeUnit = TimeUnit.MILLISECONDS, task: Runnable): Task
+
+    /**
+     * Schedules a task to be executed after a delay of one millisecond.
+     *
+     * @see runTaskLater
+     */
+    fun runTaskLater(task: Runnable): Task = runTaskLater(1, TimeUnit.MILLISECONDS, task)
 
     /**
      * Schedules a task to run on a repeating timer with an optional initial delay.
@@ -35,7 +42,7 @@ interface Scheduler {
      * @param delayUnit The time unit for the delay parameter. Defaults to `TimeUnit.MILLISECONDS`.
      * @param interval The interval between consecutive executions of the task. Defaults to `1`.
      * @param intervalUnit The time unit for the period parameter. Defaults to `TimeUnit.SECONDS`.
-     * @param task The lambda function representing the task to be executed repeatedly.
+     * @param task The task to be executed repeatedly.
      * @return An instance of [Task] that can be used to cancel the scheduled task.
      */
     fun runTaskTimer(
@@ -43,8 +50,16 @@ interface Scheduler {
         delayUnit: TimeUnit = TimeUnit.MILLISECONDS,
         interval: Long = 1,
         intervalUnit: TimeUnit = TimeUnit.SECONDS,
-        task: () -> Unit
+        task: Runnable
     ): Task
+
+    /**
+     * Schedules a task to run on a repeating timer, starting after one millisecond.
+     *
+     * @see runTaskTimer
+     */
+    fun runTaskTimer(interval: Long, intervalUnit: TimeUnit, task: Runnable): Task =
+        runTaskTimer(1, TimeUnit.MILLISECONDS, interval, intervalUnit, task)
 
     /**
      * Represents a cancellable task, typically used with a scheduler to manage

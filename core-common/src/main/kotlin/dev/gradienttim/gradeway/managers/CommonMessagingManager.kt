@@ -35,7 +35,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 class CommonMessagingManager(val gradeway: CommonGradeway<*>) : MessagingManager {
     override val serverId: String = UUID.randomUUID().toString()
-    private val listeners = CopyOnWriteArrayList<(MessagingPayload) -> Unit>()
+    private val listeners = CopyOnWriteArrayList<MessagingManager.Listener>()
 
     private var broker: MessagingBroker? = null
     private var entityHookListener: ((EntityChange) -> Unit)? = null
@@ -105,7 +105,7 @@ class CommonMessagingManager(val gradeway: CommonGradeway<*>) : MessagingManager
         // being disabled/unavailable never leaves this server's own state stale. Messages that
         // come back over the broker are filtered out by serverId in handleIncoming to avoid a
         // second, duplicate local dispatch.
-        listeners.forEach { listener -> runCatching { listener(payload) } }
+        listeners.forEach { listener -> runCatching { listener.onPayload(payload) } }
 
         val currentBroker = broker ?: return false
 
@@ -118,7 +118,7 @@ class CommonMessagingManager(val gradeway: CommonGradeway<*>) : MessagingManager
         }.getOrDefault(false)
     }
 
-    override fun subscribe(listener: (MessagingPayload) -> Unit) {
+    override fun subscribe(listener: MessagingManager.Listener) {
         listeners.add(listener)
     }
 
@@ -131,7 +131,7 @@ class CommonMessagingManager(val gradeway: CommonGradeway<*>) : MessagingManager
             }
 
             val payload = ProtoBuf.decodeFromByteArray<MessagingPayload>(networkPayload.payload)
-            listeners.forEach { listener -> runCatching { listener(payload) } }
+            listeners.forEach { listener -> runCatching { listener.onPayload(payload) } }
         }.onFailure { throwable ->
             gradeway.logger.error("Failed to process an incoming messaging payload: ${throwable.localizedMessage}")
         }.isSuccess

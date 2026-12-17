@@ -17,7 +17,6 @@ import dev.gradienttim.gradeway.throwables.database.ColumnValuesTooLongThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverBlankIdentifierThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverNotFoundThrowable
 import dev.gradienttim.gradeway.throwables.driver.DriverUnsupportedAdapterThrowable
-import dev.gradienttim.gradeway.utilities.result.errorOrNull
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable

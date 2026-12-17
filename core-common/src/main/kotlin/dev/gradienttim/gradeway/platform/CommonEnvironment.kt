@@ -34,17 +34,17 @@ class CommonEnvironment(val gradeway: CommonGradeway<*>) : Environment {
         }
     }
 
-    override fun int(vararg names: String): Int? = string(*names)?.toIntOrNull()
-    override fun long(vararg names: String): Long? = string(*names)?.toLongOrNull()
-    override fun double(vararg names: String): Double? = string(*names)?.toDoubleOrNull()
-    override fun string(vararg names: String): String? = get(*names, transform = { it.toString() })
-    override fun boolean(vararg names: String): Boolean? = string(*names)?.toBooleanStrictOrNull()
+    override fun intOrNull(vararg names: String): Int? = stringOrNull(*names)?.toIntOrNull()
+    override fun longOrNull(vararg names: String): Long? = stringOrNull(*names)?.toLongOrNull()
+    override fun doubleOrNull(vararg names: String): Double? = stringOrNull(*names)?.toDoubleOrNull()
+    override fun stringOrNull(vararg names: String): String? = get(*names, transform = { it.toString() })
+    override fun booleanOrNull(vararg names: String): Boolean? = stringOrNull(*names)?.toBooleanStrictOrNull()
 
-    override fun intRequired(vararg names: String): Int = int(*names) ?: missingVariablesError(*names)
-    override fun longRequired(vararg names: String): Long = long(*names) ?: missingVariablesError(*names)
-    override fun doubleRequired(vararg names: String): Double = double(*names) ?: missingVariablesError(*names)
-    override fun stringRequired(vararg names: String): String = string(*names) ?: missingVariablesError(*names)
-    override fun booleanRequired(vararg names: String): Boolean = boolean(*names) ?: missingVariablesError(*names)
+    override fun intRequired(vararg names: String): Int = intOrNull(*names) ?: missingVariablesError(*names)
+    override fun longRequired(vararg names: String): Long = longOrNull(*names) ?: missingVariablesError(*names)
+    override fun doubleRequired(vararg names: String): Double = doubleOrNull(*names) ?: missingVariablesError(*names)
+    override fun stringRequired(vararg names: String): String = stringOrNull(*names) ?: missingVariablesError(*names)
+    override fun booleanRequired(vararg names: String): Boolean = booleanOrNull(*names) ?: missingVariablesError(*names)
 
     internal fun resolveVariableValue(name: String): Any? {
         variables[name]?.let { return it }

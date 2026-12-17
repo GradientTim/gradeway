@@ -21,7 +21,7 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the entity for which the permission is being set.
      * @param permission The name of the permission to set.
-     * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
+     * @param enabled A flag indicating whether the permission should be enabled or disabled.
      * @return An instance of [GradewayResult] containing either a [PermissionService.SetPermissionError] if an error occurs,
      *         or `true` if the update succeeds.
      */
@@ -29,8 +29,20 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
         actor: Actor,
         id: UUID,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setPermission
+     */
+    fun setPermission(
+        actor: Actor,
+        id: UUID,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setPermission(actor, id, permission, true)
 
     /**
      * Sets the specified permission for the given entity.
@@ -38,7 +50,7 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param actor The actor performing the operation.
      * @param entity The entity for which the permission is being set.
      * @param permission The name of the permission to set.
-     * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
+     * @param enabled A flag indicating whether the permission should be enabled or disabled.
      * @return An instance of [GradewayResult] containing either a [PermissionService.SetPermissionError] if an error occurs,
      *         or `true` if the update succeeds.
      */
@@ -46,8 +58,20 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
         actor: Actor,
         entity: TEntity,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setPermission
+     */
+    fun setPermission(
+        actor: Actor,
+        entity: TEntity,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setPermission(actor, entity, permission, true)
 
     /**
      * Sets the specified permission for the entity identified by the given unique identifier or name.
@@ -55,7 +79,7 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
      * @param actor The actor performing the operation.
      * @param idOrName The unique identifier or name of the entity for which the permission is being set.
      * @param permission The name of the permission to set.
-     * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
+     * @param enabled A flag indicating whether the permission should be enabled or disabled.
      * @return An instance of [GradewayResult] containing either a [PermissionService.SetPermissionError] if an error occurs,
      *         or `true` if the update succeeds.
      */
@@ -63,8 +87,20 @@ interface SharedPermissionService<TEntity, TPermissionEntity> {
         actor: Actor,
         idOrName: String,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setPermission
+     */
+    fun setPermission(
+        actor: Actor,
+        idOrName: String,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setPermission(actor, idOrName, permission, true)
 
     /**
      * Sets multiple permissions for the entity identified by the given ID.

@@ -31,7 +31,7 @@ class VelocityPluginMessageMessagingBroker(
     private val server: ProxyServer,
     private val plugin: Any
 ) : MessagingBroker {
-    private val listeners = ConcurrentHashMap<MinecraftChannelIdentifier, ((payload: ByteArray) -> Boolean)>()
+    private val listeners = ConcurrentHashMap<MinecraftChannelIdentifier, MessagingBroker.Handler>()
 
     override val warnNoEncryption: Boolean = true
     override val warnNoSigning: Boolean = true
@@ -54,7 +54,7 @@ class VelocityPluginMessageMessagingBroker(
         }
     }
 
-    override fun subscribe(channel: String, handler: (payload: ByteArray) -> Boolean): Boolean {
+    override fun subscribe(channel: String, handler: MessagingBroker.Handler): Boolean {
         if (channel == syncIdentifier.id) {
             listeners[syncIdentifier] = handler
         }
@@ -71,7 +71,7 @@ class VelocityPluginMessageMessagingBroker(
         event.result = PluginMessageEvent.ForwardResult.handled()
 
         val payload = event.data
-        val isSuccess = listeners[event.identifier]?.invoke(payload) ?: return
+        val isSuccess = listeners[event.identifier]?.handle(payload) ?: return
         if (isSuccess) {
             publish(MessagingConstants.SYNC_CHANNEL, payload)
         }

@@ -36,7 +36,7 @@ interface PermissionReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param permission The name of the permission to set.
-     * @param enabled A flag indicating whether the permission should be enabled or disabled. Defaults to true.
+     * @param enabled A flag indicating whether the permission should be enabled or disabled.
      * @return A [GradewayResult] instance which:
      *         - Contains a [PermissionService.SetPermissionError] if the operation fails, detailing reasons
      *           such as the entity not being found, or the permission already being in the requested state.
@@ -45,8 +45,19 @@ interface PermissionReference<TReference> {
     fun setPermission(
         actor: Actor,
         permission: String,
-        enabled: Boolean = true,
+        enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError>
+
+    /**
+     * Enables the specified permission, the same as passing `true` for `enabled`.
+     *
+     * @see setPermission
+     */
+    fun setPermission(
+        actor: Actor,
+        permission: String,
+    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+        setPermission(actor, permission, true)
 
     /**
      * Sets multiple permissions for the current entity.

@@ -13,7 +13,6 @@ import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.utilities.result.getOrElse
-import dev.gradienttim.gradeway.utilities.result.isFailure
 import net.kyori.adventure.key.Key
 import java.io.File
 import java.nio.file.Files

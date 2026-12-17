@@ -52,7 +52,7 @@ class PostgresMessagingBroker(val dataSource: PGSimpleDataSource) : MessagingBro
         }.isSuccess
     }
 
-    override fun subscribe(channel: String, handler: (payload: ByteArray) -> Boolean): Boolean {
+    override fun subscribe(channel: String, handler: MessagingBroker.Handler): Boolean {
         val current = session.get() ?: return false
 
         current.handlers[channel] = handler
@@ -93,12 +93,12 @@ class PostgresMessagingBroker(val dataSource: PGSimpleDataSource) : MessagingBro
         val handler = session.handlers[notification.name] ?: return
         val payload = runCatching { Base64.getDecoder().decode(notification.parameter) }.getOrNull() ?: return
 
-        runCatching { handler(payload) }
+        runCatching { handler.handle(payload) }
     }
 
     private class ListenerSession(val connection: Connection, val pgConnection: PGConnection) {
         val running = AtomicBoolean(true)
-        val handlers = ConcurrentHashMap<String, (payload: ByteArray) -> Boolean>()
+        val handlers = ConcurrentHashMap<String, MessagingBroker.Handler>()
         val pendingSubscriptions = ConcurrentLinkedQueue<String>()
         lateinit var thread: Thread
 

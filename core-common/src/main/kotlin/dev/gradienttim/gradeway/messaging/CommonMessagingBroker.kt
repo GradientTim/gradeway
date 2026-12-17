@@ -32,7 +32,7 @@ class CommonMessagingBroker(
         return driverMessagingBroker.publish(channel, tempPayload)
     }
 
-    override fun subscribe(channel: String, handler: (payload: ByteArray) -> Boolean): Boolean {
+    override fun subscribe(channel: String, handler: MessagingBroker.Handler): Boolean {
         val currentSigner = signer
         val currentCrypto = crypto
 
@@ -40,7 +40,7 @@ class CommonMessagingBroker(
             return driverMessagingBroker.subscribe(channel, handler)
         }
 
-        val wrappedHandler: (payload: ByteArray) -> Boolean = wrapped@{ incomingPayload ->
+        val wrappedHandler = MessagingBroker.Handler { incomingPayload ->
             var tempPayload: ByteArray? = incomingPayload
 
             if (currentSigner != null) {
@@ -50,8 +50,8 @@ class CommonMessagingBroker(
                 tempPayload = tempPayload?.let { currentCrypto.decrypt(it) }
             }
 
-            val payload = tempPayload ?: return@wrapped false
-            handler(payload)
+            val payload = tempPayload ?: return@Handler false
+            handler.handle(payload)
         }
 
         return driverMessagingBroker.subscribe(channel, wrappedHandler)

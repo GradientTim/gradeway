@@ -33,11 +33,11 @@ class PostgresDriver : Driver(), MessagingAdapter {
             default = 5432
         )
 
-        val databaseUserName = environment.string(
+        val databaseUserName = environment.stringOrNull(
             names = arrayOf("GRADEWAY_MESSAGING_USER", "GRADEWAY_POSTGRES_USER"),
         )
 
-        val databaseUserPassword = environment.string(
+        val databaseUserPassword = environment.stringOrNull(
             names = arrayOf("GRADEWAY_MESSAGING_PASSWORD", "GRADEWAY_POSTGRES_PASSWORD"),
         )
 

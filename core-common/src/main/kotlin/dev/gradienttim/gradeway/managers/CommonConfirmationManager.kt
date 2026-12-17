@@ -23,8 +23,8 @@ class CommonConfirmationManager(val gradeway: CommonGradeway<*>) : ConfirmationM
 
     override fun request(
         sender: UUID,
-        handler: () -> Unit,
-        onTimeout: (id: String) -> Unit
+        handler: Runnable,
+        onTimeout: ConfirmationManager.TimeoutHandler
     ): GradewayResult<String, RequestJobError> = resulted<_, RequestJobError>(RequestJobError::Unexpected) {
         val id = generateJobId()
 
@@ -32,7 +32,7 @@ class CommonConfirmationManager(val gradeway: CommonGradeway<*>) : ConfirmationM
             delay = 1L,
             unit = TimeUnit.MINUTES
         ) {
-            onTimeout(id)
+            onTimeout.onTimeout(id)
             cancel(sender, id)
         }
 
@@ -53,7 +53,7 @@ class CommonConfirmationManager(val gradeway: CommonGradeway<*>) : ConfirmationM
             }
 
             job.cancel()
-            job.handler()
+            job.handler.run()
             jobs.remove(job)
         }
 

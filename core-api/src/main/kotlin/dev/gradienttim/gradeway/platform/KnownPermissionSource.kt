@@ -23,6 +23,7 @@ fun interface KnownPermissionSource {
         /**
          * A source for platforms that have no static permission metadata (e.g. Velocity).
          */
+        @JvmField
         val NONE = KnownPermissionSource { emptyList() }
     }
 }

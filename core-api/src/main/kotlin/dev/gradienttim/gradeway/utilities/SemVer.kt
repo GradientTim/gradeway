@@ -4,7 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.utilities
 
-data class SemVer(
+data class SemVer @JvmOverloads constructor(
     val major: Int,
     val minor: Int,
     val patch: Int,
@@ -41,6 +41,7 @@ data class SemVer(
             """^($NUMERIC)\.($NUMERIC)\.($NUMERIC)(?:-($PRE_RELEASE_PATTERN))?(?:\+($BUILD_PATTERN))?$"""
         )
 
+        @JvmStatic
         fun parse(input: String): SemVer {
             val match = requireNotNull(PATTERN.matchEntire(input.trim().removePrefix("v"))) {
                 "Invalid semantic version: '$input'"

@@ -6,7 +6,6 @@ package dev.gradienttim.gradeway.bungee.listeners
 
 import dev.gradienttim.gradeway.GradewayLifecycle
 import dev.gradienttim.gradeway.audit.Actor
-import dev.gradienttim.gradeway.utilities.result.isSuccess
 import dev.gradienttim.gradeway.utilities.result.onFailure
 import net.md_5.bungee.api.event.PlayerDisconnectEvent
 import net.md_5.bungee.api.event.PostLoginEvent

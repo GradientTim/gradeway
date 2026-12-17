@@ -31,6 +31,7 @@ object TimeParser {
      * @return The resulting Instant after applying the parsed duration, or null if the input
      *         string does not contain a valid duration format.
      */
+    @JvmStatic
     fun parseToInstant(input: String, start: Instant): Instant? {
         val matches = regex.findAll(input).toList()
         if (matches.isEmpty()) {

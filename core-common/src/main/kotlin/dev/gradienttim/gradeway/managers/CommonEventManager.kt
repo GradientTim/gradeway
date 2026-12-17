@@ -5,10 +5,10 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.managers
 
 import dev.gradienttim.gradeway.event.Event
+import dev.gradienttim.gradeway.event.EventListener
 import dev.gradienttim.gradeway.event.EventPriority
 import dev.gradienttim.gradeway.event.EventSubscription
 import dev.gradienttim.gradeway.platform.Logger
-import kotlin.reflect.KClass
 
 class CommonEventManager(private val logger: Logger) : EventManager {
     private val lock = Any()
@@ -18,9 +18,9 @@ class CommonEventManager(private val logger: Logger) : EventManager {
 
     override fun <TEvent : Event<*>> subscribe(
         owner: Any,
-        type: KClass<TEvent>,
+        type: Class<TEvent>,
         priority: EventPriority,
-        listener: (TEvent) -> Unit,
+        listener: EventListener<TEvent>,
     ): EventSubscription {
         val subscription = Subscription(owner, type, priority, listener)
         synchronized(lock) {
@@ -55,9 +55,9 @@ class CommonEventManager(private val logger: Logger) : EventManager {
 
     private inner class Subscription<TEvent : Event<*>>(
         val owner: Any,
-        val type: KClass<TEvent>,
+        val type: Class<TEvent>,
         val priority: EventPriority,
-        val listener: (TEvent) -> Unit,
+        val listener: EventListener<TEvent>,
     ) : EventSubscription {
         override val isActive: Boolean
             get() = this in subscriptions
@@ -65,7 +65,7 @@ class CommonEventManager(private val logger: Logger) : EventManager {
         fun deliver(event: Event<*>) {
             if (type.isInstance(event)) {
                 @Suppress("UNCHECKED_CAST")
-                listener(event as TEvent)
+                listener.onEvent(event as TEvent)
             }
         }
 

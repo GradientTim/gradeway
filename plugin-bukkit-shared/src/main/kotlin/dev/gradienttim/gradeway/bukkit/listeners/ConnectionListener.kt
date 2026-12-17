@@ -11,7 +11,6 @@ import dev.gradienttim.gradeway.bukkit.notification.BukkitIngameNotificationPlat
 import dev.gradienttim.gradeway.bukkit.permission.GradewayPermissibleBase
 import dev.gradienttim.gradeway.messaging.payloads.*
 import dev.gradienttim.gradeway.update.UpdateMessages
-import dev.gradienttim.gradeway.utilities.result.isSuccess
 import dev.gradienttim.gradeway.utilities.result.onFailure
 import org.bukkit.Server
 import org.bukkit.entity.Player

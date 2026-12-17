@@ -21,15 +21,15 @@ interface ConfirmationManager : Disableable {
      * Schedules a task for execution and sets up a timeout handler for the task.
      *
      * @param sender The sender who requested the task.
-     * @param handler The function representing the task to be scheduled for execution.
-     * @param onTimeout The function to invoke when the task times out. Receives the task's unique identifier as a parameter.
+     * @param handler The task to run once the request is confirmed.
+     * @param onTimeout Called with the task's unique identifier when the task times out.
      * @return A GradewayResult containing a [RequestJobError] if the task scheduling fails,
      *         or a String representing the unique identifier of the scheduled task if successful.
      */
     fun request(
         sender: UUID,
-        handler: () -> Unit,
-        onTimeout: (id: String) -> Unit,
+        handler: Runnable,
+        onTimeout: TimeoutHandler,
     ): GradewayResult<String, RequestJobError>
 
     /**
@@ -60,10 +60,17 @@ interface ConfirmationManager : Disableable {
      */
     fun find(id: String): Job? = jobs.find { it.id == id }
 
+    /**
+     * Called when a requested confirmation expires before it was confirmed or cancelled.
+     */
+    fun interface TimeoutHandler {
+        fun onTimeout(id: String)
+    }
+
     data class Job(
         val id: String,
         val task: Scheduler.Task,
-        val handler: () -> Unit,
+        val handler: Runnable,
         val sender: UUID
     ) {
         fun cancel(): Boolean {

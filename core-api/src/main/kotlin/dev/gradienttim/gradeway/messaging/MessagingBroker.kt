@@ -67,10 +67,19 @@ interface MessagingBroker : Openable, Closeable {
      * @param channel The name of the channel to subscribe to. The channel acts as a logical
      * grouping for messages, and only messages associated with this channel will be forwarded
      * to the handler.
-     * @param handler A callback function that will be executed for each message received on
-     * the specified channel. The function takes a byte array representing the message payload
-     * as its argument. Returns
+     * @param handler Called with the payload of each message received on the specified channel.
      * @return A boolean indicating whether the subscription was successfully established.
      */
-    fun subscribe(channel: String, handler: (payload: ByteArray) -> Boolean): Boolean
+    fun subscribe(channel: String, handler: Handler): Boolean
+
+    /**
+     * Processes the messages of a channel subscribed to with [subscribe].
+     */
+    fun interface Handler {
+        /**
+         * @param payload The byte array containing the received message data.
+         * @return `true` if the message was processed, `false` if it was rejected.
+         */
+        fun handle(payload: ByteArray): Boolean
+    }
 }

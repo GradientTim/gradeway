@@ -14,7 +14,6 @@ import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
-import dev.gradienttim.gradeway.utilities.result.errorOrNull
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -46,12 +45,12 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
     }
 
     private fun PlayerEntity.set(value: String, attributeKey: Key = key) {
-        gradeway.attributes.addPlayerAttribute(Actor.System, this, Attribute.string(attributeKey, value))
+        gradeway.attributes.addPlayerAttribute(Actor.System, this, Attribute.ofString(attributeKey, value))
             .getOrElse { error(it.toString()) }
     }
 
     private fun RoleEntity.set(value: String, attributeKey: Key = key) {
-        gradeway.attributes.addRoleAttribute(Actor.System, this, Attribute.string(attributeKey, value))
+        gradeway.attributes.addRoleAttribute(Actor.System, this, Attribute.ofString(attributeKey, value))
             .getOrElse { error(it.toString()) }
     }
 

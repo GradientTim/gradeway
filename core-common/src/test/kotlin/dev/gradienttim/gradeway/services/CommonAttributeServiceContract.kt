@@ -16,7 +16,6 @@ import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.messaging.payloads.PlayerAttributeChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.PlayerAttributesClearedPayload
-import dev.gradienttim.gradeway.utilities.result.errorOrNull
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import net.kyori.adventure.key.Key
 import java.util.*
@@ -45,13 +44,13 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         gradeway.attributes.addPlayerAttribute(
             Actor.System,
             player,
-            Attribute.string(Key.key("gradeway:test-one"), "a"),
+            Attribute.ofString(Key.key("gradeway:test-one"), "a"),
         )
             .getOrElse { error(it.toString()) }
         gradeway.attributes.addPlayerAttribute(
             Actor.System,
             player,
-            Attribute.string(Key.key("gradeway:test-two"), "b"),
+            Attribute.ofString(Key.key("gradeway:test-two"), "b"),
         )
             .getOrElse { error(it.toString()) }
 
@@ -79,7 +78,7 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         gradeway.attributes.addPlayerAttribute(
             Actor.System,
             player,
-            Attribute.string(key, "a"),
+            Attribute.ofString(key, "a"),
         ).getOrElse { error(it.toString()) }
 
         val received = mutableListOf<MessagingPayload>()
@@ -100,10 +99,10 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         gradeway.attributes.addPlayerAttribute(
             Actor.System,
             player,
-            Attribute.string(key, "a"),
+            Attribute.ofString(key, "a"),
         ).getOrElse { error(it.toString()) }
 
-        val result = gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.string(key, "b"))
+        val result = gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.ofString(key, "b"))
 
         assertEquals(AttributeService.AddAttributeError.AttributeAlreadyExists, result.errorOrNull())
     }
@@ -116,13 +115,13 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         val maxKey = Key.key(prefix + "a".repeat(maxValueLength))
         val tooLongKey = Key.key(prefix + "a".repeat(maxValueLength + 1))
 
-        gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.string(maxKey, "value"))
+        gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.ofString(maxKey, "value"))
             .getOrElse { error(it.toString()) }
 
         assertEquals("value", gradeway.attributes.getPlayerAttribute(player, maxKey)?.value)
         assertEquals(
             AttributeService.AddAttributeError.InvalidKey,
-            gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.string(tooLongKey, "value"))
+            gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.ofString(tooLongKey, "value"))
                 .errorOrNull(),
         )
     }
@@ -131,7 +130,7 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
     fun `updateAttribute round-trips the serialized value`() {
         val player = uniquePlayer()
         val key = Key.key("gradeway:test-update")
-        gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.string(key, "before"))
+        gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.ofString(key, "before"))
             .getOrElse { error(it.toString()) }
 
         gradeway.attributes.updatePlayerAttribute(Actor.System, player, key, "after").getOrElse { error(it.toString()) }
@@ -147,7 +146,7 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         assertFalse(gradeway.attributes.hasPlayerAttribute(player, key))
         assertNull(gradeway.attributes.getPlayerAttribute(player, key))
 
-        gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.string(key, "value"))
+        gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.ofString(key, "value"))
             .getOrElse { error(it.toString()) }
 
         assertTrue(gradeway.attributes.hasPlayerAttribute(player, key))

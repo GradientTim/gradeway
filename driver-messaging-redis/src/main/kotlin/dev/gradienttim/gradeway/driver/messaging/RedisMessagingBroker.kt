@@ -52,7 +52,7 @@ class RedisMessagingBroker(
         }.isSuccess
     }
 
-    override fun subscribe(channel: String, handler: (payload: ByteArray) -> Boolean): Boolean {
+    override fun subscribe(channel: String, handler: MessagingBroker.Handler): Boolean {
         val client = redisClient ?: return false
 
         try {
@@ -65,7 +65,7 @@ class RedisMessagingBroker(
 
             val jedisPubSub = object : BinaryJedisPubSub() {
                 override fun onMessage(ch: ByteArray, message: ByteArray) {
-                    runCatching { handler(message) }
+                    runCatching { handler.handle(message) }
                 }
             }
 

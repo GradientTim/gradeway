@@ -29,11 +29,11 @@ class RedisDriver : Driver(), MessagingAdapter {
             default = 6379
         )
 
-        val messagingUserName = environment.string(
+        val messagingUserName = environment.stringOrNull(
             names = arrayOf("GRADEWAY_MESSAGING_USER", "GRADEWAY_REDIS_USER")
         )
 
-        val messagingUserPassword = environment.string(
+        val messagingUserPassword = environment.stringOrNull(
             names = arrayOf("GRADEWAY_MESSAGING_PASSWORD", "GRADEWAY_REDIS_PASSWORD")
         )
 

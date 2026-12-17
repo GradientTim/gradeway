@@ -10,11 +10,11 @@ import net.md_5.bungee.api.scheduler.ScheduledTask
 import java.util.concurrent.TimeUnit
 
 class BungeeCordScheduler(val plugin: GradewayPlugin) : Scheduler {
-    override fun runTask(task: () -> Unit) {
+    override fun runTask(task: Runnable) {
         plugin.proxy.scheduler.runAsync(plugin, task)
     }
 
-    override fun runTaskLater(delay: Long, unit: TimeUnit, task: () -> Unit): Scheduler.Task {
+    override fun runTaskLater(delay: Long, unit: TimeUnit, task: Runnable): Scheduler.Task {
         val scheduledTask = plugin.proxy.scheduler.schedule(plugin, task, delay, unit)
         return BungeeCordGradewayTask(scheduledTask)
     }
@@ -24,7 +24,7 @@ class BungeeCordScheduler(val plugin: GradewayPlugin) : Scheduler {
         delayUnit: TimeUnit,
         interval: Long,
         intervalUnit: TimeUnit,
-        task: () -> Unit
+        task: Runnable
     ): Scheduler.Task {
         // bungeecord uses one TimeUnit for delay and interval...
         val scheduledTask = plugin.proxy.scheduler.schedule(plugin, task, delay, interval, intervalUnit)

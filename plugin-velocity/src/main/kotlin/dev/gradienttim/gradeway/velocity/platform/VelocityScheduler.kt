@@ -11,11 +11,11 @@ import dev.gradienttim.gradeway.velocity.GradewayPlugin
 import java.util.concurrent.TimeUnit
 
 class VelocityScheduler(val plugin: GradewayPlugin) : Scheduler {
-    override fun runTask(task: () -> Unit) {
+    override fun runTask(task: Runnable) {
         plugin.server.scheduler.buildTask(plugin, task).schedule()
     }
 
-    override fun runTaskLater(delay: Long, unit: TimeUnit, task: () -> Unit): Scheduler.Task {
+    override fun runTaskLater(delay: Long, unit: TimeUnit, task: Runnable): Scheduler.Task {
         val scheduledTask = plugin.server.scheduler.buildTask(plugin, task)
             .delay(delay, unit)
             .schedule()
@@ -28,7 +28,7 @@ class VelocityScheduler(val plugin: GradewayPlugin) : Scheduler {
         delayUnit: TimeUnit,
         interval: Long,
         intervalUnit: TimeUnit,
-        task: () -> Unit
+        task: Runnable
     ): Scheduler.Task {
         val scheduledTask = plugin.server.scheduler.buildTask(plugin, task)
             .delay(delay, delayUnit)

@@ -4,6 +4,8 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.utilities.result
 
+import java.util.function.Consumer
+
 /**
  * Represents the outcome of an operation that can either complete successfully or fail with a typed error.
  *
@@ -18,6 +20,58 @@ package dev.gradienttim.gradeway.utilities.result
  * @param E the type of error produced by a failed result.
  */
 sealed interface GradewayResult<out T, out E> {
+    /**
+     * Whether this result is a [Success].
+     */
+    val isSuccess: Boolean
+        get() = this is Success
+
+    /**
+     * Whether this result is a [Failure].
+     */
+    val isFailure: Boolean
+        get() = this is Failure
+
+    /**
+     * Returns the successful value, or `null` if this result is a [Failure].
+     */
+    fun getOrNull(): T? = when (this) {
+        is Success -> value
+        is Failure -> null
+    }
+
+    /**
+     * Returns the failure error, or `null` if this result is a [Success].
+     */
+    fun errorOrNull(): E? = when (this) {
+        is Success -> null
+        is Failure -> error
+    }
+
+    /**
+     * Performs the given [action] with the successful value if this result is a [Success].
+     *
+     * Intended for Java. Kotlin callers should prefer the inline [onSuccess], which allows non-local returns.
+     *
+     * @return this result unchanged.
+     */
+    fun ifSuccess(action: Consumer<in T>): GradewayResult<T, E> {
+        if (this is Success) action.accept(value)
+        return this
+    }
+
+    /**
+     * Performs the given [action] with the failure error if this result is a [Failure].
+     *
+     * Intended for Java. Kotlin callers should prefer the inline [onFailure], which allows non-local returns.
+     *
+     * @return this result unchanged.
+     */
+    fun ifFailure(action: Consumer<in E>): GradewayResult<T, E> {
+        if (this is Failure) action.accept(error)
+        return this
+    }
+
     /**
      * Represents a successful [GradewayResult] containing the produced value.
      *
@@ -76,18 +130,6 @@ inline fun <T, E> GradewayResult<T, E>.onFailure(action: (E) -> Unit): GradewayR
 }
 
 /**
- * Whether this result is a [GradewayResult.Success].
- */
-val GradewayResult<*, *>.isSuccess: Boolean
-    get() = this is GradewayResult.Success
-
-/**
- * Whether this result is a [GradewayResult.Failure].
- */
-val GradewayResult<*, *>.isFailure: Boolean
-    get() = this is GradewayResult.Failure
-
-/**
  * Transforms the successful value with [transform], leaving a [GradewayResult.Failure] unchanged.
  *
  * @param T the type of the successful value.
@@ -113,28 +155,6 @@ inline fun <T, R, E> GradewayResult<T, E>.map(transform: (T) -> R): GradewayResu
 inline fun <T, E> GradewayResult<T, E>.getOrElse(onFailure: (E) -> T): T = when (this) {
     is GradewayResult.Success -> value
     is GradewayResult.Failure -> onFailure(error)
-}
-
-/**
- * Returns the successful value, or `null` if this result is a [GradewayResult.Failure].
- *
- * @param T the type of the successful value.
- * @return the successful value, or `null`.
- */
-fun <T> GradewayResult<T, *>.getOrNull(): T? = when (this) {
-    is GradewayResult.Success -> value
-    is GradewayResult.Failure -> null
-}
-
-/**
- * Returns the failure error, or `null` if this result is a [GradewayResult.Success].
- *
- * @param E the type of the failure error.
- * @return the failure error, or `null`.
- */
-fun <E> GradewayResult<*, E>.errorOrNull(): E? = when (this) {
-    is GradewayResult.Success -> null
-    is GradewayResult.Failure -> error
 }
 
 /**

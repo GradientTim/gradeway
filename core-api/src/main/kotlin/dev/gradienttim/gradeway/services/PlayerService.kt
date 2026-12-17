@@ -37,8 +37,31 @@ interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity
         actor: Actor,
         id: UUID,
         name: String,
-        builder: PlayerCreateSpec.() -> Unit = {},
+        builder: PlayerCreateSpec.() -> Unit,
     ): GradewayResult<PlayerEntity, CreatePlayerError>
+
+    /**
+     * Creates a player without configuring further properties.
+     *
+     * @see create
+     */
+    fun create(
+        actor: Actor,
+        id: UUID,
+        name: String,
+    ): GradewayResult<PlayerEntity, CreatePlayerError> = create(actor, id, name) {}
+
+    /**
+     * Creates a player with the properties of [spec], which is copied and not modified.
+     *
+     * @see create
+     */
+    fun create(
+        actor: Actor,
+        spec: PlayerCreateSpec,
+    ): GradewayResult<PlayerEntity, CreatePlayerError> = create(actor, spec.id, spec.name) {
+        weight = spec.weight
+    }
 
     /**
      * Deletes a player identified by the given unique identifier.
