@@ -4,6 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.group
 
+import dev.gradienttim.gradeway.Gradeway
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
@@ -20,8 +21,6 @@ import org.jetbrains.exposed.v1.dao.EntityBatchUpdate
 import org.jetbrains.exposed.v1.dao.java.UUIDEntity
 import org.jetbrains.exposed.v1.dao.java.UUIDEntityClass
 import org.jetbrains.exposed.v1.javatime.timestamp
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import java.time.Instant
 import java.util.*
 
@@ -33,7 +32,7 @@ object GroupsTable : UUIDTable(name = TableConstants.GROUPS_TABLE_NAME) {
     val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }
 }
 
-class DatabaseGroupEntity(id: EntityID<UUID>) : UUIDEntity(id), GroupEntity, KoinComponent {
+class DatabaseGroupEntity(id: EntityID<UUID>) : UUIDEntity(id), GroupEntity {
     companion object : UUIDEntityClass<DatabaseGroupEntity>(GroupsTable), JsonSerializable<DatabaseGroupEntity> {
         override fun serialize(data: DatabaseGroupEntity): JsonObject = buildJsonObject {
             put("id", data.id.value.toString())
@@ -57,7 +56,7 @@ class DatabaseGroupEntity(id: EntityID<UUID>) : UUIDEntity(id), GroupEntity, Koi
 
     override val target by lazy { Target.group(id.value) }
 
-    internal val permissionService: PermissionService by inject()
+    internal val permissionService: PermissionService get() = Gradeway.getOrThrow().permissions
 
     override var name by GroupsTable.name
     override var defaultWeight by GroupsTable.defaultWeight

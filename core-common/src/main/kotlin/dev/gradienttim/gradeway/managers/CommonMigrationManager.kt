@@ -25,6 +25,12 @@ class CommonMigrationManager(val gradeway: CommonGradeway<*>) : MigrationManager
         requiresWrite = false
     )
 
+    private val builtInStrategies: List<MigrationStrategy> = listOf(LuckPermsMigrationStrategy(gradeway))
+
+    override fun load(): LifecycleResult = lifecycle {
+        builtInStrategies.forEach(MigrationStrategyRegistry::register)
+    }
+
     /**
      * Removes the built-in strategies again. The registry is global, and they hold this Gradeway instance, so
      * leaving them registered would keep an unloaded instance alive and let `find` return it after a reload.
@@ -59,10 +65,4 @@ class CommonMigrationManager(val gradeway: CommonGradeway<*>) : MigrationManager
 
             gradeway.events.fire(MigrationCompletedEvent(strategy.type, fileName))
         }
-
-    private val builtInStrategies: List<MigrationStrategy> = listOf(LuckPermsMigrationStrategy(gradeway))
-
-    init {
-        builtInStrategies.forEach(MigrationStrategyRegistry::register)
-    }
 }

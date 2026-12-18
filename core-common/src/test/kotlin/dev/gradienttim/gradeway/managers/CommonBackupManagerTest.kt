@@ -95,7 +95,7 @@ class CommonBackupManagerTest {
 
     @Test
     fun `import fails on a corrupt archive`() {
-        // Referencing gradeway.backups first forces CommonBackupManager's lazy Koin instantiation,
+        // Referencing gradeway.backups first forces CommonBackupManager's lazy instantiation,
         // which is what actually creates the "backups" directory.
         val backupsDirectory = gradeway.directory.resolve("backups").createDirectories()
         val corruptFile = backupsDirectory.resolve("corrupt.tar.gz")

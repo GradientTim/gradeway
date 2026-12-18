@@ -5,12 +5,16 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.driver
 
 import dev.gradienttim.gradeway.Gradeway
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import java.net.URLClassLoader
 
-abstract class Driver : KoinComponent {
-    val gradeway: Gradeway<*> by inject()
+abstract class Driver {
+    /**
+     * The Gradeway instance this driver belongs to.
+     *
+     * The driver manager sets it before calling [load], so it cannot be used in the constructor or in property
+     * initializers.
+     */
+    lateinit var gradeway: Gradeway<*>
 
     lateinit var config: DriverConfig
     var classLoader: URLClassLoader? = null

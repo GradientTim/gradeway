@@ -41,6 +41,13 @@ public abstract interface class dev/gradienttim/gradeway/GradewayLifecycle : dev
 	public abstract fun getUpdates ()Ldev/gradienttim/gradeway/managers/UpdateManager;
 }
 
+public final class dev/gradienttim/gradeway/GradewayProvider {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/GradewayProvider;
+	public final fun getOrNull ()Ldev/gradienttim/gradeway/Gradeway;
+	public final fun register (Ldev/gradienttim/gradeway/Gradeway;)V
+	public final fun unregister ()V
+}
+
 public final class dev/gradienttim/gradeway/GradewayState : java/lang/Enum {
 	public static final field LOADED Ldev/gradienttim/gradeway/GradewayState;
 	public static final field PROCESSING Ldev/gradienttim/gradeway/GradewayState;
@@ -50,6 +57,9 @@ public final class dev/gradienttim/gradeway/GradewayState : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/gradienttim/gradeway/GradewayState;
 	public static fun values ()[Ldev/gradienttim/gradeway/GradewayState;
+}
+
+public abstract interface annotation class dev/gradienttim/gradeway/InternalGradewayApi : java/lang/annotation/Annotation {
 }
 
 public final class dev/gradienttim/gradeway/artifact/ArtifactDependency : java/lang/Record {
@@ -1053,18 +1063,19 @@ public final class dev/gradienttim/gradeway/constants/TargetConstants {
 	public static final field TRACK_STAGE Ljava/lang/String;
 }
 
-public abstract class dev/gradienttim/gradeway/driver/Driver : org/koin/core/component/KoinComponent {
+public abstract class dev/gradienttim/gradeway/driver/Driver {
 	public field config Ldev/gradienttim/gradeway/driver/DriverConfig;
+	public field gradeway Ldev/gradienttim/gradeway/Gradeway;
 	public fun <init> ()V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getClassLoader ()Ljava/net/URLClassLoader;
 	public final fun getConfig ()Ldev/gradienttim/gradeway/driver/DriverConfig;
 	public final fun getGradeway ()Ldev/gradienttim/gradeway/Gradeway;
-	public fun getKoin ()Lorg/koin/core/Koin;
 	public fun hashCode ()I
 	public fun load ()V
 	public final fun setClassLoader (Ljava/net/URLClassLoader;)V
 	public final fun setConfig (Ldev/gradienttim/gradeway/driver/DriverConfig;)V
+	public final fun setGradeway (Ldev/gradienttim/gradeway/Gradeway;)V
 	public fun unload ()V
 }
 
@@ -3448,7 +3459,7 @@ public abstract interface class dev/gradienttim/gradeway/managers/MessagingManag
 	public abstract fun onPayload (Ldev/gradienttim/gradeway/messaging/payloads/MessagingPayload;)V
 }
 
-public abstract interface class dev/gradienttim/gradeway/managers/MigrationManager : dev/gradienttim/gradeway/utilities/lifecycle/Unloadable {
+public abstract interface class dev/gradienttim/gradeway/managers/MigrationManager : dev/gradienttim/gradeway/utilities/lifecycle/Loadable, dev/gradienttim/gradeway/utilities/lifecycle/Unloadable {
 	public abstract fun migrate (Ldev/gradienttim/gradeway/strategy/MigrationStrategy;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun migrate (Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 }

@@ -29,12 +29,6 @@ import dev.gradienttim.gradeway.utilities.result.onFailure
 import kotlinx.serialization.KSerializer
 import net.kyori.adventure.text.minimessage.MiniMessage
 import org.jetbrains.exposed.v1.jdbc.Database
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.core.module.Module
-import org.koin.dsl.module
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
@@ -48,38 +42,41 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
     override val defaultPlatformConfig: TPlatformConfig,
     override val platformConfigSerializer: KSerializer<TPlatformConfig>,
     private val knownPermissionSource: KnownPermissionSource,
-) : GradewayLifecycle<TPlatformConfig>, KoinComponent {
+) : GradewayLifecycle<TPlatformConfig> {
     override val now: () -> Instant = { Instant.now() }
     override var state: GradewayState = GradewayState.UNLOADED
     override val events: EventManager = CommonEventManager(logger)
-    override val caches: Caches by inject()
+    override val caches: Caches by lazy { CommonCaches(this) }
     override val environment by lazy { CommonEnvironment(this) }
 
-    override val permissions: PermissionService by inject()
-    override val attributes: AttributeService by inject()
-    override val players: PlayerService by inject()
-    override val groups: GroupService by inject()
-    override val tracks: TrackService by inject()
-    override val roles: RoleService by inject()
-    override val logs: LogService by inject()
+    override val permissions: PermissionService by lazy { CommonPermissionService(this) }
+    override val attributes: AttributeService by lazy { CommonAttributeService(this) }
+    override val players: PlayerService by lazy { CommonPlayerService(this) }
+    override val groups: GroupService by lazy { CommonGroupService(this) }
+    override val tracks: TrackService by lazy { CommonTrackService(this) }
+    override val roles: RoleService by lazy { CommonRoleService(this) }
+    override val logs: LogService by lazy { CommonLogService(this) }
 
-    override val knownPermissions: KnownPermissionsManager by inject()
-    override val notifications: NotificationManager by inject()
-    override val confirmations: ConfirmationManager by inject()
-    override val migrations: MigrationManager by inject()
-    override val messaging: MessagingManager by inject()
-    override val databases: DatabaseManager by inject()
-    override val languages: LanguageManager by inject()
-    override val drivers: DriverManager by inject()
-    override val configs: ConfigManager<TPlatformConfig> by inject()
-    override val backups: BackupManager by inject()
-    override val updates: UpdateManager by inject()
+    override val knownPermissions: KnownPermissionsManager by lazy { CommonKnownPermissionManager() }
+    override val notifications: NotificationManager by lazy { CommonNotificationManager(this) }
+    override val confirmations: ConfirmationManager by lazy { CommonConfirmationManager(this) }
+    override val migrations: MigrationManager by lazy { CommonMigrationManager(this) }
+    override val messaging: MessagingManager by lazy {
+        CommonMessagingManager(this).apply { subscribe { payload -> handleRemoteEvent(payload) } }
+    }
+    override val databases: DatabaseManager by lazy { CommonDatabaseManager(this) }
+    override val languages: LanguageManager by lazy { CommonLanguageManager(this) }
+    override val drivers: DriverManager by lazy { CommonDriverManager(this) }
+    override val configs: ConfigManager<TPlatformConfig> by lazy { CommonConfigManager(this) }
+    override val backups: BackupManager by lazy { CommonBackupManager(this) }
+    override val updates: UpdateManager by lazy { CommonUpdateManager(this) }
 
     internal lateinit var miniMessage: MiniMessage
     internal lateinit var database: Database
 
     private var expiredRoleSweepTask: Scheduler.Task? = null
 
+    @OptIn(InternalGradewayApi::class)
     override fun load(): LifecycleResult = lifecycle {
         if (!state.allowLoad) fail(LifecycleError.AlreadyLoaded)
         state = GradewayState.PROCESSING
@@ -88,26 +85,29 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
             Files.createDirectory(directory)
         }
 
-        startKoin {
-            modules(koinModules(this@CommonGradeway))
-        }
+        GradewayProvider.register(this@CommonGradeway)
 
         configs.load().bind()
         drivers.load().bind()
         languages.load().bind()
         messaging.load().bind()
-        messaging.subscribe { payload -> handleRemoteEvent(payload) }
 
         drivers.registerDriver("console", DriverType.NOTIFICATION, ConsoleNotificationDriver())
         drivers.registerDriver("webhook", DriverType.NOTIFICATION, WebhookNotificationDriver())
         drivers.registerDriver("discord", DriverType.NOTIFICATION, DiscordNotificationDriver())
         drivers.registerDriver("slack", DriverType.NOTIFICATION, SlackNotificationDriver())
 
+        migrations.load().bind()
+
         state = GradewayState.LOADED
         events.fire(GradewayLoadedEvent())
     }.onFailure { error ->
         logger.panic(error.cause())
-        state = GradewayState.UNLOADED
+        // A rejected second load() must leave the running instance untouched.
+        if (error != LifecycleError.AlreadyLoaded) {
+            unregisterFromProvider()
+            state = GradewayState.UNLOADED
+        }
     }
 
     override fun unload(): LifecycleResult = lifecycle {
@@ -132,12 +132,14 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
         drivers.unload().bind()
         migrations.unload().bind()
 
-        stopKoin()
+        unregisterFromProvider()
 
         state = GradewayState.UNLOADED
     }.onFailure { error ->
         logger.panic(error.cause())
-        state = GradewayState.LOADED
+        if (error != LifecycleError.AlreadyUnloaded) {
+            state = GradewayState.LOADED
+        }
     }
 
     override fun reload(): LifecycleResult = lifecycle {
@@ -202,39 +204,10 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
         }
     }
 
-    private fun koinModules(gradeway: CommonGradeway<TPlatformConfig>): List<Module> {
-        return listOf(
-            module {
-                single<PermissionService> { CommonPermissionService(gradeway) }
-                single<AttributeService> { CommonAttributeService(gradeway) }
-                single<PlayerService> { CommonPlayerService(gradeway) }
-                single<GroupService> { CommonGroupService(gradeway) }
-                single<RoleService> { CommonRoleService(gradeway) }
-                single<TrackService> { CommonTrackService(gradeway) }
-                single<LogService> { CommonLogService(gradeway) }
-            },
-
-            module {
-                single<KnownPermissionsManager> { CommonKnownPermissionManager() }
-                single<NotificationManager> { CommonNotificationManager(gradeway) }
-                single<ConfirmationManager> { CommonConfirmationManager(gradeway) }
-                // createdAtStart: the migrate command looks strategies up in MigrationStrategyRegistry directly,
-                // before ever touching gradeway.migrations, so the registrations CommonMigrationManager's init
-                // block performs must already have happened - a lazily created single would run them too late.
-                single<MigrationManager>(createdAtStart = true) { CommonMigrationManager(gradeway) }
-                single<MessagingManager> { CommonMessagingManager(gradeway) }
-                single<DatabaseManager> { CommonDatabaseManager(gradeway) }
-                single<LanguageManager> { CommonLanguageManager(gradeway) }
-                single<DriverManager> { CommonDriverManager(gradeway) }
-                single<ConfigManager<TPlatformConfig>> { CommonConfigManager(gradeway) }
-                single<BackupManager> { CommonBackupManager(gradeway) }
-                single<UpdateManager> { CommonUpdateManager(gradeway) }
-            },
-
-            module {
-                single<Caches> { CommonCaches(gradeway) }
-                single<Gradeway<TPlatformConfig>> { gradeway }
-            }
-        )
+    @OptIn(InternalGradewayApi::class)
+    private fun unregisterFromProvider() {
+        if (GradewayProvider.getOrNull() === this) {
+            GradewayProvider.unregister()
+        }
     }
 }

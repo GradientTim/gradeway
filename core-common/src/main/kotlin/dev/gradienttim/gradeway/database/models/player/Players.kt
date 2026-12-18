@@ -4,6 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.player
 
+import dev.gradienttim.gradeway.Gradeway
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Target
@@ -26,8 +27,6 @@ import org.jetbrains.exposed.v1.dao.EntityBatchUpdate
 import org.jetbrains.exposed.v1.dao.java.UUIDEntity
 import org.jetbrains.exposed.v1.dao.java.UUIDEntityClass
 import org.jetbrains.exposed.v1.javatime.timestamp
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import java.time.Instant
 import java.util.*
 
@@ -48,7 +47,7 @@ object PlayersTable : UUIDTable(name = TableConstants.PLAYERS_TABLE_NAME) {
     }
 }
 
-class DatabasePlayerEntity(id: EntityID<UUID>) : UUIDEntity(id), PlayerEntity, KoinComponent {
+class DatabasePlayerEntity(id: EntityID<UUID>) : UUIDEntity(id), PlayerEntity {
     companion object : UUIDEntityClass<DatabasePlayerEntity>(PlayersTable), JsonSerializable<DatabasePlayerEntity> {
         override fun serialize(data: DatabasePlayerEntity): JsonObject = buildJsonObject {
             put("id", data.id.value.toString())
@@ -81,10 +80,10 @@ class DatabasePlayerEntity(id: EntityID<UUID>) : UUIDEntity(id), PlayerEntity, K
 
     override val target by lazy { Target.player(id.value) }
 
-    internal val trackService: TrackService by inject()
-    internal val playerService: PlayerService by inject()
-    internal val attributeService: AttributeService by inject()
-    internal val permissionService: PermissionService by inject()
+    internal val trackService: TrackService get() = Gradeway.getOrThrow().tracks
+    internal val playerService: PlayerService get() = Gradeway.getOrThrow().players
+    internal val attributeService: AttributeService get() = Gradeway.getOrThrow().attributes
+    internal val permissionService: PermissionService get() = Gradeway.getOrThrow().permissions
 
     override var name by PlayersTable.name
     override var weight by PlayersTable.weight
