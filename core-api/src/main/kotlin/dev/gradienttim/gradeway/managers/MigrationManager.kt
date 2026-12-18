@@ -5,6 +5,7 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.managers
 
 import dev.gradienttim.gradeway.strategy.MigrationStrategy
+import dev.gradienttim.gradeway.utilities.lifecycle.Loadable
 import dev.gradienttim.gradeway.utilities.lifecycle.Unloadable
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 
@@ -29,7 +30,7 @@ import dev.gradienttim.gradeway.utilities.result.GradewayResult
  * - `StrategyNotRegistered`: Indicates that a strategy for the specified type has not been registered.
  * - `Unexpected`: Encapsulates an exception that occurred during the migration process.
  */
-interface MigrationManager : Unloadable {
+interface MigrationManager : Loadable, Unloadable {
     /**
      * Performs a migration operation based on the specified migration type and file name.
      *

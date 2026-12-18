@@ -4,6 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.permission
 
+import dev.gradienttim.gradeway.Gradeway
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
@@ -16,8 +17,6 @@ import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.dao.java.UUIDEntity
 import org.jetbrains.exposed.v1.dao.java.UUIDEntityClass
 import org.jetbrains.exposed.v1.javatime.timestamp
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import java.time.Instant
 import java.util.*
 
@@ -30,7 +29,7 @@ object PermissionTemplatesTable : UUIDTable(name = TableConstants.PERMISSION_TEM
     val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }
 }
 
-class DatabasePermissionTemplateEntity(id: EntityID<UUID>) : UUIDEntity(id), PermissionTemplateEntity, KoinComponent {
+class DatabasePermissionTemplateEntity(id: EntityID<UUID>) : UUIDEntity(id), PermissionTemplateEntity {
     companion object : UUIDEntityClass<DatabasePermissionTemplateEntity>(PermissionTemplatesTable),
         JsonSerializable<DatabasePermissionTemplateEntity> {
         override fun serialize(data: DatabasePermissionTemplateEntity): JsonObject = buildJsonObject {
@@ -57,7 +56,7 @@ class DatabasePermissionTemplateEntity(id: EntityID<UUID>) : UUIDEntity(id), Per
 
     override val target by lazy { Target.permissionTemplate(id.value) }
 
-    internal val permissionService: PermissionService by inject()
+    internal val permissionService: PermissionService get() = Gradeway.getOrThrow().permissions
 
     override var name by PermissionTemplatesTable.name
     override var assignedTo by PermissionTemplatesTable.assignedTo

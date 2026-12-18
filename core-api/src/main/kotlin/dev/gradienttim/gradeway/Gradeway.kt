@@ -6,7 +6,6 @@ package dev.gradienttim.gradeway
 
 import dev.gradienttim.gradeway.configs.PlatformConfig
 import dev.gradienttim.gradeway.services.*
-import org.koin.mp.KoinPlatform
 
 /**
  * Core interface representing the Gradeway system, which provides services for managing roles
@@ -121,25 +120,20 @@ interface Gradeway<TPlatformConfig : PlatformConfig> {
 
     companion object {
         /**
-         * Attempts to retrieve an instance of the Gradeway class if available from the Koin dependency injection framework.
-         * Returns null if the instance is not found or if Koin has not been initialized.
+         * Returns the currently loaded Gradeway instance.
          *
-         * @return An instance of Gradeway or null if it is unavailable.
+         * @return The Gradeway instance, or null if Gradeway is not loaded.
          */
         @JvmStatic
-        fun getOrNull(): Gradeway<*>? = KoinPlatform.getKoinOrNull()?.getOrNull<Gradeway<*>>()
+        fun getOrNull(): Gradeway<*>? = GradewayProvider.getOrNull()
 
         /**
-         * Retrieves an instance of the Gradeway class or throws an exception if it's unavailable.
-         *
-         * This method is used to get the global Gradeway instance from the Koin dependency injection framework.
-         * If the instance is not found or if Koin is not initialized, an error is thrown.
+         * Returns the currently loaded Gradeway instance or throws if there is none.
          *
          * @return The Gradeway instance.
-         * @throws IllegalStateException if the Gradeway instance or the global Koin scope is not initialized.
+         * @throws IllegalStateException if Gradeway is not loaded.
          */
         @JvmStatic
-        fun getOrThrow(): Gradeway<*> = getOrNull()
-            ?: error("The global Koin scope or the Gradeway instance was not initialized yet.")
+        fun getOrThrow(): Gradeway<*> = getOrNull() ?: error("Gradeway is not loaded.")
     }
 }

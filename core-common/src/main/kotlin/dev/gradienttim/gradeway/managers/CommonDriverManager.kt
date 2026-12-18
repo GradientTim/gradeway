@@ -64,6 +64,7 @@ class CommonDriverManager(val gradeway: CommonGradeway<*>) : DriverManager {
     }
 
     override fun registerDriver(id: String, type: DriverType, driver: Driver): Boolean {
+        driver.gradeway = gradeway
         driver.config = DriverConfig(id = id, type = type, entry = driver::class.qualifiedName ?: id)
 
         if (!drivers.add(driver)) {
@@ -101,6 +102,7 @@ class CommonDriverManager(val gradeway: CommonGradeway<*>) : DriverManager {
             val driverClass = Class.forName(config.entry, true, driverClassLoader)
             val driver = driverClass.getDeclaredConstructor().newInstance() as Driver
 
+            driver.gradeway = gradeway
             driver.config = config
             driver.classLoader = driverClassLoader
 

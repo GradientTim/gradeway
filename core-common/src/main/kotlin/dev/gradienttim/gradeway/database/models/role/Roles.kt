@@ -4,6 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.role
 
+import dev.gradienttim.gradeway.Gradeway
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Target
@@ -25,8 +26,6 @@ import org.jetbrains.exposed.v1.dao.EntityBatchUpdate
 import org.jetbrains.exposed.v1.dao.java.UUIDEntity
 import org.jetbrains.exposed.v1.dao.java.UUIDEntityClass
 import org.jetbrains.exposed.v1.javatime.timestamp
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import java.time.Instant
 import java.util.*
 
@@ -39,7 +38,7 @@ object RolesTable : UUIDTable(name = TableConstants.ROLES_TABLE_NAME) {
     val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }
 }
 
-class DatabaseRoleEntity(id: EntityID<UUID>) : UUIDEntity(id), RoleEntity, KoinComponent {
+class DatabaseRoleEntity(id: EntityID<UUID>) : UUIDEntity(id), RoleEntity {
     companion object : UUIDEntityClass<DatabaseRoleEntity>(RolesTable), JsonSerializable<DatabaseRoleEntity> {
         override fun serialize(data: DatabaseRoleEntity): JsonObject = buildJsonObject {
             put("id", data.id.value.toString())
@@ -63,10 +62,10 @@ class DatabaseRoleEntity(id: EntityID<UUID>) : UUIDEntity(id), RoleEntity, KoinC
         }
     }
 
-    internal val roleService: RoleService by inject()
-    internal val groupService: GroupService by inject()
-    internal val attributeService: AttributeService by inject()
-    internal val permissionService: PermissionService by inject()
+    internal val roleService: RoleService get() = Gradeway.getOrThrow().roles
+    internal val groupService: GroupService get() = Gradeway.getOrThrow().groups
+    internal val attributeService: AttributeService get() = Gradeway.getOrThrow().attributes
+    internal val permissionService: PermissionService get() = Gradeway.getOrThrow().permissions
 
     override val target by lazy { Target.role(id.value) }
 

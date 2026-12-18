@@ -109,19 +109,21 @@ and apply the `gradeway-shadow` convention plugin (it shades the `shadow`/runtim
 ### Dependency injection and lifecycle
 
 `CommonGradeway<TPlatformConfig>` (`core-common/.../CommonGradeway.kt`) is the root object each platform plugin
-constructs and owns. It uses Koin (`startKoin`/`stopKoin`) to wire every
-`Common*` implementation to its `core-api` interface, generic over the platform's own config type
-(`BukkitPlatformConfig`, `VelocityPlatformConfig`, etc. - see `ConfigManager<TPlatformConfig>`). Lifecycle is explicit
-and ordered: `load()` starts Koin and loads configs → drivers → languages → messaging, then registers the built-in
-notification drivers; `enable()`/`disable()` toggle databases, messaging, notifications and updates (plus the
-expired-role sweep task) without tearing down Koin; `reload()` re-reads configs and reloads messaging, languages,
-notifications and updates; `unload()` clears stores and caches, reverses `load()` and calls
-`stopKoin()` (not `koin.close()` - `stopKoin()`
-also deregisters from Koin's global context, which a plain `close()` doesn't, so a second
-`load()` in the same JVM - e.g., a plugin disable/enable cycle - would otherwise fail with
-`KoinApplicationAlreadyStartedException`). `GradewayState` gates re-entrant calls (`allowLoad`/
-`allowUnload`). Managers that must register things eagerly (e.g. `MigrationManager`) use
-`single(createdAtStart = true)`.
+constructs and owns. It creates every `Common*` implementation of a `core-api` interface itself with `by lazy`, generic
+over the platform's own config type (`BukkitPlatformConfig`, `VelocityPlatformConfig`, etc. - see
+`ConfigManager<TPlatformConfig>`). They are created once per `CommonGradeway` and survive `unload()`, so anything a
+manager or service sets up for a load cycle belongs in `load()`/`unload()`, not in `init`. `load()` registers the
+instance in `GradewayProvider` (`core-api`), which backs `Gradeway.getOrNull()`/`getOrThrow()` and is how database
+entities reach their services; `unload()` or a failed `load()` unregisters it. `register`/`unregister` are marked
+`@InternalGradewayApi`. Drivers get their `gradeway` from the driver manager right before `Driver.load()`, so they can't
+use it in their constructor or property initializers.
+
+Lifecycle is explicit and ordered: `load()` registers the instance and loads configs → drivers → languages → messaging,
+then registers the built-in notification drivers and loads migrations (the migrate command reads
+`MigrationStrategyRegistry` directly, so the built-in strategies must be registered by then); `enable()`/`disable()`
+toggle databases, messaging, notifications and updates (plus the expired-role sweep task); `reload()` re-reads configs
+and reloads messaging, languages, notifications and updates; `unload()` clears stores and caches, reverses `load()` and
+unregisters the instance. `GradewayState` gates re-entrant calls (`allowLoad`/`allowUnload`).
 
 ### Error handling
 
