@@ -51,7 +51,7 @@ abstract class IdOrNameLookupContract(databaseDriver: () -> Driver) {
         val id = UUID.randomUUID()
         gradeway.players.create(Actor.System, id, "player").getOrElse { error(it.toString()) }
 
-        val result = gradeway.players.setPermission(Actor.System, id.toString(), "bla.test", true)
+        val result = gradeway.playerPermissions.setPermission(Actor.System, id.toString(), "bla.test", true)
 
         assertNull(result.errorOrNull())
     }
@@ -64,13 +64,13 @@ abstract class IdOrNameLookupContract(databaseDriver: () -> Driver) {
         val permission = gradeway.permissions
             .createPermission(Actor.System, "bla.test", PermissionEntity.Type.EQUALS)
             .getOrElse { error(it.toString()) }
-        val template = gradeway.permissions.createTemplate(Actor.System, "template").getOrElse { error(it.toString()) }
+        val template = gradeway.templates.createTemplate(Actor.System, "template").getOrElse { error(it.toString()) }
 
         assertEquals(role.id, gradeway.roles.findByIdOrName(role.id.toString())?.id)
         assertEquals(group.id, gradeway.groups.findByIdOrName(group.id.toString())?.id)
         assertEquals(track.id, gradeway.tracks.findTrackByIdOrSlug(track.id.toString())?.id)
         assertEquals(permission.id, gradeway.permissions.findPermissionByIdOrValue(permission.id.toString())?.id)
-        assertEquals(template.id, gradeway.permissions.findTemplateByIdOrName(template.id.toString())?.id)
+        assertEquals(template.id, gradeway.templates.findTemplateByIdOrName(template.id.toString())?.id)
     }
 
     @Test
@@ -78,7 +78,7 @@ abstract class IdOrNameLookupContract(databaseDriver: () -> Driver) {
         val id = UUID.randomUUID()
         gradeway.players.create(Actor.System, id, "player").getOrElse { error(it.toString()) }
         gradeway.players.create(Actor.System, UUID.randomUUID(), "player2").getOrElse { error(it.toString()) }
-        gradeway.players.setPermission(Actor.System, id, "bla.test", true).getOrElse { error(it.toString()) }
+        gradeway.playerPermissions.setPermission(Actor.System, id, "bla.test", true).getOrElse { error(it.toString()) }
 
         fun listFor(scope: String) = transaction(gradeway.database) {
             PlayerPermissionsTable

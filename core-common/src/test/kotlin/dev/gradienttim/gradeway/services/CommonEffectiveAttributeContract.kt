@@ -15,6 +15,7 @@ import dev.gradienttim.gradeway.entity.player.CommonPlayerRoleEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.query.loaded
+import dev.gradienttim.gradeway.services.shared.SharedAttributeService
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -49,12 +50,12 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
     }
 
     private fun PlayerEntity.set(value: String, attributeKey: Key = key) {
-        gradeway.attributes.addPlayerAttribute(Actor.System, this, Attribute.ofString(attributeKey, value))
+        gradeway.playerAttributes.addAttribute(Actor.System, this, Attribute.ofString(attributeKey, value))
             .getOrElse { error(it.toString()) }
     }
 
     private fun RoleEntity.set(value: String, attributeKey: Key = key) {
-        gradeway.attributes.addRoleAttribute(Actor.System, this, Attribute.ofString(attributeKey, value))
+        gradeway.roleAttributes.addAttribute(Actor.System, this, Attribute.ofString(attributeKey, value))
             .getOrElse { error(it.toString()) }
     }
 
@@ -67,7 +68,7 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
     }
 
     private fun effectivePlayerValue(player: PlayerEntity): String? =
-        gradeway.attributes.getEffectivePlayerAttribute(player, key).getOrElse { error(it.toString()) }?.value
+        gradeway.playerAttributes.getEffectiveAttribute(player, key).getOrElse { error(it.toString()) }?.value
 
     @Test
     fun `the player's own attribute wins over its roles`() {
@@ -119,7 +120,7 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
         grandparent.set("grandparent")
         player.grant(role)
 
-        val attribute = gradeway.attributes.getEffectivePlayerAttribute(player, key).getOrElse { error(it.toString()) }
+        val attribute = gradeway.playerAttributes.getEffectiveAttribute(player, key).getOrElse { error(it.toString()) }
 
         assertEquals("grandparent", attribute?.value)
     }
@@ -156,9 +157,9 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
 
     @Test
     fun `an unknown player is reported as not found`() {
-        val result = gradeway.attributes.getEffectivePlayerAttribute(UUID.randomUUID(), key)
+        val result = gradeway.playerAttributes.getEffectiveAttribute(UUID.randomUUID(), key)
 
-        assertEquals(AttributeService.ResolveAttributeError.EntityNotFound, result.errorOrNull())
+        assertEquals(SharedAttributeService.ResolveAttributeError.EntityNotFound, result.errorOrNull())
     }
 
     @Test
@@ -176,7 +177,7 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
         parent.set("parent", parentOnlyKey)
         player.grant(role)
 
-        val attributes = gradeway.players.getEffectiveAttributes(player).getOrElse { error(it.toString()) }
+        val attributes = gradeway.playerAttributes.getEffectiveAttributes(player).getOrElse { error(it.toString()) }
 
         assertEquals(
             mapOf(key to "player", otherKey to "role", parentOnlyKey to "parent"),
@@ -192,7 +193,7 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
         role.set("role")
         parent.set("parent")
 
-        val attribute = gradeway.roles.getEffectiveAttribute(role, key).getOrElse { error(it.toString()) }
+        val attribute = gradeway.roleAttributes.getEffectiveAttribute(role, key).getOrElse { error(it.toString()) }
 
         assertEquals("role", attribute?.value)
     }
@@ -205,7 +206,7 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
         player.grant(role)
         assertEquals("before", effectivePlayerValue(player))
 
-        gradeway.attributes.updateRoleAttribute(Actor.System, role, key, "after").getOrElse { error(it.toString()) }
+        gradeway.roleAttributes.updateAttribute(Actor.System, role, key, "after").getOrElse { error(it.toString()) }
 
         assertEquals("after", effectivePlayerValue(player))
     }
@@ -245,13 +246,13 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
         val role = createRole()
         val parent = createRole()
         parent.set("parent")
-        assertNull(gradeway.attributes.getEffectiveRoleAttribute(role, key).getOrElse { error(it.toString()) })
+        assertNull(gradeway.roleAttributes.getEffectiveAttribute(role, key).getOrElse { error(it.toString()) })
 
         role.inherit(parent)
 
         assertEquals(
             "parent",
-            gradeway.attributes.getEffectiveRoleAttribute(role, key).getOrElse { error(it.toString()) }?.value,
+            gradeway.roleAttributes.getEffectiveAttribute(role, key).getOrElse { error(it.toString()) }?.value,
         )
     }
 
@@ -265,7 +266,7 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
         lowParent.set("low")
         highParent.set("high")
 
-        val attributes = gradeway.attributes.getEffectiveRoleAttributes(role).getOrElse { error(it.toString()) }
+        val attributes = gradeway.roleAttributes.getEffectiveAttributes(role).getOrElse { error(it.toString()) }
 
         assertEquals("high", attributes[key]?.value)
     }

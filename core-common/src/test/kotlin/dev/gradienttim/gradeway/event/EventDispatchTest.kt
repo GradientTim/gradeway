@@ -17,9 +17,9 @@ import dev.gradienttim.gradeway.events.role.RoleCreatedEvent
 import dev.gradienttim.gradeway.events.role.RoleRenamedEvent
 import dev.gradienttim.gradeway.managers.subscribe
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
-import dev.gradienttim.gradeway.services.PermissionService
 import dev.gradienttim.gradeway.services.RoleService
 import dev.gradienttim.gradeway.services.track.PlayerTrackService
+import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import java.util.*
 import kotlin.test.*
@@ -110,7 +110,7 @@ class EventDispatchTest {
     fun `permission events identify their subject`() {
         val role = gradeway.roles.create(Actor.System, uniqueName("role")).getOrElse { error(it.toString()) }
 
-        gradeway.permissions.setRolePermission(Actor.System, role, "gradeway.test", true)
+        gradeway.rolePermissions.setPermission(Actor.System, role, "gradeway.test", true)
             .getOrElse { error(it.toString()) }
 
         val assigned = firedOf<PermissionsAssignedEvent>().single()
@@ -123,10 +123,10 @@ class EventDispatchTest {
         val role = gradeway.roles.create(Actor.System, uniqueName("role")).getOrElse { error(it.toString()) }
         cancel<PermissionsAssignEvent>()
 
-        val result = gradeway.permissions.setRolePermission(Actor.System, role, "gradeway.test", true)
+        val result = gradeway.rolePermissions.setPermission(Actor.System, role, "gradeway.test", true)
 
-        assertEquals(PermissionService.SetPermissionError.Cancelled, result.errorOrNull())
-        assertFalse(gradeway.permissions.hasRolePermission(role, "gradeway.test"))
+        assertEquals(SharedPermissionService.SetPermissionError.Cancelled, result.errorOrNull())
+        assertFalse(gradeway.rolePermissions.hasPermission(role, "gradeway.test"))
     }
 
     @Test

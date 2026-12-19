@@ -63,55 +63,55 @@ class CommonRoleEntity(
         gradeway.groups.removeRoleFromGroup(actor, entity, this)
 
     override fun <TValue : Any> addAttribute(actor: Actor, attribute: Attribute<TValue>) =
-        gradeway.attributes.addRoleAttribute(actor, this, attribute)
+        gradeway.roleAttributes.addAttribute(actor, this, attribute)
 
     override fun <TValue : Any> updateAttribute(actor: Actor, key: Key, value: TValue) =
-        gradeway.attributes.updateRoleAttribute(actor, this, key, value)
+        gradeway.roleAttributes.updateAttribute(actor, this, key, value)
 
-    override fun removeAttribute(actor: Actor, key: Key) = gradeway.attributes.removeRoleAttribute(actor, this, key)
-    override fun clearAttributes(actor: Actor) = gradeway.attributes.clearRoleAttributes(actor, this)
+    override fun removeAttribute(actor: Actor, key: Key) = gradeway.roleAttributes.removeAttribute(actor, this, key)
+    override fun clearAttributes(actor: Actor) = gradeway.roleAttributes.clearAttributes(actor, this)
 
-    override fun hasAttribute(key: Key) = gradeway.attributes.hasRoleAttribute(this, key)
-    override fun getAttribute(key: Key) = gradeway.attributes.getRoleAttribute(this, key)
+    override fun hasAttribute(key: Key) = gradeway.roleAttributes.hasAttribute(this, key)
+    override fun getAttribute(key: Key) = gradeway.roleAttributes.getAttribute(this, key)
 
     override fun setPermission(actor: Actor, permission: String, enabled: Boolean) =
-        gradeway.permissions.setRolePermission(actor, this, permission, enabled)
+        gradeway.rolePermissions.setPermission(actor, this, permission, enabled)
 
     override fun setPermissions(actor: Actor, permissions: Map<String, Boolean>) =
-        gradeway.permissions.setRolePermissions(actor, this, permissions)
+        gradeway.rolePermissions.setPermissions(actor, this, permissions)
 
     override fun unsetPermission(
         actor: Actor,
         permission: String,
-    ) = gradeway.permissions.unsetRolePermission(actor, this, permission)
+    ) = gradeway.rolePermissions.unsetPermission(actor, this, permission)
 
     override fun unsetPermissions(actor: Actor, permissions: Collection<String>) =
-        gradeway.permissions.unsetRolePermissions(actor, this, permissions)
+        gradeway.rolePermissions.unsetPermissions(actor, this, permissions)
 
-    override fun clearPermissions(actor: Actor) = gradeway.permissions.clearRolePermissions(actor, this)
+    override fun clearPermissions(actor: Actor) = gradeway.rolePermissions.clearPermissions(actor, this)
 
-    override fun hasPermission(permission: String) = gradeway.permissions.hasRolePermission(this, permission)
+    override fun hasPermission(permission: String) = gradeway.rolePermissions.hasPermission(this, permission)
     override fun hasAnyPermissions(permissions: Collection<String>) =
-        gradeway.permissions.hasRoleAnyPermissions(this, permissions)
+        gradeway.rolePermissions.hasAnyPermissions(this, permissions)
 
     override fun hasAllPermissions(permissions: Collection<String>) =
-        gradeway.permissions.hasRoleAllPermissions(this, permissions)
+        gradeway.rolePermissions.hasAllPermissions(this, permissions)
 
-    override fun linkTemplate(actor: Actor, id: UUID) = gradeway.permissions.linkTemplateToRole(actor, id, this).map { }
+    override fun linkTemplate(actor: Actor, id: UUID) = gradeway.templates.linkTemplateToRole(actor, id, this).map { }
     override fun linkTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.linkTemplateToRole(actor, entity, this).map { }
+        gradeway.templates.linkTemplateToRole(actor, entity, this).map { }
 
-    override fun unlinkTemplate(actor: Actor, id: UUID) = gradeway.permissions.unlinkTemplateFromRole(actor, id, this)
+    override fun unlinkTemplate(actor: Actor, id: UUID) = gradeway.templates.unlinkTemplateFromRole(actor, id, this)
     override fun unlinkTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.unlinkTemplateFromRole(actor, entity, this)
+        gradeway.templates.unlinkTemplateFromRole(actor, entity, this)
 
-    override fun applyTemplate(actor: Actor, id: UUID) = gradeway.permissions.applyTemplateToRole(actor, id, this)
+    override fun applyTemplate(actor: Actor, id: UUID) = gradeway.templates.applyTemplateToRole(actor, id, this)
     override fun applyTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.applyTemplateToRole(actor, entity, this)
+        gradeway.templates.applyTemplateToRole(actor, entity, this)
 
-    override fun revokeTemplate(actor: Actor, id: UUID) = gradeway.permissions.revokeTemplateFromRole(actor, id, this)
+    override fun revokeTemplate(actor: Actor, id: UUID) = gradeway.templates.revokeTemplateFromRole(actor, id, this)
     override fun revokeTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.revokeTemplateFromRole(actor, entity, this)
+        gradeway.templates.revokeTemplateFromRole(actor, entity, this)
 }
 
 fun RoleRow.toApi(gradeway: CommonGradeway<*>): CommonRoleEntity = CommonRoleEntity(gradeway, this)

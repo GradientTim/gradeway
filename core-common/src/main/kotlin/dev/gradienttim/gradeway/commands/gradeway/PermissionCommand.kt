@@ -21,6 +21,7 @@ import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
 import dev.gradienttim.gradeway.extensions.eqUuidStr
 import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.PermissionService.*
+import dev.gradienttim.gradeway.services.PermissionTemplateService.*
 import dev.gradienttim.gradeway.utilities.result.onFailure
 import dev.gradienttim.gradeway.utilities.result.onSuccess
 import net.kyori.adventure.text.Component
@@ -399,7 +400,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                     val actor = context.sourceToActor(source)
                     val name = stringParam("name")
 
-                    gradeway.permissions.createTemplate(actor, name)
+                    gradeway.templates.createTemplate(actor, name)
                         .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is CreateTemplateError.InvalidName) {
@@ -447,7 +448,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                     val actor = context.sourceToActor(source)
                     val id = stringParam("idOrName")
 
-                    val template = gradeway.permissions.findTemplateByIdOrName(id)
+                    val template = gradeway.templates.findTemplateByIdOrName(id)
                     if (template == null) {
                         context.sendTranslatedMessage(
                             source,
@@ -460,7 +461,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                     }
 
                     requestConfirmation(source, context, gradeway, rootLiteral) {
-                        gradeway.permissions.deleteTemplate(actor, template.id)
+                        gradeway.templates.deleteTemplate(actor, template.id)
                             .onFailure { error ->
                                 if (context.sendIfCancelled(source, error)) return@requestConfirmation
                                 if (error is DeleteTemplateError.EntityNotFound) {
@@ -512,7 +513,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                             val idOrName = stringParam("idOrName")
                             val value = stringParam("value")
 
-                            gradeway.permissions.setTemplateName(actor, idOrName, value)
+                            gradeway.templates.setTemplateName(actor, idOrName, value)
                                 .onFailure { error ->
                                     if (context.sendIfCancelled(source, error)) return@execute
                                     if (error is SetNameTemplateError.EntityNotFound) {
@@ -600,7 +601,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                                 return@execute
                             }
 
-                            gradeway.permissions.setTemplateAssignedTo(actor, idOrName, assignedTo)
+                            gradeway.templates.setTemplateAssignedTo(actor, idOrName, assignedTo)
                                 .onFailure { error ->
                                     if (context.sendIfCancelled(source, error)) return@execute
                                     if (error is SetAssignedToTemplateError.EntityNotFound) {
@@ -721,7 +722,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                     val idOrName = stringParam("idOrName")
                     val permissionIdOrValue = stringParam("permissionIdOrValue")
 
-                    gradeway.permissions.addPermissionToTemplate(actor, idOrName, permissionIdOrValue)
+                    gradeway.templates.addPermissionToTemplate(actor, idOrName, permissionIdOrValue)
                         .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is AddPermissionToTemplateError.EntityNotFound) {
@@ -795,7 +796,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                     val idOrName = stringParam("idOrName")
                     val permissionIdOrValue = stringParam("permissionIdOrValue")
 
-                    gradeway.permissions.removePermissionFromTemplate(actor, idOrName, permissionIdOrValue)
+                    gradeway.templates.removePermissionFromTemplate(actor, idOrName, permissionIdOrValue)
                         .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@execute
                             if (error is RemovePermissionFromTemplateError.EntityNotFound) {
@@ -866,7 +867,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                 val idOrName = stringParam("idOrName")
 
                 requestConfirmation(source, context, gradeway, rootLiteral) {
-                    gradeway.permissions.clearPermissionsFromTemplate(actor, idOrName)
+                    gradeway.templates.clearPermissionsFromTemplate(actor, idOrName)
                         .onFailure { error ->
                             if (context.sendIfCancelled(source, error)) return@requestConfirmation
                             if (error is ClearPermissionsFromTemplateError.EntityNotFound) {

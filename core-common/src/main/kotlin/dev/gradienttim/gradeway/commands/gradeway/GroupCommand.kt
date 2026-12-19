@@ -348,27 +348,27 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
                     entityType = "group",
                     context = commandContext,
                     handleSetPermission = { actor, idOrName, permission, status ->
-                        gradeway.groups.setPermission(actor, idOrName, permission, status)
+                        gradeway.groupPermissions.setPermission(actor, idOrName, permission, status)
                     },
                     handleUnsetPermission = { actor, idOrName, permission ->
-                        gradeway.groups.unsetPermission(
+                        gradeway.groupPermissions.unsetPermission(
                             actor,
                             idOrName,
                             permission
                         )
                     },
-                    handleClearPermissions = { actor, idOrName -> gradeway.groups.clearPermissions(actor, idOrName) },
+                    handleClearPermissions = { actor, idOrName -> gradeway.groupPermissions.clearPermissions(actor, idOrName) },
                     handleLinkTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.linkTemplateToGroup(actor, templateIdOrName, idOrName)
+                        gradeway.templates.linkTemplateToGroup(actor, templateIdOrName, idOrName)
                     },
                     handleUnlinkTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.unlinkTemplateFromGroup(actor, templateIdOrName, idOrName)
+                        gradeway.templates.unlinkTemplateFromGroup(actor, templateIdOrName, idOrName)
                     },
                     handleApplyTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.applyTemplateToGroup(actor, templateIdOrName, idOrName)
+                        gradeway.templates.applyTemplateToGroup(actor, templateIdOrName, idOrName)
                     },
                     handleRevokeTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.revokeTemplateFromGroup(actor, templateIdOrName, idOrName)
+                        gradeway.templates.revokeTemplateFromGroup(actor, templateIdOrName, idOrName)
                     },
                     handleListQuery = { scope, page, limit ->
                         GroupPermissionsTable

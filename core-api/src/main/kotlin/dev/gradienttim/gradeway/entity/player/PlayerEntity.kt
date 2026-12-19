@@ -21,8 +21,6 @@ import java.util.*
  * Represents a player entity that combines attributes and permissions and provides mechanisms
  * for managing and persisting both. This interface is an extension of `AttributeEntity` and `PermissionEntity`,
  * allowing it to represent an entity with a unique ID, name, creation timestamp, and update timestamp.
- * It also extends the shared services `SharedAttributeService` and `SharedPermissionService` specific
- * to `PlayerEntity` types.
  */
 interface PlayerEntity : Auditable, AttributeReference<PlayerAttributeEntity>,
     PermissionReference<PlayerPermissionEntity>,

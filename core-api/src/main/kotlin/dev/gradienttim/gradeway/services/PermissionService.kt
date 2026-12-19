@@ -13,15 +13,12 @@ import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
 /**
- * Service interface for managing permissions within a system.
+ * Manages the permission nodes themselves, and answers who effectively has a permission and why.
  *
- * This service defines methods and behaviors for handling permissions
- * in relation to roles and players. It provides structured types to
- * represent errors that can occur during permission operations such as
- * setting, unsetting, or clearing permissions.
+ * Assigning permissions to roles, players and groups is done by [RolePermissionService], [PlayerPermissionService]
+ * and [GroupPermissionService], templates are managed by [PermissionTemplateService].
  */
-interface PermissionService : TemplatePermissionService, RolePermissionService, PlayerPermissionService,
-    GroupPermissionService, PermissionInspectionService, Repository<PermissionEntity> {
+interface PermissionService : PermissionInspectionService, Repository<PermissionEntity> {
     /**
      * Creates a new permission entity with the given value and type.
      *
@@ -229,121 +226,5 @@ interface PermissionService : TemplatePermissionService, RolePermissionService, 
         object EntityNotFound : UpdatePermissionTypeError
         object TypeAlreadySet : UpdatePermissionTypeError
         data class Unexpected(val throwable: Throwable) : UpdatePermissionTypeError
-    }
-
-    sealed interface CreateTemplateError {
-        object Cancelled : CreateTemplateError, EventCancelledError
-        object InvalidName : CreateTemplateError
-        data class Unexpected(val throwable: Throwable) : CreateTemplateError
-    }
-
-    sealed interface DeleteTemplateError {
-        object Cancelled : DeleteTemplateError, EventCancelledError
-        object EntityNotFound : DeleteTemplateError
-        data class Unexpected(val throwable: Throwable) : DeleteTemplateError
-    }
-
-    sealed interface SetNameTemplateError {
-        object Cancelled : SetNameTemplateError, EventCancelledError
-        object EntityNotFound : SetNameTemplateError
-        object InvalidName : SetNameTemplateError
-        object NameAlreadySet : SetNameTemplateError
-        data class Unexpected(val throwable: Throwable) : SetNameTemplateError
-    }
-
-    sealed interface SetAssignedToTemplateError {
-        object Cancelled : SetAssignedToTemplateError, EventCancelledError
-        object EntityNotFound : SetAssignedToTemplateError
-        object AlreadyAssignedTo : SetAssignedToTemplateError
-        data class Unexpected(val throwable: Throwable) : SetAssignedToTemplateError
-    }
-
-    sealed interface AddPermissionToTemplateError {
-        object Cancelled : AddPermissionToTemplateError, EventCancelledError
-        object EntityNotFound : AddPermissionToTemplateError
-        object TargetNotFound : AddPermissionToTemplateError
-        object PermissionAlreadyExists : AddPermissionToTemplateError
-        data class Unexpected(val throwable: Throwable) : AddPermissionToTemplateError
-    }
-
-    sealed interface RemovePermissionFromTemplateError {
-        object Cancelled : RemovePermissionFromTemplateError, EventCancelledError
-        object EntityNotFound : RemovePermissionFromTemplateError
-        object TargetNotFound : RemovePermissionFromTemplateError
-        object PermissionNotExists : RemovePermissionFromTemplateError
-        data class Unexpected(val throwable: Throwable) : RemovePermissionFromTemplateError
-    }
-
-    sealed interface ClearPermissionsFromTemplateError {
-        object Cancelled : ClearPermissionsFromTemplateError, EventCancelledError
-        object EntityNotFound : ClearPermissionsFromTemplateError
-        data class Unexpected(val throwable: Throwable) : ClearPermissionsFromTemplateError
-    }
-
-    sealed interface LinkTemplateError {
-        object Cancelled : LinkTemplateError, EventCancelledError
-        object TargetNotFound : LinkTemplateError
-        object TemplateNotFound : LinkTemplateError
-        object AlreadyLinked : LinkTemplateError
-        object WrongAssignedTo : LinkTemplateError
-        data class Unexpected(val throwable: Throwable) : LinkTemplateError
-    }
-
-    sealed interface UnlinkTemplateError {
-        object Cancelled : UnlinkTemplateError, EventCancelledError
-        object TargetNotFound : UnlinkTemplateError
-        object TemplateNotFound : UnlinkTemplateError
-        object NotLinked : UnlinkTemplateError
-        data class Unexpected(val throwable: Throwable) : UnlinkTemplateError
-    }
-
-    sealed interface ApplyTemplateError {
-        object Cancelled : ApplyTemplateError, EventCancelledError
-        object TargetNotFound : ApplyTemplateError
-        object TemplateNotFound : ApplyTemplateError
-        object WrongAssignedTo : ApplyTemplateError
-        data class Unexpected(val throwable: Throwable) : ApplyTemplateError
-    }
-
-    sealed interface RevokeTemplateError {
-        object Cancelled : RevokeTemplateError, EventCancelledError
-        object TargetNotFound : RevokeTemplateError
-        object TemplateNotFound : RevokeTemplateError
-        data class Unexpected(val throwable: Throwable) : RevokeTemplateError
-    }
-
-    sealed interface SetPermissionError {
-        object Cancelled : SetPermissionError, EventCancelledError
-        object EntityNotFound : SetPermissionError
-        object PermissionAlreadyEnabled : SetPermissionError
-        object PermissionAlreadyDisabled : SetPermissionError
-        object InvalidValue : SetPermissionError
-        data class Unexpected(val throwable: Throwable) : SetPermissionError
-    }
-
-    sealed interface BulkSetPermissionError {
-        object Cancelled : BulkSetPermissionError, EventCancelledError
-        object EntityNotFound : BulkSetPermissionError
-        object InvalidValue : BulkSetPermissionError
-        data class Unexpected(val throwable: Throwable) : BulkSetPermissionError
-    }
-
-    sealed interface UnsetPermissionError {
-        object Cancelled : UnsetPermissionError, EventCancelledError
-        object EntityNotFound : UnsetPermissionError
-        object PermissionNotFound : UnsetPermissionError
-        data class Unexpected(val throwable: Throwable) : UnsetPermissionError
-    }
-
-    sealed interface BulkUnsetPermissionError {
-        object Cancelled : BulkUnsetPermissionError, EventCancelledError
-        object EntityNotFound : BulkUnsetPermissionError
-        data class Unexpected(val throwable: Throwable) : BulkUnsetPermissionError
-    }
-
-    sealed interface ClearPermissionsError {
-        object Cancelled : ClearPermissionsError, EventCancelledError
-        object EntityNotFound : ClearPermissionsError
-        data class Unexpected(val throwable: Throwable) : ClearPermissionsError
     }
 }

@@ -5,15 +5,11 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.services
 
 import dev.gradienttim.gradeway.audit.Actor
-import dev.gradienttim.gradeway.entity.player.PlayerAttributeEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
-import dev.gradienttim.gradeway.entity.player.PlayerPermissionEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
 import dev.gradienttim.gradeway.query.Repository
 import dev.gradienttim.gradeway.services.player.RolePlayerService
-import dev.gradienttim.gradeway.services.shared.SharedAttributeService
-import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.spec.PlayerCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
@@ -22,8 +18,7 @@ import java.util.*
  * Service interface for managing player entities. It defines operations for creating, updating,
  * retrieving, and deleting players, along with checks for their existence.
  */
-interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity, PlayerAttributeEntity>,
-    SharedPermissionService<PlayerEntity, PlayerPermissionEntity>, Repository<PlayerEntity> {
+interface PlayerService : RolePlayerService, Repository<PlayerEntity> {
     /**
      * Creates a new player with the specified unique identifier and name.
      *

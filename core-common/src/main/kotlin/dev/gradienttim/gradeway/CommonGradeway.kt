@@ -20,6 +20,11 @@ import dev.gradienttim.gradeway.notification.drivers.slack.SlackNotificationDriv
 import dev.gradienttim.gradeway.notification.drivers.webhook.WebhookNotificationDriver
 import dev.gradienttim.gradeway.platform.*
 import dev.gradienttim.gradeway.services.*
+import dev.gradienttim.gradeway.services.attribute.PlayerAttributeService
+import dev.gradienttim.gradeway.services.attribute.RoleAttributeService
+import dev.gradienttim.gradeway.services.permission.GroupPermissionService
+import dev.gradienttim.gradeway.services.permission.PlayerPermissionService
+import dev.gradienttim.gradeway.services.permission.RolePermissionService
 import dev.gradienttim.gradeway.utilities.Store
 import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleError
 import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
@@ -50,7 +55,12 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
     override val environment by lazy { CommonEnvironment(this) }
 
     override val permissions: PermissionService by lazy { CommonPermissionService(this) }
-    override val attributes: AttributeService by lazy { CommonAttributeService(this) }
+    override val templates: PermissionTemplateService by lazy { CommonPermissionTemplateService(this) }
+    override val rolePermissions: RolePermissionService by lazy { CommonRolePermissionService(this) }
+    override val playerPermissions: PlayerPermissionService by lazy { CommonPlayerPermissionService(this) }
+    override val groupPermissions: GroupPermissionService by lazy { CommonGroupPermissionService(this) }
+    override val roleAttributes: RoleAttributeService by lazy { CommonRoleAttributeService(this) }
+    override val playerAttributes: PlayerAttributeService by lazy { CommonPlayerAttributeService(this) }
     override val players: PlayerService by lazy { CommonPlayerService(this) }
     override val groups: GroupService by lazy { CommonGroupService(this) }
     override val tracks: TrackService by lazy { CommonTrackService(this) }

@@ -45,12 +45,12 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
             .getOrElse { error(it.toString()) }
 
     private fun createTemplate(vararg permissions: String): PermissionTemplateEntity {
-        val template = gradeway.permissions.createTemplate(Actor.System, uniqueName("template"))
+        val template = gradeway.templates.createTemplate(Actor.System, uniqueName("template"))
             .getOrElse { error(it.toString()) }
         permissions.forEach { value ->
             val permission = gradeway.permissions.findPermissionByValue(value)
                 ?: gradeway.permissions.createPermission(Actor.System, value).getOrElse { error(it.toString()) }
-            gradeway.permissions.addPermissionToTemplate(Actor.System, template, permission)
+            gradeway.templates.addPermissionToTemplate(Actor.System, template, permission)
                 .getOrElse { error(it.toString()) }
         }
         return template
@@ -73,7 +73,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
         val permission = uniquePermission()
         val template = createTemplate(permission)
         val member = createRole()
-        gradeway.permissions.linkTemplateToRole(Actor.System, template, member).getOrElse { error(it.toString()) }
+        gradeway.templates.linkTemplateToRole(Actor.System, template, member).getOrElse { error(it.toString()) }
         val vip = createRole()
         addParent(vip, member)
         val player = createPlayer()
@@ -95,9 +95,9 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
     fun `explainPlayerPermission includes direct and group grants, shortest first`() {
         val permission = uniquePermission()
         val player = createPlayer()
-        gradeway.permissions.setPlayerPermission(Actor.System, player, permission).getOrElse { error(it.toString()) }
+        gradeway.playerPermissions.setPermission(Actor.System, player, permission).getOrElse { error(it.toString()) }
         val group = createGroup()
-        gradeway.permissions.setGroupPermission(Actor.System, group, permission).getOrElse { error(it.toString()) }
+        gradeway.groupPermissions.setPermission(Actor.System, group, permission).getOrElse { error(it.toString()) }
         val role = createRole()
         gradeway.groups.addRoleToGroup(Actor.System, group.id, role).getOrElse { error(it.toString()) }
         assignRole(player, role)
@@ -117,7 +117,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
         gradeway.permissions.createPermission(Actor.System, prefix, PermissionEntity.Type.STARTS_WITH)
             .getOrElse { error(it.toString()) }
         val player = createPlayer()
-        gradeway.permissions.setPlayerPermission(Actor.System, player, prefix).getOrElse { error(it.toString()) }
+        gradeway.playerPermissions.setPermission(Actor.System, player, prefix).getOrElse { error(it.toString()) }
 
         val grants = gradeway.permissions.explainPlayerPermission(player, "${prefix}home")
 
@@ -129,10 +129,10 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
     fun `explainPlayerPermission ignores disabled permissions and paused roles`() {
         val permission = uniquePermission()
         val player = createPlayer()
-        gradeway.permissions.setPlayerPermission(Actor.System, player, permission, enabled = false)
+        gradeway.playerPermissions.setPermission(Actor.System, player, permission, enabled = false)
             .getOrElse { error(it.toString()) }
         val role = createRole()
-        gradeway.permissions.setRolePermission(Actor.System, role, permission).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, role, permission).getOrElse { error(it.toString()) }
         assignRole(player, role)
         gradeway.players.pauseRole(Actor.System, player, role).getOrElse { error(it.toString()) }
 
@@ -143,7 +143,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
     fun `explainPlayerPermission lists each path of diamond inheritance`() {
         val permission = uniquePermission()
         val base = createRole()
-        gradeway.permissions.setRolePermission(Actor.System, base, permission).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, base, permission).getOrElse { error(it.toString()) }
         val left = createRole()
         val right = createRole()
         addParent(left, base)
@@ -169,7 +169,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
     fun `explainRolePermission starts the path at the role`() {
         val permission = uniquePermission()
         val parent = createRole()
-        gradeway.permissions.setRolePermission(Actor.System, parent, permission).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, parent, permission).getOrElse { error(it.toString()) }
         val child = createRole()
         addParent(child, parent)
 
@@ -184,7 +184,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
     fun `findPermissionHolders includes inherited roles and players, marking direct holders`() {
         val permission = uniquePermission()
         val parent = createRole()
-        gradeway.permissions.setRolePermission(Actor.System, parent, permission).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, parent, permission).getOrElse { error(it.toString()) }
         val child = createRole()
         addParent(child, parent)
         val unrelated = createRole()
@@ -192,10 +192,10 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
         val viaRole = createPlayer()
         assignRole(viaRole, child)
         val direct = createPlayer()
-        gradeway.permissions.setPlayerPermission(Actor.System, direct, permission).getOrElse { error(it.toString()) }
+        gradeway.playerPermissions.setPermission(Actor.System, direct, permission).getOrElse { error(it.toString()) }
         val viaTemplate = createPlayer()
         val template = createTemplate(permission)
-        gradeway.permissions.linkTemplateToPlayer(Actor.System, template, viaTemplate)
+        gradeway.templates.linkTemplateToPlayer(Actor.System, template, viaTemplate)
             .getOrElse { error(it.toString()) }
         val paused = createPlayer()
         assignRole(paused, parent)
@@ -219,7 +219,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
     fun `findPermissionHolders excludes players whose holder role is paused or expired`() {
         val permission = uniquePermission()
         val role = createRole()
-        gradeway.permissions.setRolePermission(Actor.System, role, permission).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, role, permission).getOrElse { error(it.toString()) }
 
         val active = createPlayer()
         assignRole(active, role)
@@ -251,7 +251,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
     fun `findPermissionHolders agrees with effective permission resolution`() {
         val permission = uniquePermission()
         val group = createGroup()
-        gradeway.permissions.setGroupPermission(Actor.System, group, permission).getOrElse { error(it.toString()) }
+        gradeway.groupPermissions.setPermission(Actor.System, group, permission).getOrElse { error(it.toString()) }
         val role = createRole()
         gradeway.groups.addRoleToGroup(Actor.System, group.id, role).getOrElse { error(it.toString()) }
         val child = createRole()
@@ -259,14 +259,14 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
         val players = List(5) { createPlayer() }
         assignRole(players[0], role)
         assignRole(players[1], child)
-        gradeway.permissions.setPlayerPermission(Actor.System, players[2], permission, enabled = false)
+        gradeway.playerPermissions.setPermission(Actor.System, players[2], permission, enabled = false)
             .getOrElse { error(it.toString()) }
 
         val holderIds = gradeway.permissions.findPermissionHolders(permission).players.map { it.id }.toSet()
 
         players.forEach { player ->
             assertEquals(
-                gradeway.permissions.hasEffectivePlayerPermission(player.id, permission),
+                gradeway.playerPermissions.hasEffectivePermission(player.id, permission),
                 player.id in holderIds,
                 "mismatch for ${player.name}"
             )

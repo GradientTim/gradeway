@@ -25,6 +25,7 @@ import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
 import dev.gradienttim.gradeway.entity.role.toApi
+import dev.gradienttim.gradeway.messaging.payloads.*
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.reference.AttributeReference
 import dev.gradienttim.gradeway.utilities.result.onFailure
@@ -76,21 +77,21 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         .maximumSize(CacheConstants.ENTITY_PERMISSIONS_MAX_SIZE)
         .expireAfterWrite(CacheConstants.ENTITY_PERMISSIONS_WRITE_DURATION, TimeUnit.MINUTES)
         .build<UUID, Set<RolePermissionEntity>> { id ->
-            gradeway.permissions.getRolePermissions(id)
+            gradeway.rolePermissions.getPermissions(id)
         }
 
     override val groupPermissions = Caffeine.newBuilder()
         .maximumSize(CacheConstants.ENTITY_PERMISSIONS_MAX_SIZE)
         .expireAfterWrite(CacheConstants.ENTITY_PERMISSIONS_WRITE_DURATION, TimeUnit.MINUTES)
         .build<UUID, Set<GroupPermissionEntity>> { id ->
-            gradeway.permissions.getGroupPermissions(id)
+            gradeway.groupPermissions.getPermissions(id)
         }
 
     override val playerPermissions = Caffeine.newBuilder()
         .maximumSize(CacheConstants.ENTITY_PERMISSIONS_MAX_SIZE)
         .expireAfterWrite(CacheConstants.ENTITY_PERMISSIONS_WRITE_DURATION, TimeUnit.MINUTES)
         .build<UUID, Set<PlayerPermissionEntity>> { id ->
-            gradeway.permissions.getPlayerPermissions(id)
+            gradeway.playerPermissions.getPermissions(id)
         }
 
     override val roleEffectiveWeights = Caffeine.newBuilder()
@@ -159,6 +160,113 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
                 resolveEffectiveAttributes(listOf(player) + rolesInPrecedenceOrder(activeRoles))
             }
         }
+
+    // Subscribed here rather than in the services, so a cache can't be filled before anything invalidates it.
+    init {
+        gradeway.messaging.subscribe { payload ->
+            invalidatePermissionsFor(payload)
+            invalidateAttributesFor(payload)
+        }
+    }
+
+    /**
+     * Reacts to a [MessagingPayload] (whether it originated locally or on another server) by
+     * invalidating the effective-permission caches it affects.
+     *
+     * Anything that isn't specific to a single player (a role, group, permission, or permission
+     * template changing) clears all three caches in full rather than tracing which players are
+     * actually affected through arbitrary role/group inheritance chains — edits are rare relative
+     * to permission checks, and a full clear only costs a lazy recomputing on next access, not eager
+     * work. Player-specific payloads only remove that one player's cached entry.
+     */
+    private fun invalidatePermissionsFor(payload: MessagingPayload) {
+        when (payload) {
+            is PlayerChangedPayload -> invalidatePlayerPermissions(payload.playerId)
+            is PlayerRoleChangedPayload -> invalidatePlayerPermissions(payload.playerId)
+            is PlayerPermissionChangedPayload -> invalidatePlayerPermissions(payload.playerId)
+            is PlayerAttributeChangedPayload -> invalidatePlayerPermissions(payload.playerId)
+
+            is PlayerPermissionsClearedPayload -> invalidatePlayerPermissions(payload.playerId)
+            is PlayerAttributesClearedPayload -> invalidatePlayerPermissions(payload.playerId)
+
+            is RoleChangedPayload,
+            is RolePermissionChangedPayload,
+            is RolePermissionsClearedPayload,
+            is RoleParentChangedPayload,
+            is RoleAttributeChangedPayload,
+            is RoleAttributesClearedPayload,
+            is GroupChangedPayload,
+            is GroupRoleChangedPayload,
+            is GroupPermissionChangedPayload,
+            is GroupPermissionsClearedPayload,
+            is PermissionChangedPayload,
+            is PermissionValueChangedPayload,
+            is PermissionTypeChangedPayload,
+            is PermissionTemplateChangedPayload,
+            is PermissionTemplatePermissionChangedPayload,
+            is PermissionTemplatePermissionsClearedPayload,
+            is PermissionTemplateRoleLinkChangedPayload,
+            is PermissionTemplateGroupLinkChangedPayload,
+            is PermissionTemplatePlayerLinkChangedPayload,
+            is CacheFlushPayload -> invalidateEntityEffectivePermissions()
+
+            is TrackChangedPayload, is TrackStageChangedPayload, is EventPayload -> Unit
+        }
+    }
+
+    private fun invalidatePlayerPermissions(playerId: String) {
+        val uuid = runCatching { UUID.fromString(playerId) }.getOrNull() ?: return
+        playerPermissions.invalidate(uuid)
+        playerEffectivePermissions.invalidate(uuid)
+    }
+
+    /**
+     * Reacts to a [MessagingPayload] (whether it originated locally or on another server) by
+     * invalidating the effective-attribute caches it affects. Player-specific payloads only evict
+     * that player; anything that can change role precedence or role attributes (role attributes,
+     * parents, weights, and group membership feeding effective weights) clears both caches in full,
+     * mirroring the effective-permission invalidation in [invalidatePermissionsFor].
+     */
+    private fun invalidateAttributesFor(payload: MessagingPayload) {
+        when (payload) {
+            is PlayerChangedPayload -> invalidatePlayerAttributes(payload.playerId)
+            is PlayerRoleChangedPayload -> invalidatePlayerAttributes(payload.playerId)
+            is PlayerAttributeChangedPayload -> invalidatePlayerAttributes(payload.playerId)
+            is PlayerAttributesClearedPayload -> invalidatePlayerAttributes(payload.playerId)
+
+            is RoleChangedPayload,
+            is RoleParentChangedPayload,
+            is RoleAttributeChangedPayload,
+            is RoleAttributesClearedPayload,
+            is GroupChangedPayload,
+            is GroupRoleChangedPayload,
+            is CacheFlushPayload -> invalidateEntityEffectiveAttributes()
+
+            is PlayerPermissionChangedPayload,
+            is PlayerPermissionsClearedPayload,
+            is RolePermissionChangedPayload,
+            is RolePermissionsClearedPayload,
+            is GroupPermissionChangedPayload,
+            is GroupPermissionsClearedPayload,
+            is PermissionChangedPayload,
+            is PermissionValueChangedPayload,
+            is PermissionTypeChangedPayload,
+            is PermissionTemplateChangedPayload,
+            is PermissionTemplatePermissionChangedPayload,
+            is PermissionTemplatePermissionsClearedPayload,
+            is PermissionTemplateRoleLinkChangedPayload,
+            is PermissionTemplateGroupLinkChangedPayload,
+            is PermissionTemplatePlayerLinkChangedPayload,
+            is TrackChangedPayload,
+            is TrackStageChangedPayload,
+            is EventPayload -> Unit
+        }
+    }
+
+    private fun invalidatePlayerAttributes(playerId: String) {
+        val uuid = runCatching { UUID.fromString(playerId) }.getOrNull() ?: return
+        playerEffectiveAttributes.invalidate(uuid)
+    }
 
     private fun resolveEffectiveRoleWeight(role: RoleEntity): Int {
         if (role.weight != UNSET_WEIGHT) {

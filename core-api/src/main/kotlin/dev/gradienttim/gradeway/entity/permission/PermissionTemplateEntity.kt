@@ -7,7 +7,7 @@ package dev.gradienttim.gradeway.entity.permission
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.query.Query
-import dev.gradienttim.gradeway.services.PermissionService
+import dev.gradienttim.gradeway.services.PermissionTemplateService
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.time.Instant
 import java.util.*
@@ -76,7 +76,7 @@ interface PermissionTemplateEntity : Auditable {
      * @return Either an error of type SetNameTemplateError if the update fails,
      *         or a Boolean indicating whether the update was successful.
      */
-    fun setName(actor: Actor, name: String): GradewayResult<Boolean, PermissionService.SetNameTemplateError>
+    fun setName(actor: Actor, name: String): GradewayResult<Boolean, PermissionTemplateService.SetNameTemplateError>
 
     /**
      * Updates the assigned-to value of this permission template entity.
@@ -89,7 +89,7 @@ interface PermissionTemplateEntity : Auditable {
     fun setAssignedTo(
         actor: Actor,
         assignedTo: AssignedTo,
-    ): GradewayResult<Boolean, PermissionService.SetAssignedToTemplateError>
+    ): GradewayResult<Boolean, PermissionTemplateService.SetAssignedToTemplateError>
 
     /**
      * Represents the assignment target for a specific permission template entity.

@@ -35,10 +35,10 @@ class CommonPermissionTemplateEntity(
     override fun snapshot(): JsonObject = PermissionTemplateRow.serialize(row)
 
     override fun setName(actor: Actor, name: String) =
-        gradeway.permissions.setTemplateName(actor, this, name)
+        gradeway.templates.setTemplateName(actor, this, name)
 
     override fun setAssignedTo(actor: Actor, assignedTo: PermissionTemplateEntity.AssignedTo) =
-        gradeway.permissions.setTemplateAssignedTo(actor, this, assignedTo)
+        gradeway.templates.setTemplateAssignedTo(actor, this, assignedTo)
 }
 
 fun PermissionTemplateRow.toApi(gradeway: CommonGradeway<*>): CommonPermissionTemplateEntity =

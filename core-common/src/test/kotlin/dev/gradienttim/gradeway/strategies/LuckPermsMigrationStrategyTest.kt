@@ -62,9 +62,9 @@ class LuckPermsMigrationStrategyTest {
         strategy.migrate(gzippedExportFile(json)).getOrElse { error(it.toString()) }
 
         val role = gradeway.roles.findByName("admin") ?: error("expected role 'admin' to be imported")
-        assertTrue(gradeway.permissions.hasEffectiveRolePermission(role, "gradeway.test.exact"))
-        assertTrue(gradeway.permissions.hasEffectiveRolePermission(role, "gradeway.test.wild.anything"))
-        assertFalse(gradeway.permissions.hasEffectiveRolePermission(role, "gradeway.test.other"))
+        assertTrue(gradeway.rolePermissions.hasEffectivePermission(role, "gradeway.test.exact"))
+        assertTrue(gradeway.rolePermissions.hasEffectivePermission(role, "gradeway.test.wild.anything"))
+        assertFalse(gradeway.rolePermissions.hasEffectivePermission(role, "gradeway.test.other"))
     }
 
     @Test
@@ -111,7 +111,7 @@ class LuckPermsMigrationStrategyTest {
         strategy.migrate(gzippedExportFile(json)).getOrElse { error(it.toString()) }
 
         val role = gradeway.roles.findByName("admin") ?: error("expected role 'admin' to be imported")
-        assertEquals("High", gradeway.roles.getAttribute(role, Key.key("gradeway", "prefix"))?.value)
+        assertEquals("High", gradeway.roleAttributes.getAttribute(role, Key.key("gradeway", "prefix"))?.value)
         assertEquals(9, role.weight)
     }
 

@@ -19,7 +19,7 @@ class PermissionListener(val gradeway: CommonGradeway<*>) : Listener {
         gradeway.knownPermissions.record(permission)
 
         if (sender is ProxiedPlayer) {
-            event.setHasPermission(gradeway.permissions.hasEffectivePlayerPermission(sender.uniqueId, permission))
+            event.setHasPermission(gradeway.playerPermissions.hasEffectivePermission(sender.uniqueId, permission))
         }
     }
 }

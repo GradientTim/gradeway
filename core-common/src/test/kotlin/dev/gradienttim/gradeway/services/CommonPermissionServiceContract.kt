@@ -20,6 +20,7 @@ import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.query.fields.PermissionFields
 import dev.gradienttim.gradeway.query.loaded
+import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
@@ -108,8 +109,8 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
             gradeway.permissions.updatePermissionValue(Actor.System, permission, tooLong).errorOrNull(),
         )
         assertEquals(
-            PermissionService.SetPermissionError.InvalidValue,
-            gradeway.roles.setPermission(Actor.System, role, tooLong).errorOrNull(),
+            SharedPermissionService.SetPermissionError.InvalidValue,
+            gradeway.rolePermissions.setPermission(Actor.System, role, tooLong).errorOrNull(),
         )
     }
 
@@ -140,91 +141,97 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
     @Test
     fun `createTemplate rejects an invalid name`() {
-        val result = gradeway.permissions.createTemplate(Actor.System, "")
+        val result = gradeway.templates.createTemplate(Actor.System, "")
 
-        assertEquals(PermissionService.CreateTemplateError.InvalidName, result.errorOrNull())
+        assertEquals(PermissionTemplateService.CreateTemplateError.InvalidName, result.errorOrNull())
     }
 
     @Test
     fun `addPermissionToTemplate rejects adding the same permission twice`() {
-        val template = gradeway.permissions.createTemplate(
+        val template = gradeway.templates.createTemplate(
             Actor.System,
             uniqueName("template"),
         ).getOrElse { error(it.toString()) }
         val permission = gradeway.permissions.createPermission(Actor.System, "gradeway.test.${UUID.randomUUID()}")
             .getOrElse { error(it.toString()) }
-        gradeway.permissions.addPermissionToTemplate(
+        gradeway.templates.addPermissionToTemplate(
             Actor.System,
             template,
             permission,
         ).getOrElse { error(it.toString()) }
 
-        val result = gradeway.permissions.addPermissionToTemplate(Actor.System, template, permission)
+        val result = gradeway.templates.addPermissionToTemplate(Actor.System, template, permission)
 
-        assertEquals(PermissionService.AddPermissionToTemplateError.PermissionAlreadyExists, result.errorOrNull())
+        assertEquals(
+            PermissionTemplateService.AddPermissionToTemplateError.PermissionAlreadyExists,
+            result.errorOrNull(),
+        )
     }
 
     @Test
     fun `removePermissionFromTemplate fails when the permission is not on the template`() {
-        val template = gradeway.permissions.createTemplate(
+        val template = gradeway.templates.createTemplate(
             Actor.System,
             uniqueName("template"),
         ).getOrElse { error(it.toString()) }
         val permission = gradeway.permissions.createPermission(Actor.System, "gradeway.test.${UUID.randomUUID()}")
             .getOrElse { error(it.toString()) }
 
-        val result = gradeway.permissions.removePermissionFromTemplate(Actor.System, template, permission)
+        val result = gradeway.templates.removePermissionFromTemplate(Actor.System, template, permission)
 
-        assertEquals(PermissionService.RemovePermissionFromTemplateError.PermissionNotExists, result.errorOrNull())
+        assertEquals(
+            PermissionTemplateService.RemovePermissionFromTemplateError.PermissionNotExists,
+            result.errorOrNull(),
+        )
     }
 
     // --- Template linking / applying / revoking (role) ---
 
     @Test
     fun `linkTemplateToRole rejects a template not assignable to roles`() {
-        val template = gradeway.permissions.createTemplate(
+        val template = gradeway.templates.createTemplate(
             Actor.System,
             uniqueName("template"),
         ).getOrElse { error(it.toString()) }
-        gradeway.permissions.setTemplateAssignedTo(Actor.System, template, PermissionTemplateEntity.AssignedTo.PLAYER)
+        gradeway.templates.setTemplateAssignedTo(Actor.System, template, PermissionTemplateEntity.AssignedTo.PLAYER)
             .getOrElse { error(it.toString()) }
         val role = createRole()
 
-        val result = gradeway.permissions.linkTemplateToRole(Actor.System, template, role)
+        val result = gradeway.templates.linkTemplateToRole(Actor.System, template, role)
 
-        assertEquals(PermissionService.LinkTemplateError.WrongAssignedTo, result.errorOrNull())
+        assertEquals(PermissionTemplateService.LinkTemplateError.WrongAssignedTo, result.errorOrNull())
     }
 
     @Test
     fun `linkTemplateToRole rejects linking the same template twice`() {
-        val template = gradeway.permissions.createTemplate(
+        val template = gradeway.templates.createTemplate(
             Actor.System,
             uniqueName("template"),
         ).getOrElse { error(it.toString()) }
         val role = createRole()
-        gradeway.permissions.linkTemplateToRole(Actor.System, template, role).getOrElse { error(it.toString()) }
+        gradeway.templates.linkTemplateToRole(Actor.System, template, role).getOrElse { error(it.toString()) }
 
-        val result = gradeway.permissions.linkTemplateToRole(Actor.System, template, role)
+        val result = gradeway.templates.linkTemplateToRole(Actor.System, template, role)
 
-        assertEquals(PermissionService.LinkTemplateError.AlreadyLinked, result.errorOrNull())
+        assertEquals(PermissionTemplateService.LinkTemplateError.AlreadyLinked, result.errorOrNull())
     }
 
     @Test
     fun `unlinkTemplateFromRole fails when not linked`() {
-        val template = gradeway.permissions.createTemplate(
+        val template = gradeway.templates.createTemplate(
             Actor.System,
             uniqueName("template"),
         ).getOrElse { error(it.toString()) }
         val role = createRole()
 
-        val result = gradeway.permissions.unlinkTemplateFromRole(Actor.System, template, role)
+        val result = gradeway.templates.unlinkTemplateFromRole(Actor.System, template, role)
 
-        assertEquals(PermissionService.UnlinkTemplateError.NotLinked, result.errorOrNull())
+        assertEquals(PermissionTemplateService.UnlinkTemplateError.NotLinked, result.errorOrNull())
     }
 
     @Test
     fun `a role linked to a template resolves the template's permissions as effective without owning them`() {
-        val template = gradeway.permissions.createTemplate(
+        val template = gradeway.templates.createTemplate(
             Actor.System,
             uniqueName("template"),
         ).getOrElse { error(it.toString()) }
@@ -233,22 +240,22 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
             Actor.System,
             permissionValue,
         ).getOrElse { error(it.toString()) }
-        gradeway.permissions.addPermissionToTemplate(
+        gradeway.templates.addPermissionToTemplate(
             Actor.System,
             template,
             permission,
         ).getOrElse { error(it.toString()) }
         val role = createRole()
 
-        gradeway.permissions.linkTemplateToRole(Actor.System, template, role).getOrElse { error(it.toString()) }
+        gradeway.templates.linkTemplateToRole(Actor.System, template, role).getOrElse { error(it.toString()) }
 
-        assertTrue(gradeway.permissions.hasEffectiveRolePermission(role, permissionValue))
-        assertTrue(gradeway.roles.getPermissions(role).isEmpty())
+        assertTrue(gradeway.rolePermissions.hasEffectivePermission(role, permissionValue))
+        assertTrue(gradeway.rolePermissions.getPermissions(role).isEmpty())
     }
 
     @Test
     fun `applying a template to a role copies its permissions onto the role's own set`() {
-        val template = gradeway.permissions.createTemplate(
+        val template = gradeway.templates.createTemplate(
             Actor.System,
             uniqueName("template"),
         ).getOrElse { error(it.toString()) }
@@ -257,24 +264,24 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
             Actor.System,
             permissionValue,
         ).getOrElse { error(it.toString()) }
-        gradeway.permissions.addPermissionToTemplate(
+        gradeway.templates.addPermissionToTemplate(
             Actor.System,
             template,
             permission,
         ).getOrElse { error(it.toString()) }
         val role = createRole()
 
-        gradeway.permissions.applyTemplateToRole(Actor.System, template, role).getOrElse { error(it.toString()) }
+        gradeway.templates.applyTemplateToRole(Actor.System, template, role).getOrElse { error(it.toString()) }
 
         val hasPermission = org.jetbrains.exposed.v1.jdbc.transactions.transaction(gradeway.database) {
-            gradeway.roles.getPermissions(role).any { it.permission.value == permissionValue }
+            gradeway.rolePermissions.getPermissions(role).any { it.permission.value == permissionValue }
         }
         assertTrue(hasPermission)
     }
 
     @Test
     fun `revoking a template from a role removes its previously applied permissions`() {
-        val template = gradeway.permissions.createTemplate(
+        val template = gradeway.templates.createTemplate(
             Actor.System,
             uniqueName("template"),
         ).getOrElse { error(it.toString()) }
@@ -283,17 +290,17 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
             Actor.System,
             permissionValue,
         ).getOrElse { error(it.toString()) }
-        gradeway.permissions.addPermissionToTemplate(
+        gradeway.templates.addPermissionToTemplate(
             Actor.System,
             template,
             permission,
         ).getOrElse { error(it.toString()) }
         val role = createRole()
-        gradeway.permissions.applyTemplateToRole(Actor.System, template, role).getOrElse { error(it.toString()) }
+        gradeway.templates.applyTemplateToRole(Actor.System, template, role).getOrElse { error(it.toString()) }
 
-        gradeway.permissions.revokeTemplateFromRole(Actor.System, template, role).getOrElse { error(it.toString()) }
+        gradeway.templates.revokeTemplateFromRole(Actor.System, template, role).getOrElse { error(it.toString()) }
 
-        assertFalse(gradeway.roles.getPermissions(role).any { it.permission.value == permissionValue })
+        assertFalse(gradeway.rolePermissions.getPermissions(role).any { it.permission.value == permissionValue })
     }
 
     // --- Set/unset permission error semantics ---
@@ -302,20 +309,21 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
     fun `setPermission rejects enabling an already-enabled permission`() {
         val role = createRole()
         val permissionValue = "gradeway.test.${UUID.randomUUID()}"
-        gradeway.roles.setPermission(Actor.System, role, permissionValue, true).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, role, permissionValue, true)
+            .getOrElse { error(it.toString()) }
 
-        val result = gradeway.roles.setPermission(Actor.System, role, permissionValue, true)
+        val result = gradeway.rolePermissions.setPermission(Actor.System, role, permissionValue, true)
 
-        assertEquals(PermissionService.SetPermissionError.PermissionAlreadyEnabled, result.errorOrNull())
+        assertEquals(SharedPermissionService.SetPermissionError.PermissionAlreadyEnabled, result.errorOrNull())
     }
 
     @Test
     fun `unsetPermission fails when the permission was never set`() {
         val role = createRole()
 
-        val result = gradeway.roles.unsetPermission(Actor.System, role, "gradeway.test.${UUID.randomUUID()}")
+        val result = gradeway.rolePermissions.unsetPermission(Actor.System, role, "gradeway.test.${UUID.randomUUID()}")
 
-        assertEquals(PermissionService.UnsetPermissionError.PermissionNotFound, result.errorOrNull())
+        assertEquals(SharedPermissionService.UnsetPermissionError.PermissionNotFound, result.errorOrNull())
     }
 
     // --- Effective permission resolution (the core resolution algorithm) ---
@@ -326,7 +334,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
         val parent = createRole()
         val child = createRole()
         val permissionValue = "gradeway.test.${UUID.randomUUID()}"
-        gradeway.roles.setPermission(
+        gradeway.rolePermissions.setPermission(
             Actor.System,
             grandparent,
             permissionValue,
@@ -335,7 +343,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
         gradeway.roles.addParent(Actor.System, parent, grandparent).getOrElse { error(it.toString()) }
         gradeway.roles.addParent(Actor.System, child, parent).getOrElse { error(it.toString()) }
 
-        assertTrue(gradeway.permissions.hasEffectiveRolePermission(child, permissionValue))
+        assertTrue(gradeway.rolePermissions.hasEffectivePermission(child, permissionValue))
     }
 
     @Test
@@ -343,10 +351,11 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
         val role = createRole()
         val group = gradeway.groups.create(Actor.System, uniqueName("group")).getOrElse { error(it.toString()) }
         val permissionValue = "gradeway.test.${UUID.randomUUID()}"
-        gradeway.groups.setPermission(Actor.System, group, permissionValue, true).getOrElse { error(it.toString()) }
+        gradeway.groupPermissions.setPermission(Actor.System, group, permissionValue, true)
+            .getOrElse { error(it.toString()) }
         gradeway.groups.addRoleToGroup(Actor.System, group, role).getOrElse { error(it.toString()) }
 
-        assertTrue(gradeway.permissions.hasEffectiveRolePermission(role, permissionValue))
+        assertTrue(gradeway.rolePermissions.hasEffectivePermission(role, permissionValue))
     }
 
     @Test
@@ -354,7 +363,8 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
         val roleA = createRole()
         val roleB = createRole()
         val permissionValue = "gradeway.test.${UUID.randomUUID()}"
-        gradeway.roles.setPermission(Actor.System, roleB, permissionValue, true).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, roleB, permissionValue, true)
+            .getOrElse { error(it.toString()) }
         // roleB is a parent of roleA; directly wire roleA back as a parent of roleB to defeat the
         // service-level cycle guard and exercise CommonCaches' own visitedRoleIds recursion guard.
         gradeway.roles.addParent(Actor.System, roleA, roleB).getOrElse { error(it.toString()) }
@@ -366,7 +376,7 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
         }
 
         // Would stack-overflow instead of completing if the visitedRoleIds guard were missing.
-        assertTrue(gradeway.permissions.hasEffectiveRolePermission(roleA, permissionValue))
+        assertTrue(gradeway.rolePermissions.hasEffectivePermission(roleA, permissionValue))
     }
 
     @Test
@@ -376,25 +386,27 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
         val templatePermission = "gradeway.test.template.${UUID.randomUUID()}"
         val rolePermission = "gradeway.test.role.${UUID.randomUUID()}"
 
-        gradeway.players.setPermission(Actor.System, player, ownPermission, true).getOrElse { error(it.toString()) }
+        gradeway.playerPermissions.setPermission(Actor.System, player, ownPermission, true)
+            .getOrElse { error(it.toString()) }
 
-        val template = gradeway.permissions.createTemplate(
+        val template = gradeway.templates.createTemplate(
             Actor.System,
             uniqueName("template"),
         ).getOrElse { error(it.toString()) }
-        gradeway.permissions.setTemplateAssignedTo(Actor.System, template, PermissionTemplateEntity.AssignedTo.PLAYER)
+        gradeway.templates.setTemplateAssignedTo(Actor.System, template, PermissionTemplateEntity.AssignedTo.PLAYER)
             .getOrElse { error(it.toString()) }
         val templatePermissionEntity =
             gradeway.permissions.createPermission(Actor.System, templatePermission).getOrElse { error(it.toString()) }
-        gradeway.permissions.addPermissionToTemplate(Actor.System, template, templatePermissionEntity)
+        gradeway.templates.addPermissionToTemplate(Actor.System, template, templatePermissionEntity)
             .getOrElse { error(it.toString()) }
-        gradeway.permissions.linkTemplateToPlayer(Actor.System, template, player).getOrElse { error(it.toString()) }
+        gradeway.templates.linkTemplateToPlayer(Actor.System, template, player).getOrElse { error(it.toString()) }
 
         val role = createRole()
-        gradeway.roles.setPermission(Actor.System, role, rolePermission, true).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, role, rolePermission, true)
+            .getOrElse { error(it.toString()) }
         gradeway.players.addRole(Actor.System, player, role, null).getOrElse { error(it.toString()) }
 
-        val effective = gradeway.permissions.getEffectivePlayerPermissions(player).map { it.value }.toSet()
+        val effective = gradeway.playerPermissions.getEffectivePermissions(player).map { it.value }.toSet()
         assertEquals(setOf(ownPermission, templatePermission, rolePermission), effective)
     }
 
@@ -403,11 +415,12 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
         val player = createPlayer()
         val role = createRole()
         val rolePermission = "gradeway.test.${UUID.randomUUID()}"
-        gradeway.roles.setPermission(Actor.System, role, rolePermission, true).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, role, rolePermission, true)
+            .getOrElse { error(it.toString()) }
         gradeway.players.addRole(Actor.System, player, role, null).getOrElse { error(it.toString()) }
         gradeway.players.pauseRole(Actor.System, player, role).getOrElse { error(it.toString()) }
 
-        assertFalse(gradeway.permissions.hasEffectivePlayerPermission(player, rolePermission))
+        assertFalse(gradeway.playerPermissions.hasEffectivePermission(player, rolePermission))
     }
 
     @Test
@@ -415,7 +428,8 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
         val player = createPlayer()
         val role = createRole()
         val rolePermission = "gradeway.test.${UUID.randomUUID()}"
-        gradeway.roles.setPermission(Actor.System, role, rolePermission, true).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, role, rolePermission, true)
+            .getOrElse { error(it.toString()) }
         gradeway.players.addRole(Actor.System, player, role, java.time.Instant.now().plusSeconds(60))
             .getOrElse { error(it.toString()) }
         org.jetbrains.exposed.v1.jdbc.transactions.transaction(gradeway.database) {
@@ -423,18 +437,19 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
                 .row.untilAt = java.time.Instant.now().minusSeconds(1)
         }
 
-        assertFalse(gradeway.permissions.hasEffectivePlayerPermission(player, rolePermission))
+        assertFalse(gradeway.playerPermissions.hasEffectivePermission(player, rolePermission))
     }
 
     @Test
-    fun `hasRoleAllPermissions requires every permission to be enabled`() {
+    fun `hasAllPermissions requires every permission to be enabled`() {
         val role = createRole()
         val permissionA = "gradeway.test.a.${UUID.randomUUID()}"
         val permissionB = "gradeway.test.b.${UUID.randomUUID()}"
-        gradeway.roles.setPermission(Actor.System, role, permissionA, true).getOrElse { error(it.toString()) }
-        gradeway.roles.setPermission(Actor.System, role, permissionB, false).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, role, permissionA, true).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, role, permissionB, false)
+            .getOrElse { error(it.toString()) }
 
-        assertFalse(gradeway.roles.hasAllPermissions(role, listOf(permissionA, permissionB)))
-        assertTrue(gradeway.roles.hasAnyPermissions(role, listOf(permissionA, permissionB)))
+        assertFalse(gradeway.rolePermissions.hasAllPermissions(role, listOf(permissionA, permissionB)))
+        assertTrue(gradeway.rolePermissions.hasAnyPermissions(role, listOf(permissionA, permissionB)))
     }
 }
