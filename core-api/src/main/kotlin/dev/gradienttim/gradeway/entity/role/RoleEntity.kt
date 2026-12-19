@@ -6,14 +6,13 @@ package dev.gradienttim.gradeway.entity.role
 
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Auditable
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.reference.AttributeReference
 import dev.gradienttim.gradeway.reference.GroupReference
 import dev.gradienttim.gradeway.reference.PermissionReference
 import dev.gradienttim.gradeway.reference.PermissionTemplateReference
 import dev.gradienttim.gradeway.services.RoleService
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.time.Instant
 import java.util.*
 
@@ -30,7 +29,7 @@ interface RoleEntity : Auditable, AttributeReference<RoleAttributeEntity>, Permi
      * the entity instance across systems or databases. It is typically generated as a UUID, ensuring
      * a high degree of uniqueness and collision resistance.
      */
-    val id: EntityID<UUID>
+    val id: UUID
 
     /**
      * Represents the name of the role entity. This is a mutable property that typically stores the
@@ -78,7 +77,7 @@ interface RoleEntity : Auditable, AttributeReference<RoleAttributeEntity>, Permi
     val updatedAt: Instant
 
     /**
-     * Represents the collection of role-group associations for this role entity.
+     * Queries the role-group associations for this role entity.
      *
      * This property defines a navigable relationship between the role and its associated groups
      * within the system. It provides access to all instances of [RoleGroupEntity] that link the
@@ -89,22 +88,22 @@ interface RoleEntity : Auditable, AttributeReference<RoleAttributeEntity>, Permi
      * roles and groups, facilitating organizational structures, permissions, or functional
      * groupings as part of role-based access control or system-specific requirements.
      */
-    override val groups: SizedIterable<RoleGroupEntity>
+    override val groups: Query<RoleGroupEntity>
 
     /**
-     * Represents a collection of attribute entities associated with the role.
+     * Queries the attribute entities associated with the role.
      *
-     * This property provides a navigable and queryable iterable of [RoleAttributeEntity] objects
+     * This property provides a query for [RoleAttributeEntity] objects
      * that belong to the role. These attributes are key-value pairs that convey additional metadata
      * or properties related to the role, such as configuration details or contextual information.
      *
      * The attributes are stored as entities, enabling database persistence and retrieval,
      * and can be used to extend the role's functionality or to define custom behavior.
      */
-    override val attributes: SizedIterable<RoleAttributeEntity>
+    override val attributes: Query<RoleAttributeEntity>
 
     /**
-     * Represents the collection of permissions associated with the role.
+     * Queries the permissions associated with the role.
      *
      * This property retrieves or modifies a set of `RolePermissionEntity` objects
      * linked to the current role. Permissions define the actions or access levels
@@ -114,33 +113,33 @@ interface RoleEntity : Auditable, AttributeReference<RoleAttributeEntity>, Permi
      * permissions associated with the role, enabling fine-grained control of access
      * rights in a role-based access control system.
      */
-    override val permissions: SizedIterable<RolePermissionEntity>
+    override val permissions: Query<RolePermissionEntity>
 
     /**
-     * Represents a collection of permission templates associated with the role entity.
+     * Queries the permission templates associated with the role entity.
      *
      * Each permission template defines a predefined set of permissions that can be
      * applied to the role. This property enables the role to manage its permissions
      * in bulk by referencing these templates. It supports lazy querying, allowing
      * efficient access to the underlying data when needed.
      */
-    override val permissionTemplates: SizedIterable<RolePermissionTemplateEntity>
+    override val permissionTemplates: Query<RolePermissionTemplateEntity>
 
     /**
-     * Represents the collection of parent-role relationships for this role entity, i.e., the roles
+     * Queries the parent-role relationships for this role entity, i.e., the roles
      * this role inherits attributes and permissions from.
      *
      * Each entry is a [RoleParentEntity] linking this role (as the child) to one of its parent roles.
      */
-    val parents: SizedIterable<RoleParentEntity>
+    val parents: Query<RoleParentEntity>
 
     /**
-     * Represents the collection of child-role relationships for this role entity, i.e., the roles
+     * Queries the child-role relationships for this role entity, i.e., the roles
      * that inherit attributes and permissions from this role.
      *
      * Each entry is a [RoleParentEntity] linking this role (as the parent) to one of its child roles.
      */
-    val children: SizedIterable<RoleParentEntity>
+    val children: Query<RoleParentEntity>
 
     /**
      * Updates the name of the role.

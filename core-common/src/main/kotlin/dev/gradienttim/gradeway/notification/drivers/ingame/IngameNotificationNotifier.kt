@@ -11,7 +11,8 @@ import dev.gradienttim.gradeway.audit.AuditNotification
 import dev.gradienttim.gradeway.commands.extensions.infoList
 import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.toIdArgument
-import dev.gradienttim.gradeway.notification.*
+import dev.gradienttim.gradeway.notification.Notification
+import dev.gradienttim.gradeway.notification.NotificationNotifier
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.minimessage.translation.Argument
@@ -46,7 +47,7 @@ class IngameNotificationNotifier<TPlayer>(
 
         for (player in platform.onlinePlayers()) {
             val shouldReceive = platform.hasPermission(player, PERMISSION) &&
-                gradeway.notifications.isReceiving(platform.uniqueId(player))
+                    gradeway.notifications.isReceiving(platform.uniqueId(player))
 
             if (shouldReceive) {
                 platform.sendTranslatedMessage(player, message)

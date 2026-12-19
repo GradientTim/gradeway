@@ -17,6 +17,9 @@ class MariaDbEffectiveAttributeTest : CommonEffectiveAttributeContract(MariaDbDa
 class MariaDbGroupServiceTest : CommonGroupServiceContract(MariaDbDatabase::createDatabaseDriver)
 
 @RequiresDocker
+class MariaDbLogServiceTest : CommonLogServiceContract(MariaDbDatabase::createDatabaseDriver)
+
+@RequiresDocker
 class MariaDbPermissionInspectorTest : CommonPermissionInspectorContract(MariaDbDatabase::createDatabaseDriver)
 
 @RequiresDocker
@@ -36,3 +39,9 @@ class MariaDbTrackServiceTest : CommonTrackServiceContract(MariaDbDatabase::crea
 
 @RequiresDocker
 class MariaDbIdOrNameLookupTest : IdOrNameLookupContract(MariaDbDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class MariaDbExposedQueryTest : ExposedQueryContract(MariaDbDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class MariaDbEntityTest : CommonEntityContract(MariaDbDatabase::createDatabaseDriver)

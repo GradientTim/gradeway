@@ -8,11 +8,11 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.createTestGradeway
-import dev.gradienttim.gradeway.disposeTestGradeway
-import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.database.models.permission.PermissionsTable
 import dev.gradienttim.gradeway.database.models.player.PlayerPermissionsTable
 import dev.gradienttim.gradeway.database.models.player.PlayersTable
+import dev.gradienttim.gradeway.disposeTestGradeway
+import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.extensions.eqUuidStr
 import dev.gradienttim.gradeway.utilities.result.getOrElse
@@ -41,8 +41,8 @@ abstract class IdOrNameLookupContract(databaseDriver: () -> Driver) {
         val id = UUID.randomUUID()
         gradeway.players.create(Actor.System, id, "player").getOrElse { error(it.toString()) }
 
-        assertEquals(id, gradeway.players.findByIdOrName(id.toString())?.id?.value)
-        assertEquals(id, gradeway.players.findByIdOrName("player")?.id?.value)
+        assertEquals(id, gradeway.players.findByIdOrName(id.toString())?.id)
+        assertEquals(id, gradeway.players.findByIdOrName("player")?.id)
         assertNull(gradeway.players.findByIdOrName(UUID.randomUUID().toString()))
     }
 
@@ -66,11 +66,11 @@ abstract class IdOrNameLookupContract(databaseDriver: () -> Driver) {
             .getOrElse { error(it.toString()) }
         val template = gradeway.permissions.createTemplate(Actor.System, "template").getOrElse { error(it.toString()) }
 
-        assertEquals(role.id, gradeway.roles.findByIdOrName(role.id.value.toString())?.id)
-        assertEquals(group.id, gradeway.groups.findByIdOrName(group.id.value.toString())?.id)
-        assertEquals(track.id, gradeway.tracks.findTrackByIdOrSlug(track.id.value.toString())?.id)
-        assertEquals(permission.id, gradeway.permissions.findPermissionByIdOrValue(permission.id.value.toString())?.id)
-        assertEquals(template.id, gradeway.permissions.findTemplateByIdOrName(template.id.value.toString())?.id)
+        assertEquals(role.id, gradeway.roles.findByIdOrName(role.id.toString())?.id)
+        assertEquals(group.id, gradeway.groups.findByIdOrName(group.id.toString())?.id)
+        assertEquals(track.id, gradeway.tracks.findTrackByIdOrSlug(track.id.toString())?.id)
+        assertEquals(permission.id, gradeway.permissions.findPermissionByIdOrValue(permission.id.toString())?.id)
+        assertEquals(template.id, gradeway.permissions.findTemplateByIdOrName(template.id.toString())?.id)
     }
 
     @Test

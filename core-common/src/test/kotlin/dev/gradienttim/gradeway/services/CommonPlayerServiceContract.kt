@@ -9,13 +9,14 @@ import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.configs.GradewayConfig
 import dev.gradienttim.gradeway.createTestGradeway
-import dev.gradienttim.gradeway.database.models.player.DatabasePlayerRoleEntity
 import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.driver.Driver
+import dev.gradienttim.gradeway.entity.player.CommonPlayerRoleEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.managers.CommonConfigManager
 import dev.gradienttim.gradeway.messaging.payloads.*
+import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.nio.file.Files
@@ -46,9 +47,9 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         uniqueName("role"),
     ).getOrElse { error(it.toString()) }
 
-    private fun playerRoleEntity(player: PlayerEntity, role: RoleEntity): DatabasePlayerRoleEntity =
+    private fun playerRoleEntity(player: PlayerEntity, role: RoleEntity): CommonPlayerRoleEntity =
         transaction(gradeway.database) {
-            player.roles.first { it.roleId == role.id } as DatabasePlayerRoleEntity
+            player.roles.loaded().first { it.roleId == role.id } as CommonPlayerRoleEntity
         }
 
     @Test
@@ -108,7 +109,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             listOf<MessagingPayload>(
-                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.CREATED)
+                PlayerRoleChangedPayload(player.id.toString(), role.id.toString(), MessagingAction.CREATED)
             ),
             received
         )
@@ -178,7 +179,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         val pausedAt = Instant.now().minus(Duration.ofMinutes(10))
         transaction(gradeway.database) {
-            playerRoleEntity(player, role).pausedAt = pausedAt
+            playerRoleEntity(player, role).row.pausedAt = pausedAt
         }
 
         val before = Instant.now()
@@ -192,7 +193,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         assertTrue(
             !updatedUntil.isBefore(expectedMin) && !updatedUntil.isAfter(expectedMax),
             "expected untilAt ($updatedUntil) to be shifted forward by roughly the paused duration " +
-                "(expected between $expectedMin and $expectedMax)"
+                    "(expected between $expectedMin and $expectedMax)"
         )
         assertNull(transaction(gradeway.database) { playerRoleEntity(player, role).pausedAt })
     }
@@ -203,9 +204,9 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         val role = createRole()
         gradeway.players.setPrimaryRole(Actor.System, player, role).getOrElse { error(it.toString()) }
 
-        gradeway.roles.delete(Actor.System, role.id.value).getOrElse { error(it.toString()) }
+        gradeway.roles.delete(Actor.System, role.id).getOrElse { error(it.toString()) }
 
-        val reloaded = assertNotNull(gradeway.players.findById(player.id.value))
+        val reloaded = assertNotNull(gradeway.players.findById(player.id))
         assertNull(reloaded.primaryRoleId)
     }
 
@@ -229,7 +230,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         gradeway.players.setPrimaryRole(Actor.System, player, role).getOrElse { error(it.toString()) }
 
-        assertEquals(role.id.value, gradeway.players.getPrimaryRole(player.id.value)?.id?.value)
+        assertEquals(role.id, gradeway.players.getPrimaryRole(player.id)?.id)
     }
 
     private fun configureDefaultRole(assignOnFirstJoin: Boolean, assignWhenNoPrimaryRole: Boolean) {
@@ -253,11 +254,11 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         val role = createDefaultRole()
         val player = createPlayer()
 
-        val assigned = gradeway.players.applyDefaultRole(Actor.System, player.id.value, firstJoin = true)
+        val assigned = gradeway.players.applyDefaultRole(Actor.System, player.id, firstJoin = true)
             .getOrElse { error(it.toString()) }
 
-        assertEquals(role.id.value, assigned?.id?.value)
-        assertEquals(role.id.value, gradeway.players.getPrimaryRole(player.id.value)?.id?.value)
+        assertEquals(role.id, assigned?.id)
+        assertEquals(role.id, gradeway.players.getPrimaryRole(player.id)?.id)
         assertNotNull(playerRoleEntity(player, role))
     }
 
@@ -267,11 +268,11 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         createDefaultRole()
         val player = createPlayer()
 
-        val assigned = gradeway.players.applyDefaultRole(Actor.System, player.id.value, firstJoin = false)
+        val assigned = gradeway.players.applyDefaultRole(Actor.System, player.id, firstJoin = false)
             .getOrElse { error(it.toString()) }
 
         assertNull(assigned)
-        assertNull(gradeway.players.getPrimaryRole(player.id.value))
+        assertNull(gradeway.players.getPrimaryRole(player.id))
     }
 
     @Test
@@ -283,11 +284,11 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         gradeway.players.applyDefaultRole(
             Actor.System,
-            player.id.value,
+            player.id,
             firstJoin = false,
         ).getOrElse { error(it.toString()) }
 
-        assertEquals(role.id.value, gradeway.players.getPrimaryRole(player.id.value)?.id?.value)
+        assertEquals(role.id, gradeway.players.getPrimaryRole(player.id)?.id)
     }
 
     @Test
@@ -299,11 +300,11 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         gradeway.players.addRole(Actor.System, player, primaryRole, null).getOrElse { error(it.toString()) }
         gradeway.players.setPrimaryRole(Actor.System, player, primaryRole).getOrElse { error(it.toString()) }
 
-        val assigned = gradeway.players.applyDefaultRole(Actor.System, player.id.value, firstJoin = false)
+        val assigned = gradeway.players.applyDefaultRole(Actor.System, player.id, firstJoin = false)
             .getOrElse { error(it.toString()) }
 
         assertNull(assigned)
-        assertEquals(primaryRole.id.value, gradeway.players.getPrimaryRole(player.id.value)?.id?.value)
+        assertEquals(primaryRole.id, gradeway.players.getPrimaryRole(player.id)?.id)
     }
 
     @Test
@@ -313,7 +314,7 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         assertNull(
             gradeway.players.applyDefaultRole(
                 Actor.System,
-                player.id.value,
+                player.id,
                 firstJoin = true,
             ).getOrElse { error(it.toString()) }
         )
@@ -323,11 +324,11 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         assertNull(
             gradeway.players.applyDefaultRole(
                 Actor.System,
-                player.id.value,
+                player.id,
                 firstJoin = true,
             ).getOrElse { error(it.toString()) }
         )
-        assertNull(gradeway.players.getPrimaryRole(player.id.value))
+        assertNull(gradeway.players.getPrimaryRole(player.id))
     }
 
     @Test
@@ -344,9 +345,9 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         gradeway.players.addRole(Actor.System, player, role, null).getOrElse { error(it.toString()) }
         gradeway.players.setPrimaryRole(Actor.System, player, role).getOrElse { error(it.toString()) }
 
-        gradeway.players.clearPrimaryRole(Actor.System, player.id.value).getOrElse { error(it.toString()) }
+        gradeway.players.clearPrimaryRole(Actor.System, player.id).getOrElse { error(it.toString()) }
 
-        assertNull(gradeway.players.getPrimaryRole(player.id.value))
+        assertNull(gradeway.players.getPrimaryRole(player.id))
         assertNotNull(playerRoleEntity(player, role))
     }
 
@@ -380,14 +381,14 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         gradeway.players.addRole(Actor.System, player, activeRole, null).getOrElse { error(it.toString()) }
 
         transaction(gradeway.database) {
-            playerRoleEntity(player, expiredRole).untilAt = Instant.now().minusSeconds(1)
+            playerRoleEntity(player, expiredRole).row.untilAt = Instant.now().minusSeconds(1)
         }
 
         val removed = gradeway.players.removeExpiredRoles(Actor.System, player).getOrElse { error(it.toString()) }
 
-        assertEquals(listOf(expiredRole.id.value), removed.map { it.id.value })
-        assertTrue(transaction(gradeway.database) { player.roles.any { it.roleId == activeRole.id } })
-        assertFalse(transaction(gradeway.database) { player.roles.any { it.roleId == expiredRole.id } })
+        assertEquals(listOf(expiredRole.id), removed.map { it.id })
+        assertTrue(transaction(gradeway.database) { player.roles.loaded().any { it.roleId == activeRole.id } })
+        assertFalse(transaction(gradeway.database) { player.roles.loaded().any { it.roleId == expiredRole.id } })
     }
 
     @Test
@@ -403,8 +404,8 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
 
         transaction(gradeway.database) {
             val entity = playerRoleEntity(player, role)
-            entity.untilAt = Instant.now().minusSeconds(1)
-            entity.pausedAt = Instant.now().minusSeconds(30)
+            entity.row.untilAt = Instant.now().minusSeconds(1)
+            entity.row.pausedAt = Instant.now().minusSeconds(30)
         }
 
         val removed = gradeway.players.removeExpiredRoles(Actor.System, player).getOrElse { error(it.toString()) }
@@ -431,15 +432,15 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         ).getOrElse { error(it.toString()) }
 
         transaction(gradeway.database) {
-            playerRoleEntity(playerOne, role).untilAt = Instant.now().minusSeconds(1)
-            playerRoleEntity(playerTwo, role).untilAt = Instant.now().minusSeconds(1)
+            playerRoleEntity(playerOne, role).row.untilAt = Instant.now().minusSeconds(1)
+            playerRoleEntity(playerTwo, role).row.untilAt = Instant.now().minusSeconds(1)
         }
 
         val removed =
-            gradeway.players.removeExpiredRoles(Actor.System, listOf(playerOne.id.value, playerTwo.id.value))
+            gradeway.players.removeExpiredRoles(Actor.System, listOf(playerOne.id, playerTwo.id))
                 .getOrElse { error(it.toString()) }
 
-        assertEquals(setOf(playerOne.id.value, playerTwo.id.value), removed.map { it.first }.toSet())
+        assertEquals(setOf(playerOne.id, playerTwo.id), removed.map { it.first }.toSet())
     }
 
     @Test
@@ -448,14 +449,14 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         val role = createRole()
         gradeway.roles.setWeight(Actor.System, role, 15).getOrElse { error(it.toString()) }
         gradeway.players.addRole(Actor.System, player, role, null).getOrElse { error(it.toString()) }
-        assertEquals(15, gradeway.players.getEffectiveWeight(player.id.value))
+        assertEquals(15, gradeway.players.getEffectiveWeight(player.id))
 
         transaction(gradeway.database) {
-            (role as dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity).weight = 60
+            (role as dev.gradienttim.gradeway.entity.role.CommonRoleEntity).row.weight = 60
         }
-        gradeway.messaging.publish(RoleChangedPayload(role.id.value.toString(), MessagingAction.UPDATED))
+        gradeway.messaging.publish(RoleChangedPayload(role.id.toString(), MessagingAction.UPDATED))
 
-        assertEquals(60, gradeway.players.getEffectiveWeight(player.id.value))
+        assertEquals(60, gradeway.players.getEffectiveWeight(player.id))
     }
 
     @Test
@@ -464,16 +465,16 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         val role = createRole()
         gradeway.roles.setWeight(Actor.System, role, 15).getOrElse { error(it.toString()) }
         gradeway.players.addRole(Actor.System, player, role, null).getOrElse { error(it.toString()) }
-        assertEquals(15, gradeway.players.getEffectiveWeight(player.id.value))
+        assertEquals(15, gradeway.players.getEffectiveWeight(player.id))
 
         transaction(gradeway.database) {
-            (role as dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity).weight = 45
+            (role as dev.gradienttim.gradeway.entity.role.CommonRoleEntity).row.weight = 45
         }
         gradeway.messaging.publish(
             GroupRoleChangedPayload(UUID.randomUUID().toString(), UUID.randomUUID().toString(), MessagingAction.CREATED)
         )
 
-        assertEquals(45, gradeway.players.getEffectiveWeight(player.id.value))
+        assertEquals(45, gradeway.players.getEffectiveWeight(player.id))
     }
 
     @Test
@@ -482,14 +483,14 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         val role = createRole()
         gradeway.roles.setWeight(Actor.System, role, 15).getOrElse { error(it.toString()) }
         gradeway.players.addRole(Actor.System, player, role, null).getOrElse { error(it.toString()) }
-        assertEquals(15, gradeway.players.getEffectiveWeight(player.id.value))
+        assertEquals(15, gradeway.players.getEffectiveWeight(player.id))
 
         transaction(gradeway.database) {
-            (role as dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity).weight = 20
+            (role as dev.gradienttim.gradeway.entity.role.CommonRoleEntity).row.weight = 20
         }
         gradeway.messaging.publish(GroupChangedPayload(UUID.randomUUID().toString(), MessagingAction.UPDATED))
 
-        assertEquals(20, gradeway.players.getEffectiveWeight(player.id.value))
+        assertEquals(20, gradeway.players.getEffectiveWeight(player.id))
     }
 
     @Test
@@ -498,13 +499,13 @@ abstract class CommonPlayerServiceContract(databaseDriver: () -> Driver) {
         val role = createRole()
         gradeway.roles.setWeight(Actor.System, role, 15).getOrElse { error(it.toString()) }
         gradeway.players.addRole(Actor.System, player, role, null).getOrElse { error(it.toString()) }
-        assertEquals(15, gradeway.players.getEffectiveWeight(player.id.value))
+        assertEquals(15, gradeway.players.getEffectiveWeight(player.id))
 
         transaction(gradeway.database) {
-            (role as dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity).weight = 5
+            (role as dev.gradienttim.gradeway.entity.role.CommonRoleEntity).row.weight = 5
         }
         gradeway.messaging.publish(CacheFlushPayload)
 
-        assertEquals(5, gradeway.players.getEffectiveWeight(player.id.value))
+        assertEquals(5, gradeway.players.getEffectiveWeight(player.id))
     }
 }

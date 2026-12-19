@@ -9,14 +9,19 @@ import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.createTestGradeway
-import dev.gradienttim.gradeway.database.models.player.DatabasePlayerRoleEntity
+import dev.gradienttim.gradeway.database.models.role.RoleParentRow
+import dev.gradienttim.gradeway.database.models.role.RolesTable
 import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
+import dev.gradienttim.gradeway.entity.player.CommonPlayerRoleEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
+import dev.gradienttim.gradeway.query.fields.PermissionFields
+import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.utilities.result.getOrElse
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 import kotlin.test.*
 
@@ -55,12 +60,36 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
     }
 
     @Test
+    fun `query filters permissions by value and type`() {
+        listOf(
+            "query.build" to PermissionEntity.Type.EQUALS,
+            "query.break" to PermissionEntity.Type.STARTS_WITH,
+            "other.build" to PermissionEntity.Type.EQUALS,
+        ).forEach { (value, type) ->
+            gradeway.permissions.createPermission(Actor.System, value, type).getOrElse { error(it.toString()) }
+        }
+        val query = gradeway.permissions.query().orderBy(PermissionFields.value)
+
+        assertEquals(
+            listOf("query.break", "query.build"),
+            query.whereStartsWith(PermissionFields.value, "QUERY.").items().join().map { it.value },
+        )
+        assertEquals(
+            listOf("other.build", "query.build"),
+            query.where(PermissionFields.type, PermissionEntity.Type.EQUALS).items().join().map { it.value },
+        )
+        PermissionFields.fields.forEach { field ->
+            assertEquals(3, query.orderBy(field).items().join().size, "Failed for field '${field.name}'")
+        }
+    }
+
+    @Test
     fun `permission values up to the max length round-trip`() {
         val value = "a".repeat(TableConstants.PERMISSIONS_TABLE_MAX_VALUE_LENGTH)
 
         val created = gradeway.permissions.createPermission(Actor.System, value).getOrElse { error(it.toString()) }
 
-        assertEquals(value, gradeway.permissions.findPermissionByIdOrValue(created.id.value.toString())?.value)
+        assertEquals(value, gradeway.permissions.findPermissionByIdOrValue(created.id.toString())?.value)
     }
 
     @Test
@@ -96,7 +125,8 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
 
     @Test
     fun `updatePermissionType rejects setting the same type`() {
-        val permission = gradeway.permissions.createPermission(Actor.System, 
+        val permission = gradeway.permissions.createPermission(
+            Actor.System,
             "gradeway.test.${UUID.randomUUID()}",
             PermissionEntity.Type.EQUALS
         ).getOrElse { error(it.toString()) }
@@ -329,9 +359,9 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
         // service-level cycle guard and exercise CommonCaches' own visitedRoleIds recursion guard.
         gradeway.roles.addParent(Actor.System, roleA, roleB).getOrElse { error(it.toString()) }
         org.jetbrains.exposed.v1.jdbc.transactions.transaction(gradeway.database) {
-            dev.gradienttim.gradeway.database.models.role.DatabaseRoleParentEntity.new {
-                this.parentId = roleA.id
-                this.childId = roleB.id
+            RoleParentRow.new {
+                this.parentId = EntityID(roleA.id, RolesTable)
+                this.childId = EntityID(roleB.id, RolesTable)
             }
         }
 
@@ -389,8 +419,8 @@ abstract class CommonPermissionServiceContract(databaseDriver: () -> Driver) {
         gradeway.players.addRole(Actor.System, player, role, java.time.Instant.now().plusSeconds(60))
             .getOrElse { error(it.toString()) }
         org.jetbrains.exposed.v1.jdbc.transactions.transaction(gradeway.database) {
-            (player.roles.first { it.roleId == role.id } as DatabasePlayerRoleEntity)
-                .untilAt = java.time.Instant.now().minusSeconds(1)
+            (player.roles.loaded().first { it.roleId == role.id } as CommonPlayerRoleEntity)
+                .row.untilAt = java.time.Instant.now().minusSeconds(1)
         }
 
         assertFalse(gradeway.permissions.hasEffectivePlayerPermission(player, rolePermission))

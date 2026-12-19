@@ -8,10 +8,10 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.track.TrackEntity
 import dev.gradienttim.gradeway.entity.track.TrackStageEntity
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.services.track.PlayerTrackService.DemotePlayerError
 import dev.gradienttim.gradeway.services.track.PlayerTrackService.PromotePlayerError
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
 interface TrackPlayerService {
@@ -83,6 +83,6 @@ interface TrackPlayerService {
     fun isOnTrack(player: PlayerEntity, trackId: UUID): Boolean = findCurrentStage(player, trackId) != null
     fun isOnTrack(player: PlayerEntity, track: TrackEntity): Boolean = findCurrentStage(player, track) != null
 
-    fun listTracks(playerId: UUID): SizedIterable<TrackEntity>
-    fun listTracks(player: PlayerEntity): SizedIterable<TrackEntity>
+    fun queryTracks(playerId: UUID): Query<TrackEntity>
+    fun queryTracks(player: PlayerEntity): Query<TrackEntity>
 }

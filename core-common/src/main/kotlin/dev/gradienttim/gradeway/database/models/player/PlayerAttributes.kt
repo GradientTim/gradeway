@@ -4,11 +4,8 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.player
 
-import dev.gradienttim.gradeway.attribute.Attribute
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.database.columns.adventureKey
-import dev.gradienttim.gradeway.entity.player.PlayerAttributeEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.*
 import net.kyori.adventure.key.Key
@@ -40,10 +37,10 @@ object PlayerAttributesTable : UUIDTable(name = TableConstants.PLAYER_ATTRIBUTES
     }
 }
 
-class DatabasePlayerAttributeEntity(id: EntityID<UUID>) : UUIDEntity(id), PlayerAttributeEntity {
-    companion object : UUIDEntityClass<DatabasePlayerAttributeEntity>(PlayerAttributesTable),
-        JsonSerializable<DatabasePlayerAttributeEntity> {
-        override fun serialize(data: DatabasePlayerAttributeEntity): JsonObject = buildJsonObject {
+class PlayerAttributeRow(id: EntityID<UUID>) : UUIDEntity(id) {
+    companion object : UUIDEntityClass<PlayerAttributeRow>(PlayerAttributesTable),
+        JsonSerializable<PlayerAttributeRow> {
+        override fun serialize(data: PlayerAttributeRow): JsonObject = buildJsonObject {
             put("playerId", data.playerId.value.toString())
             put("type", data.type)
             put("key", data.key.asString())
@@ -52,7 +49,7 @@ class DatabasePlayerAttributeEntity(id: EntityID<UUID>) : UUIDEntity(id), Player
             put("updatedAt", data.updatedAt.toEpochMilli())
         }
 
-        override fun deserialize(json: JsonObject): DatabasePlayerAttributeEntity = new {
+        override fun deserialize(json: JsonObject): PlayerAttributeRow = new {
             playerId = EntityID(
                 id = UUID.fromString(json.getValue("playerId").jsonPrimitive.content),
                 table = PlayersTable
@@ -67,29 +64,14 @@ class DatabasePlayerAttributeEntity(id: EntityID<UUID>) : UUIDEntity(id), Player
         }
     }
 
-    override val target by lazy { Target.playerAttribute(id.value) }
+    var playerId by PlayerAttributesTable.playerId
 
-    override var playerId by PlayerAttributesTable.playerId
+    var type by PlayerAttributesTable.type
+    var key by PlayerAttributesTable.key
+    var value by PlayerAttributesTable.value
 
-    override var type by PlayerAttributesTable.type
-    override var key by PlayerAttributesTable.key
-    override var value by PlayerAttributesTable.value
+    var createdAt by PlayerAttributesTable.createdAt
+    var updatedAt by PlayerAttributesTable.updatedAt
 
-    override var createdAt by PlayerAttributesTable.createdAt
-    override var updatedAt by PlayerAttributesTable.updatedAt
-
-    override val player by DatabasePlayerEntity referencedOn PlayerAttributesTable.playerId
-
-    override val attribute: Attribute<*>
-        get() = Attribute.createUnsafe(type, key, value)
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("id", id.value.toString())
-        put("playerId", playerId.value.toString())
-        put("type", type)
-        put("key", key.asString())
-        put("value", value)
-        put("createdAt", createdAt.toEpochMilli())
-        put("updatedAt", updatedAt.toEpochMilli())
-    }
+    val player by PlayerRow referencedOn PlayerAttributesTable.playerId
 }

@@ -4,9 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.permission
 
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.entity.permission.PermissionTemplatePermissionEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -42,17 +40,16 @@ object PermissionTemplatePermissionsTable :
     }
 }
 
-class DatabasePermissionTemplatePermissionEntity(id: EntityID<CompositeID>) : CompositeEntity(id),
-    PermissionTemplatePermissionEntity {
+class PermissionTemplatePermissionRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
     companion object :
-        CompositeEntityClass<DatabasePermissionTemplatePermissionEntity>(PermissionTemplatePermissionsTable),
-        JsonSerializable<DatabasePermissionTemplatePermissionEntity> {
-        override fun serialize(data: DatabasePermissionTemplatePermissionEntity): JsonObject = buildJsonObject {
+        CompositeEntityClass<PermissionTemplatePermissionRow>(PermissionTemplatePermissionsTable),
+        JsonSerializable<PermissionTemplatePermissionRow> {
+        override fun serialize(data: PermissionTemplatePermissionRow): JsonObject = buildJsonObject {
             put("templateId", data.templateId.value.toString())
             put("permissionId", data.permissionId.value.toString())
         }
 
-        override fun deserialize(json: JsonObject): DatabasePermissionTemplatePermissionEntity = new {
+        override fun deserialize(json: JsonObject): PermissionTemplatePermissionRow = new {
             templateId = EntityID(
                 id = UUID.fromString(json.getValue("templateId").jsonPrimitive.content),
                 table = PermissionTemplatesTable
@@ -65,16 +62,9 @@ class DatabasePermissionTemplatePermissionEntity(id: EntityID<CompositeID>) : Co
         }
     }
 
-    override val target by lazy { Target.permissionTemplatePermission(templateId.value, permissionId.value) }
+    var templateId by PermissionTemplatePermissionsTable.templateId
+    var permissionId by PermissionTemplatePermissionsTable.permissionId
 
-    override var templateId by PermissionTemplatePermissionsTable.templateId
-    override var permissionId by PermissionTemplatePermissionsTable.permissionId
-
-    override val template by DatabasePermissionTemplateEntity referencedOn PermissionTemplatePermissionsTable.templateId
-    override val permission by DatabasePermissionEntity referencedOn PermissionTemplatePermissionsTable.permissionId
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("templateId", templateId.value.toString())
-        put("permissionId", permissionId.value.toString())
-    }
+    val template by PermissionTemplateRow referencedOn PermissionTemplatePermissionsTable.templateId
+    val permission by PermissionRow referencedOn PermissionTemplatePermissionsTable.permissionId
 }

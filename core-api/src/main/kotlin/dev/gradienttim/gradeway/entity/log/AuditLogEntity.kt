@@ -16,6 +16,11 @@ import java.util.*
  */
 interface AuditLogEntity {
     /**
+     * The unique identifier of the log entry.
+     */
+    val id: UUID
+
+    /**
      * Describes the type of actor responsible for performing the action recorded in the audit log.
      *
      * The actor type indicates the category or classification of the entity initiating the action

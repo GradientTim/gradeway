@@ -13,8 +13,8 @@ import dev.gradienttim.gradeway.database.models.permission.PermissionsTable
 import dev.gradienttim.gradeway.database.models.player.*
 import dev.gradienttim.gradeway.database.models.role.RolesTable
 import dev.gradienttim.gradeway.extensions.eqId
-import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.eqUuidStr
+import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.PlayerService
 import dev.gradienttim.gradeway.utilities.TimeParser
@@ -133,7 +133,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                     }
 
                     requestConfirmation(source, commandContext, gradeway, rootLiteral) {
-                        gradeway.players.delete(actor, player.id.value)
+                        gradeway.players.delete(actor, player.id)
                             .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@requestConfirmation
                                 if (error is PlayerService.DeletePlayerError.EntityNotFound) {
@@ -193,8 +193,8 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                         return@execute
                     }
 
-                    val playerId = player.id.value
-                    val primaryRole = player.primaryRoleId?.let { gradeway.roles.findById(it.value) }?.name
+                    val playerId = player.id
+                    val primaryRole = player.primaryRoleId?.let { gradeway.roles.findById(it) }?.name
 
                     val details = transaction(gradeway.database) {
                         object {
@@ -287,7 +287,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                     gradeway = gradeway,
                     entityType = "player",
                     context = commandContext,
-                    handleAddAttribute = { actor, idOrName, attribute -> gradeway.players.addAttribute(actor, idOrName, attribute) },
+                    handleAddAttribute = { actor, idOrName, attribute ->
+                        gradeway.players.addAttribute(
+                            actor,
+                            idOrName,
+                            attribute
+                        )
+                    },
                     handleUpdateAttribute = { actor, idOrName, key, value ->
                         gradeway.players.updateAttribute(
                             actor,
@@ -296,7 +302,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                             value
                         )
                     },
-                    handleRemoveAttribute = { actor, idOrName, key -> gradeway.players.removeAttribute(actor, idOrName, key) },
+                    handleRemoveAttribute = { actor, idOrName, key ->
+                        gradeway.players.removeAttribute(
+                            actor,
+                            idOrName,
+                            key
+                        )
+                    },
                     handleClearAttributes = { actor, idOrName -> gradeway.players.clearAttributes(actor, idOrName) },
                     handleListQuery = { scope, page, limit ->
                         PlayerAttributesTable
@@ -548,7 +560,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
     @Suppress("ReturnCount")
     fun handleAddRole(source: TCommandContext, playerIdOrName: String, roleId: String, until: Instant? = null) {
         val actor = context.sourceToActor(source)
-        val roleUniqueId = gradeway.roles.findByIdOrName(roleId)?.id?.value
+        val roleUniqueId = gradeway.roles.findByIdOrName(roleId)?.id
 
         if (roleUniqueId == null) {
             context.sendTranslatedMessage(
@@ -683,7 +695,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                     val idOrName = stringParam("idOrName")
                     val roleId = stringParam("role")
 
-                    val roleUniqueId = gradeway.roles.findByIdOrName(roleId)?.id?.value
+                    val roleUniqueId = gradeway.roles.findByIdOrName(roleId)?.id
 
                     if (roleUniqueId == null) {
                         context.sendTranslatedMessage(
@@ -895,7 +907,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
                     val idOrName = stringParam("idOrName")
                     val roleId = stringParam("role")
 
-                    val roleUniqueId = gradeway.roles.findByIdOrName(roleId)?.id?.value
+                    val roleUniqueId = gradeway.roles.findByIdOrName(roleId)?.id
 
                     if (roleUniqueId == null) {
                         context.sendTranslatedMessage(

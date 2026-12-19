@@ -7,10 +7,10 @@ package dev.gradienttim.gradeway.reference
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.services.AttributeService
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import net.kyori.adventure.key.Key
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 
 /**
  * Represents an entity or object that maintains a reference to a collection of attributes.
@@ -29,7 +29,7 @@ interface AttributeReference<TReference> {
      * to manage the entity's state effectively. This collection supports lazy queries and provides
      * efficient handling of attribute data.
      */
-    val attributes: SizedIterable<TReference>
+    val attributes: Query<TReference>
 
     /**
      * Adds a new attribute to the collection of attributes.

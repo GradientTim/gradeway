@@ -5,7 +5,6 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.entity
 
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -17,12 +16,12 @@ interface SharedPermissionEntity {
     /**
      * Represents the unique identifier for a permission in the context of a shared permission entity.
      *
-     * This identifier is of type `EntityID<UUID>`, which ensures global uniqueness and serves as a
+     * This identifier is of type `UUID`, which ensures global uniqueness and serves as a
      * reference to specific permissions within the system. It is a key element in managing permission
      * associations and facilitates integration with the database for querying, updating, or managing
      * permission-related data.
      */
-    val permissionId: EntityID<UUID>
+    val permissionId: UUID
 
     /**
      * Indicates whether the associated permission is currently enabled or disabled.

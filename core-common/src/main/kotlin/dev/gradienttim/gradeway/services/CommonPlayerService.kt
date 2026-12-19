@@ -10,12 +10,12 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.AuditRecorder
 import dev.gradienttim.gradeway.audit.audited
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.player.DatabasePlayerEntity
-import dev.gradienttim.gradeway.database.models.player.DatabasePlayerRoleEntity
+import dev.gradienttim.gradeway.database.models.player.PlayerRoleRow
 import dev.gradienttim.gradeway.database.models.player.PlayerRolesTable
+import dev.gradienttim.gradeway.database.models.player.PlayerRow
 import dev.gradienttim.gradeway.database.models.player.PlayersTable
-import dev.gradienttim.gradeway.entity.player.PlayerEntity
-import dev.gradienttim.gradeway.entity.player.PlayerRoleEntity
+import dev.gradienttim.gradeway.database.models.role.RolesTable
+import dev.gradienttim.gradeway.entity.player.*
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.event.fireCancellable
 import dev.gradienttim.gradeway.events.player.*
@@ -24,6 +24,9 @@ import dev.gradienttim.gradeway.extensions.isIntegrityConstraintViolation
 import dev.gradienttim.gradeway.extensions.isNameValid
 import dev.gradienttim.gradeway.messaging.payloads.*
 import dev.gradienttim.gradeway.platform.CommonCaches
+import dev.gradienttim.gradeway.query.Query
+import dev.gradienttim.gradeway.query.loaded
+import dev.gradienttim.gradeway.query.playerQuery
 import dev.gradienttim.gradeway.spec.PlayerCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import dev.gradienttim.gradeway.utilities.result.onFailure
@@ -31,6 +34,7 @@ import dev.gradienttim.gradeway.utilities.result.onSuccess
 import dev.gradienttim.gradeway.utilities.result.resulted
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.time.Duration
 import java.time.Instant
@@ -44,12 +48,14 @@ class CommonPlayerService(
         gradeway.messaging.subscribe { payload -> invalidateWeightFor(payload) }
     }
 
+    override fun query(): Query<PlayerEntity> = gradeway.playerQuery()
+
     override fun create(
         actor: Actor,
         id: UUID,
         name: String,
         builder: PlayerCreateSpec.() -> Unit,
-    ): GradewayResult<DatabasePlayerEntity, PlayerService.CreatePlayerError> =
+    ): GradewayResult<CommonPlayerEntity, PlayerService.CreatePlayerError> =
         gradeway.audited<_, PlayerService.CreatePlayerError>(
             actor = actor,
             onException = { throwable ->
@@ -66,12 +72,12 @@ class CommonPlayerService(
                 fail(PlayerService.CreatePlayerError.InvalidName)
             }
             transaction(gradeway.database) {
-                DatabasePlayerEntity.new(id) {
+                PlayerRow.new(id) {
                     this.name = spec.name
                     this.weight = spec.weight
-                }.also {
+                }.toApi(gradeway).also {
                     audit.created(it)
-                    audit.emit(PlayerCreatedEvent(actor, it.id.value, it.name, it.weight))
+                    audit.emit(PlayerCreatedEvent(actor, it.id, it.name, it.weight))
                 }
             }
         }
@@ -88,8 +94,8 @@ class CommonPlayerService(
             fireCancellable(gradeway, PlayerDeleteEvent(actor, entity), PlayerService.DeletePlayerError.Cancelled)
             transaction(gradeway.database) {
                 audit.deleted(entity)
-                audit.emit(PlayerDeletedEvent(actor, entity.id.value, entity.name))
-                entity.delete()
+                audit.emit(PlayerDeletedEvent(actor, entity.id, entity.name))
+                entity.row.delete()
             }
         }
 
@@ -112,16 +118,16 @@ class CommonPlayerService(
             if (!name.isNameValid(TableConstants.PLAYERS_TABLE_MAX_NAME_LENGTH)) {
                 fail(PlayerService.SetNameError.InvalidName)
             }
-            if (entity !is DatabasePlayerEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
+            if (entity !is CommonPlayerEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPlayerEntity")
                 fail(PlayerService.SetNameError.Unexpected(throwable))
             }
             fireCancellable(gradeway, PlayerRenameEvent(actor, entity, name), PlayerService.SetNameError.Cancelled)
             transaction(gradeway.database) {
                 val before = entity.snapshot()
-                audit.emit(PlayerRenamedEvent(actor, entity.id.value, entity.name, name))
-                entity.name = name
-                val flushed = entity.flush()
+                audit.emit(PlayerRenamedEvent(actor, entity.id, entity.name, name))
+                entity.row.name = name
+                val flushed = entity.row.flush()
                 audit.updated(entity, before)
                 flushed
             }
@@ -143,8 +149,8 @@ class CommonPlayerService(
         weight: Int,
     ): GradewayResult<Boolean, PlayerService.SetWeightError> =
         gradeway.audited<_, PlayerService.SetWeightError>(actor, PlayerService.SetWeightError::Unexpected) { audit ->
-            if (entity !is DatabasePlayerEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
+            if (entity !is CommonPlayerEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPlayerEntity")
                 fail(PlayerService.SetWeightError.Unexpected(throwable))
             }
             fireCancellable(
@@ -154,9 +160,9 @@ class CommonPlayerService(
             )
             transaction(gradeway.database) {
                 val before = entity.snapshot()
-                audit.emit(PlayerWeightChangedEvent(actor, entity.id.value, entity.weight, weight))
-                entity.weight = weight
-                val flushed = entity.flush()
+                audit.emit(PlayerWeightChangedEvent(actor, entity.id, entity.weight, weight))
+                entity.row.weight = weight
+                val flushed = entity.row.flush()
                 audit.updated(entity, before)
                 flushed
             }
@@ -177,7 +183,7 @@ class CommonPlayerService(
     }
 
     override fun getEffectiveWeight(entity: PlayerEntity): Int {
-        return getEffectiveWeight(entity.id.value)
+        return getEffectiveWeight(entity.id)
     }
 
     override fun getEffectiveWeight(idOrName: String): Int {
@@ -209,22 +215,22 @@ class CommonPlayerService(
         gradeway.caches.playerEffectiveWeights.invalidate(playerId)
     }
 
-    override fun findById(id: UUID): DatabasePlayerEntity? {
+    override fun findById(id: UUID): CommonPlayerEntity? {
         return transaction(gradeway.database) {
-            DatabasePlayerEntity.findById(id)
+            PlayerRow.findById(id)?.toApi(gradeway)
         }
     }
 
-    override fun findByName(name: String): DatabasePlayerEntity? {
+    override fun findByName(name: String): CommonPlayerEntity? {
         if (!name.isNameValid(TableConstants.PLAYERS_TABLE_MAX_NAME_LENGTH)) {
             return null
         }
         return transaction(gradeway.database) {
-            DatabasePlayerEntity.find { PlayersTable.name eq name }.limit(1).firstOrNull()
+            PlayerRow.find { PlayersTable.name eq name }.limit(1).firstOrNull()?.toApi(gradeway)
         }
     }
 
-    override fun findByIdOrName(value: String): DatabasePlayerEntity? {
+    override fun findByIdOrName(value: String): CommonPlayerEntity? {
         if (
             value.length <= TableConstants.PLAYERS_TABLE_MAX_NAME_LENGTH &&
             !value.isNameValid(TableConstants.PLAYERS_TABLE_MAX_NAME_LENGTH)
@@ -232,9 +238,9 @@ class CommonPlayerService(
             return null
         }
         return transaction(gradeway.database) {
-            DatabasePlayerEntity.find {
+            PlayerRow.find {
                 (PlayersTable.id eqUuidStr value) or (PlayersTable.name eq value)
-            }.limit(1).firstOrNull()
+            }.limit(1).firstOrNull()?.toApi(gradeway)
         }
     }
 
@@ -332,18 +338,18 @@ class CommonPlayerService(
             )
 
             transaction(gradeway.database) {
-                DatabasePlayerRoleEntity.new {
-                    this.roleId = role.id
-                    this.playerId = player.id
+                PlayerRoleRow.new {
+                    this.roleId = EntityID(role.id, RolesTable)
+                    this.playerId = EntityID(player.id, PlayersTable)
                     this.untilAt = until
-                }.also {
+                }.toApi(gradeway).also {
                     audit.created(it)
-                    audit.emit(PlayerRoleAddedEvent(actor, player.id.value, role.id.value, until))
+                    audit.emit(PlayerRoleAddedEvent(actor, player.id, role.id, until))
                 }
             }
         }.onSuccess {
             gradeway.messaging.publish(
-                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.CREATED)
+                PlayerRoleChangedPayload(player.id.toString(), role.id.toString(), MessagingAction.CREATED)
             )
         }
 
@@ -409,12 +415,12 @@ class CommonPlayerService(
             removeExpiredRoles(actor, player)
 
             transaction(gradeway.database) {
-                val playerRoleEntity = player.roles.find { it.roleId == role.id }
+                val playerRoleEntity = player.roles.loaded().find { it.roleId == role.id }
                 if (playerRoleEntity == null) {
                     fail(PlayerService.RemoveRoleError.NotExists)
                 }
-                if (playerRoleEntity !is DatabasePlayerRoleEntity) {
-                    val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
+                if (playerRoleEntity !is CommonPlayerRoleEntity) {
+                    val throwable = Throwable("Entity is not a type of CommonPlayerRoleEntity")
                     fail(PlayerService.RemoveRoleError.Unexpected(throwable))
                 }
                 fireCancellable(
@@ -424,15 +430,15 @@ class CommonPlayerService(
                 )
                 try {
                     audit.deleted(playerRoleEntity)
-                    audit.emit(PlayerRoleRemovedEvent(actor, player.id.value, role.id.value))
-                    playerRoleEntity.delete()
+                    audit.emit(PlayerRoleRemovedEvent(actor, player.id, role.id))
+                    playerRoleEntity.row.delete()
                 } catch (throwable: Throwable) {
                     fail(PlayerService.RemoveRoleError.Unexpected(throwable))
                 }
             }
         }.onSuccess {
             gradeway.messaging.publish(
-                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.DELETED)
+                PlayerRoleChangedPayload(player.id.toString(), role.id.toString(), MessagingAction.DELETED)
             )
         }
 
@@ -507,12 +513,12 @@ class CommonPlayerService(
             }
 
             transaction(gradeway.database) {
-                val playerRoleEntity = player.roles.find { it.roleId == role.id }
+                val playerRoleEntity = player.roles.loaded().find { it.roleId == role.id }
                 if (playerRoleEntity == null) {
                     fail(PlayerService.SetRoleUntilAtError.RelationNotFound)
                 }
-                if (playerRoleEntity !is DatabasePlayerRoleEntity) {
-                    val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
+                if (playerRoleEntity !is CommonPlayerRoleEntity) {
+                    val throwable = Throwable("Entity is not a type of CommonPlayerRoleEntity")
                     fail(PlayerService.SetRoleUntilAtError.Unexpected(throwable))
                 }
                 fireCancellable(
@@ -523,11 +529,11 @@ class CommonPlayerService(
                 try {
                     val before = playerRoleEntity.snapshot()
                     val previousUntilAt = playerRoleEntity.untilAt
-                    playerRoleEntity.untilAt = untilAt
+                    playerRoleEntity.row.untilAt = untilAt
                     audit.emit(
-                        PlayerRoleExpiryChangedEvent(actor, player.id.value, role.id.value, previousUntilAt, untilAt)
+                        PlayerRoleExpiryChangedEvent(actor, player.id, role.id, previousUntilAt, untilAt)
                     )
-                    playerRoleEntity.flush()
+                    playerRoleEntity.row.flush()
                     audit.updated(playerRoleEntity, before)
                 } catch (throwable: Throwable) {
                     fail(PlayerService.SetRoleUntilAtError.Unexpected(throwable))
@@ -535,7 +541,7 @@ class CommonPlayerService(
             }
         }.onSuccess {
             gradeway.messaging.publish(
-                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
+                PlayerRoleChangedPayload(player.id.toString(), role.id.toString(), MessagingAction.UPDATED)
             )
         }
 
@@ -612,12 +618,12 @@ class CommonPlayerService(
             }
 
             transaction(gradeway.database) {
-                val playerRoleEntity = player.roles.find { it.roleId == role.id }
+                val playerRoleEntity = player.roles.loaded().find { it.roleId == role.id }
                 if (playerRoleEntity == null) {
                     fail(PlayerService.SetRolePausedAtError.RelationNotFound)
                 }
-                if (playerRoleEntity !is DatabasePlayerRoleEntity) {
-                    val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
+                if (playerRoleEntity !is CommonPlayerRoleEntity) {
+                    val throwable = Throwable("Entity is not a type of CommonPlayerRoleEntity")
                     fail(PlayerService.SetRolePausedAtError.Unexpected(throwable))
                 }
                 fireCancellable(
@@ -627,9 +633,9 @@ class CommonPlayerService(
                 )
                 try {
                     val before = playerRoleEntity.snapshot()
-                    playerRoleEntity.pausedAt = pausedAt
-                    audit.emit(PlayerRolePausedEvent(actor, player.id.value, role.id.value, pausedAt))
-                    playerRoleEntity.flush()
+                    playerRoleEntity.row.pausedAt = pausedAt
+                    audit.emit(PlayerRolePausedEvent(actor, player.id, role.id, pausedAt))
+                    playerRoleEntity.row.flush()
                     audit.updated(playerRoleEntity, before)
                 } catch (throwable: Throwable) {
                     fail(PlayerService.SetRolePausedAtError.Unexpected(throwable))
@@ -637,7 +643,7 @@ class CommonPlayerService(
             }
         }.onSuccess {
             gradeway.messaging.publish(
-                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
+                PlayerRoleChangedPayload(player.id.toString(), role.id.toString(), MessagingAction.UPDATED)
             )
         }
 
@@ -703,15 +709,15 @@ class CommonPlayerService(
             removeExpiredRoles(actor, player)
 
             transaction(gradeway.database) {
-                val playerRoleEntity = player.roles.find { it.roleId == role.id }
+                val playerRoleEntity = player.roles.loaded().find { it.roleId == role.id }
                 if (playerRoleEntity == null) {
                     fail(PlayerService.PauseRoleError.RelationNotFound)
                 }
                 if (playerRoleEntity.pausedAt != null) {
                     fail(PlayerService.PauseRoleError.AlreadyPaused)
                 }
-                if (playerRoleEntity !is DatabasePlayerRoleEntity) {
-                    val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
+                if (playerRoleEntity !is CommonPlayerRoleEntity) {
+                    val throwable = Throwable("Entity is not a type of CommonPlayerRoleEntity")
                     fail(PlayerService.PauseRoleError.Unexpected(throwable))
                 }
                 val pausedAt = gradeway.now()
@@ -722,9 +728,9 @@ class CommonPlayerService(
                 )
                 try {
                     val before = playerRoleEntity.snapshot()
-                    playerRoleEntity.pausedAt = pausedAt
-                    audit.emit(PlayerRolePausedEvent(actor, player.id.value, role.id.value, pausedAt))
-                    playerRoleEntity.flush()
+                    playerRoleEntity.row.pausedAt = pausedAt
+                    audit.emit(PlayerRolePausedEvent(actor, player.id, role.id, pausedAt))
+                    playerRoleEntity.row.flush()
                     audit.updated(playerRoleEntity, before)
                 } catch (throwable: Throwable) {
                     fail(PlayerService.PauseRoleError.Unexpected(throwable))
@@ -732,7 +738,7 @@ class CommonPlayerService(
             }
         }.onSuccess {
             gradeway.messaging.publish(
-                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
+                PlayerRoleChangedPayload(player.id.toString(), role.id.toString(), MessagingAction.UPDATED)
             )
         }
 
@@ -796,15 +802,15 @@ class CommonPlayerService(
             removeExpiredRoles(actor, player)
 
             transaction(gradeway.database) {
-                val playerRoleEntity = player.roles.find { it.roleId == role.id }
+                val playerRoleEntity = player.roles.loaded().find { it.roleId == role.id }
                 if (playerRoleEntity == null) {
                     fail(PlayerService.ResumeRoleError.RelationNotFound)
                 }
 
                 val pausedAt = playerRoleEntity.pausedAt ?: fail(PlayerService.ResumeRoleError.NotPaused)
 
-                if (playerRoleEntity !is DatabasePlayerRoleEntity) {
-                    val throwable = Throwable("Entity is not a type of DatabasePlayerRoleEntity")
+                if (playerRoleEntity !is CommonPlayerRoleEntity) {
+                    val throwable = Throwable("Entity is not a type of CommonPlayerRoleEntity")
                     fail(PlayerService.ResumeRoleError.Unexpected(throwable))
                 }
 
@@ -818,11 +824,11 @@ class CommonPlayerService(
                     val before = playerRoleEntity.snapshot()
                     val untilAt = playerRoleEntity.untilAt
                     if (untilAt != null) {
-                        playerRoleEntity.untilAt = untilAt + Duration.between(pausedAt, gradeway.now())
+                        playerRoleEntity.row.untilAt = untilAt + Duration.between(pausedAt, gradeway.now())
                     }
-                    playerRoleEntity.pausedAt = null
-                    audit.emit(PlayerRoleResumedEvent(actor, player.id.value, role.id.value, playerRoleEntity.untilAt))
-                    playerRoleEntity.flush()
+                    playerRoleEntity.row.pausedAt = null
+                    audit.emit(PlayerRoleResumedEvent(actor, player.id, role.id, playerRoleEntity.untilAt))
+                    playerRoleEntity.row.flush()
                     audit.updated(playerRoleEntity, before)
                 } catch (throwable: Throwable) {
                     fail(PlayerService.ResumeRoleError.Unexpected(throwable))
@@ -830,7 +836,7 @@ class CommonPlayerService(
             }
         }.onSuccess {
             gradeway.messaging.publish(
-                PlayerRoleChangedPayload(player.id.value.toString(), role.id.value.toString(), MessagingAction.UPDATED)
+                PlayerRoleChangedPayload(player.id.toString(), role.id.toString(), MessagingAction.UPDATED)
             )
         }
 
@@ -900,8 +906,8 @@ class CommonPlayerService(
                 fail(PlayerService.SetPrimaryRoleError.AlreadyPrimary)
             }
 
-            if (player !is DatabasePlayerEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
+            if (player !is CommonPlayerEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPlayerEntity")
                 fail(PlayerService.SetPrimaryRoleError.Unexpected(throwable))
             }
             fireCancellable(
@@ -913,10 +919,10 @@ class CommonPlayerService(
             transaction(gradeway.database) {
                 val before = player.snapshot()
                 audit.emit(
-                    PlayerPrimaryRoleChangedEvent(actor, player.id.value, player.primaryRoleId?.value, role.id.value)
+                    PlayerPrimaryRoleChangedEvent(actor, player.id, player.primaryRoleId, role.id)
                 )
-                player.primaryRoleId = role.id
-                player.flush()
+                player.row.primaryRoleId = EntityID(role.id, RolesTable)
+                player.row.flush()
                 audit.updated(player, before)
             }
         }
@@ -962,8 +968,8 @@ class CommonPlayerService(
                 fail(PlayerService.ClearPrimaryRoleError.NoPrimaryRole)
             }
 
-            if (player !is DatabasePlayerEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePlayerEntity")
+            if (player !is CommonPlayerEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPlayerEntity")
                 fail(PlayerService.ClearPrimaryRoleError.Unexpected(throwable))
             }
             fireCancellable(
@@ -974,9 +980,9 @@ class CommonPlayerService(
 
             transaction(gradeway.database) {
                 val before = player.snapshot()
-                audit.emit(PlayerPrimaryRoleChangedEvent(actor, player.id.value, player.primaryRoleId?.value, null))
-                player.primaryRoleId = null
-                player.flush()
+                audit.emit(PlayerPrimaryRoleChangedEvent(actor, player.id, player.primaryRoleId, null))
+                player.row.primaryRoleId = null
+                player.row.flush()
                 audit.updated(player, before)
             }
         }
@@ -1021,7 +1027,7 @@ class CommonPlayerService(
     private fun defaultRoleFailure(action: String, role: RoleEntity, error: Any): Throwable =
         (error as? PlayerService.AddRoleError.Unexpected)?.throwable
             ?: (error as? PlayerService.SetPrimaryRoleError.Unexpected)?.throwable
-            ?: IllegalStateException("Failed to $action default role ${role.id.value}: ${error::class.simpleName}")
+            ?: IllegalStateException("Failed to $action default role ${role.id}: ${error::class.simpleName}")
 
     override fun clearPrimaryRole(
         actor: Actor,
@@ -1040,19 +1046,19 @@ class CommonPlayerService(
     private fun deleteExpiredPlayerRoleRows(
         actor: Actor,
         audit: AuditRecorder,
-        rows: List<DatabasePlayerRoleEntity>
+        rows: List<CommonPlayerRoleEntity>
     ): List<Pair<UUID, RoleEntity>> {
         return rows.map { playerRoleEntity ->
-            val playerId = playerRoleEntity.playerId.value
+            val playerId = playerRoleEntity.playerId
             val role = playerRoleEntity.role
             audit.deleted(playerRoleEntity)
             audit.emit(
-                PlayerRoleExpiredEvent(actor, playerId, role.id.value, playerRoleEntity.untilAt ?: gradeway.now())
+                PlayerRoleExpiredEvent(actor, playerId, role.id, playerRoleEntity.untilAt ?: gradeway.now())
             )
-            playerRoleEntity.delete()
+            playerRoleEntity.row.delete()
 
             gradeway.messaging.publish(
-                PlayerRoleChangedPayload(playerId.toString(), role.id.value.toString(), MessagingAction.DELETED)
+                PlayerRoleChangedPayload(playerId.toString(), role.id.toString(), MessagingAction.DELETED)
             )
 
             playerId to role
@@ -1077,9 +1083,9 @@ class CommonPlayerService(
             onException = PlayerService.RemoveExpiredRolesError::Unexpected,
         ) { audit ->
             transaction(gradeway.database) {
-                val expiredPlayerRoleEntities = player.roles
+                val expiredPlayerRoleEntities = player.roles.loaded()
                     .filter { it.pausedAt == null && it.untilAt != null && it.untilAt!! <= gradeway.now() }
-                    .filterIsInstance<DatabasePlayerRoleEntity>()
+                    .filterIsInstance<CommonPlayerRoleEntity>()
 
                 try {
                     deleteExpiredPlayerRoleRows(actor, audit, expiredPlayerRoleEntities).map { it.second }
@@ -1111,11 +1117,11 @@ class CommonPlayerService(
             }
 
             transaction(gradeway.database) {
-                val expiredPlayerRoleEntities = DatabasePlayerRoleEntity.find {
+                val expiredPlayerRoleEntities = PlayerRoleRow.find {
                     (PlayerRolesTable.playerId inList playerIds) and
                             PlayerRolesTable.pausedAt.isNull() and
                             (PlayerRolesTable.untilAt less gradeway.now())
-                }.toList()
+                }.map { it.toApi(gradeway) }
 
                 try {
                     deleteExpiredPlayerRoleRows(actor, audit, expiredPlayerRoleEntities)
@@ -1133,9 +1139,9 @@ class CommonPlayerService(
             onException = PlayerService.RemoveExpiredRolesError::Unexpected,
         ) { audit ->
             transaction(gradeway.database) {
-                val expiredPlayerRoleEntities = DatabasePlayerRoleEntity.find {
+                val expiredPlayerRoleEntities = PlayerRoleRow.find {
                     PlayerRolesTable.pausedAt.isNull() and (PlayerRolesTable.untilAt less gradeway.now())
-                }.toList()
+                }.map { it.toApi(gradeway) }
 
                 try {
                     deleteExpiredPlayerRoleRows(actor, audit, expiredPlayerRoleEntities)

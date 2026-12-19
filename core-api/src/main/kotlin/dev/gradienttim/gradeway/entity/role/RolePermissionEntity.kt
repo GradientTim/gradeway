@@ -6,7 +6,6 @@ package dev.gradienttim.gradeway.entity.role
 
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.SharedPermissionEntity
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -32,11 +31,11 @@ interface RolePermissionEntity : Auditable, SharedPermissionEntity {
      * of role-based access control. It links a permission to a role by storing the
      * corresponding role's primary key.
      *
-     * The value is an `EntityID` wrapping a `UUID`, ensuring a globally unique identifier
+     * The value is a `UUID`, ensuring a globally unique identifier
      * for the role. This property is essential for establishing relationships between
      * roles and permissions in the system.
      */
-    val roleId: EntityID<UUID>
+    val roleId: UUID
 
     /**
      * Represents the role entity associated with a permission.

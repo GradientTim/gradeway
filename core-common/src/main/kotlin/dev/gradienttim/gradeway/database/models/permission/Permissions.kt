@@ -4,7 +4,6 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.permission
 
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
@@ -23,16 +22,16 @@ object PermissionsTable : UUIDTable(name = TableConstants.PERMISSIONS_TABLE_NAME
     val type = enumeration<PermissionEntity.Type>("type").default(PermissionEntity.Type.EQUALS)
 }
 
-class DatabasePermissionEntity(id: EntityID<UUID>) : UUIDEntity(id), PermissionEntity {
-    companion object : UUIDEntityClass<DatabasePermissionEntity>(PermissionsTable),
-        JsonSerializable<DatabasePermissionEntity> {
-        override fun serialize(data: DatabasePermissionEntity): JsonObject = buildJsonObject {
+class PermissionRow(id: EntityID<UUID>) : UUIDEntity(id) {
+    companion object : UUIDEntityClass<PermissionRow>(PermissionsTable),
+        JsonSerializable<PermissionRow> {
+        override fun serialize(data: PermissionRow): JsonObject = buildJsonObject {
             put("id", data.id.value.toString())
             put("value", data.value)
             put("type", data.type.name)
         }
 
-        override fun deserialize(json: JsonObject): DatabasePermissionEntity {
+        override fun deserialize(json: JsonObject): PermissionRow {
             val id = UUID.fromString(json.getValue("id").jsonPrimitive.content)
 
             return new(id) {
@@ -42,18 +41,16 @@ class DatabasePermissionEntity(id: EntityID<UUID>) : UUIDEntity(id), PermissionE
         }
     }
 
-    override val target by lazy { Target.permission(id.value) }
-
-    override var value: String
+    var value: String
         get() = PermissionsTable.value.getValue(this, ::value)
         set(newValue) {
             PermissionsTable.value.setValue(this, ::value, newValue)
             cachedRegex = null
         }
 
-    override var type by PermissionsTable.type
+    var type by PermissionsTable.type
 
-    override val regex: Regex
+    val regex: Regex
         get() {
             if (type != PermissionEntity.Type.REGEX) {
                 error("This permission is not a Regex type.")
@@ -62,10 +59,4 @@ class DatabasePermissionEntity(id: EntityID<UUID>) : UUIDEntity(id), PermissionE
         }
 
     private var cachedRegex: Regex? = null
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("id", id.value.toString())
-        put("value", value)
-        put("type", type.name)
-    }
 }

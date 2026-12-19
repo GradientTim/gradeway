@@ -5,18 +5,18 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.platform
 
 import dev.gradienttim.gradeway.CommonGradeway
-import dev.gradienttim.gradeway.database.models.group.DatabaseGroupEntity
+import dev.gradienttim.gradeway.database.models.group.GroupRow
 import dev.gradienttim.gradeway.database.models.group.GroupsTable
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionEntity
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionTemplateEntity
+import dev.gradienttim.gradeway.database.models.permission.PermissionRow
+import dev.gradienttim.gradeway.database.models.permission.PermissionTemplateRow
 import dev.gradienttim.gradeway.database.models.permission.PermissionTemplatesTable
 import dev.gradienttim.gradeway.database.models.permission.PermissionsTable
-import dev.gradienttim.gradeway.database.models.player.DatabasePlayerEntity
+import dev.gradienttim.gradeway.database.models.player.PlayerRow
 import dev.gradienttim.gradeway.database.models.player.PlayersTable
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity
+import dev.gradienttim.gradeway.database.models.role.RoleRow
 import dev.gradienttim.gradeway.database.models.role.RolesTable
-import dev.gradienttim.gradeway.database.models.track.DatabaseTrackEntity
-import dev.gradienttim.gradeway.database.models.track.DatabaseTrackStageEntity
+import dev.gradienttim.gradeway.database.models.track.TrackRow
+import dev.gradienttim.gradeway.database.models.track.TrackStageRow
 import dev.gradienttim.gradeway.database.models.track.TrackStagesTable
 import dev.gradienttim.gradeway.database.models.track.TracksTable
 import dev.gradienttim.gradeway.messaging.payloads.*
@@ -99,33 +99,33 @@ class CommonSuggestionIndex(private val gradeway: CommonGradeway<*>) : Suggestio
     private fun handle(payload: MessagingPayload) {
         when (payload) {
             is PlayerChangedPayload -> update(players, payload.playerId, payload.action) {
-                DatabasePlayerEntity.findById(it)?.name
+                PlayerRow.findById(it)?.name
             }
 
             is RoleChangedPayload -> update(roles, payload.roleId, payload.action) {
-                DatabaseRoleEntity.findById(it)?.name
+                RoleRow.findById(it)?.name
             }
 
             is GroupChangedPayload -> update(groups, payload.groupId, payload.action) {
-                DatabaseGroupEntity.findById(it)?.name
+                GroupRow.findById(it)?.name
             }
 
             is PermissionChangedPayload -> update(permissions, payload.permissionId, payload.action) {
-                DatabasePermissionEntity.findById(it)?.value
+                PermissionRow.findById(it)?.value
             }
 
             is PermissionTemplateChangedPayload -> update(
                 permissionTemplates,
                 payload.templateId,
                 payload.action
-            ) { DatabasePermissionTemplateEntity.findById(it)?.name }
+            ) { PermissionTemplateRow.findById(it)?.name }
 
             is TrackChangedPayload -> update(tracks, payload.trackId, payload.action) {
-                DatabaseTrackEntity.findById(it)?.slug
+                TrackRow.findById(it)?.slug
             }
 
             is TrackStageChangedPayload -> update(trackStages, payload.stageId, payload.action) {
-                DatabaseTrackStageEntity.findById(it)?.let { stage -> "${stage.track.slug}/${stage.role.name}" }
+                TrackStageRow.findById(it)?.let { stage -> "${stage.track.slug}/${stage.role.name}" }
             }
 
             is CacheFlushPayload -> initialize()

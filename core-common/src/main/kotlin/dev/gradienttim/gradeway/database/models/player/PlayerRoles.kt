@@ -4,11 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.player
 
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity
+import dev.gradienttim.gradeway.database.models.role.RoleRow
 import dev.gradienttim.gradeway.database.models.role.RolesTable
-import dev.gradienttim.gradeway.entity.player.PlayerRoleEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.*
 import org.jetbrains.exposed.v1.core.ReferenceOption
@@ -48,10 +46,10 @@ object PlayerRolesTable : CompositeIdTable(name = TableConstants.PLAYER_ROLES_TA
     }
 }
 
-class DatabasePlayerRoleEntity(id: EntityID<CompositeID>) : CompositeEntity(id), PlayerRoleEntity {
-    companion object : CompositeEntityClass<DatabasePlayerRoleEntity>(PlayerRolesTable),
-        JsonSerializable<DatabasePlayerRoleEntity> {
-        override fun serialize(data: DatabasePlayerRoleEntity): JsonObject = buildJsonObject {
+class PlayerRoleRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
+    companion object : CompositeEntityClass<PlayerRoleRow>(PlayerRolesTable),
+        JsonSerializable<PlayerRoleRow> {
+        override fun serialize(data: PlayerRoleRow): JsonObject = buildJsonObject {
             put("playerId", data.playerId.value.toString())
             put("roleId", data.roleId.value.toString())
             put("untilAt", data.untilAt?.toEpochMilli())
@@ -60,7 +58,7 @@ class DatabasePlayerRoleEntity(id: EntityID<CompositeID>) : CompositeEntity(id),
             put("updatedAt", data.updatedAt.toEpochMilli())
         }
 
-        override fun deserialize(json: JsonObject): DatabasePlayerRoleEntity = new {
+        override fun deserialize(json: JsonObject): PlayerRoleRow = new {
             playerId = EntityID(
                 id = UUID.fromString(json.getValue("playerId").jsonPrimitive.content),
                 table = PlayersTable
@@ -83,31 +81,20 @@ class DatabasePlayerRoleEntity(id: EntityID<CompositeID>) : CompositeEntity(id),
         }
     }
 
-    override val target by lazy { Target.playerRole(playerId.value, roleId.value) }
+    var playerId by PlayerRolesTable.playerId
+    var roleId by PlayerRolesTable.roleId
 
-    override var playerId by PlayerRolesTable.playerId
-    override var roleId by PlayerRolesTable.roleId
+    var untilAt by PlayerRolesTable.untilAt
+    var pausedAt by PlayerRolesTable.pausedAt
 
-    override var untilAt by PlayerRolesTable.untilAt
-    override var pausedAt by PlayerRolesTable.pausedAt
+    var createdAt by PlayerRolesTable.createdAt
+    var updatedAt by PlayerRolesTable.updatedAt
 
-    override var createdAt by PlayerRolesTable.createdAt
-    override var updatedAt by PlayerRolesTable.updatedAt
-
-    override val player by DatabasePlayerEntity referencedOn PlayerRolesTable.playerId
-    override val role by DatabaseRoleEntity referencedOn PlayerRolesTable.roleId
+    val player by PlayerRow referencedOn PlayerRolesTable.playerId
+    val role by RoleRow referencedOn PlayerRolesTable.roleId
 
     override fun flush(batch: EntityBatchUpdate?): Boolean {
         updatedAt = Instant.now()
         return super.flush(batch)
-    }
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("playerId", playerId.value.toString())
-        put("roleId", roleId.value.toString())
-        put("untilAt", untilAt?.toEpochMilli())
-        put("pausedAt", pausedAt?.toEpochMilli())
-        put("createdAt", createdAt.toEpochMilli())
-        put("updatedAt", updatedAt.toEpochMilli())
     }
 }

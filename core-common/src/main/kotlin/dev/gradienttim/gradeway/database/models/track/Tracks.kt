@@ -4,9 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.track
 
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.entity.track.TrackEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
@@ -25,16 +23,16 @@ object TracksTable : UUIDTable(name = TableConstants.TRACKS_TABLE_NAME) {
     val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }
 }
 
-class DatabaseTrackEntity(id: EntityID<UUID>) : UUIDEntity(id), TrackEntity {
-    companion object : UUIDEntityClass<DatabaseTrackEntity>(TracksTable), JsonSerializable<DatabaseTrackEntity> {
-        override fun serialize(data: DatabaseTrackEntity): JsonObject = buildJsonObject {
+class TrackRow(id: EntityID<UUID>) : UUIDEntity(id) {
+    companion object : UUIDEntityClass<TrackRow>(TracksTable), JsonSerializable<TrackRow> {
+        override fun serialize(data: TrackRow): JsonObject = buildJsonObject {
             put("id", data.id.value.toString())
             put("slug", data.slug)
             put("createdAt", data.createdAt.toEpochMilli())
             put("updatedAt", data.updatedAt.toEpochMilli())
         }
 
-        override fun deserialize(json: JsonObject): DatabaseTrackEntity {
+        override fun deserialize(json: JsonObject): TrackRow {
             val id = UUID.fromString(json.getValue("id").jsonPrimitive.content)
 
             return new(id) {
@@ -45,24 +43,14 @@ class DatabaseTrackEntity(id: EntityID<UUID>) : UUIDEntity(id), TrackEntity {
         }
     }
 
-    override val target by lazy { Target.track(id.value) }
+    var slug by TracksTable.slug
 
-    override var slug by TracksTable.slug
+    var createdAt by TracksTable.createdAt
+    var updatedAt by TracksTable.updatedAt
 
-    override var createdAt by TracksTable.createdAt
-    override var updatedAt by TracksTable.updatedAt
-
-    override val stages by DatabaseTrackStageEntity referrersOn TrackStagesTable.trackId
 
     override fun flush(batch: EntityBatchUpdate?): Boolean {
         updatedAt = Instant.now()
         return super.flush(batch)
-    }
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("id", id.value.toString())
-        put("slug", slug)
-        put("createdAt", createdAt.toEpochMilli())
-        put("updatedAt", updatedAt.toEpochMilli())
     }
 }

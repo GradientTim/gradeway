@@ -116,7 +116,8 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.whoCanCommand(
 
         val pages = maxOf(1, (holders.players.size + WHO_CAN_PAGE_SIZE - 1) / WHO_CAN_PAGE_SIZE)
         val currentPage = page.coerceIn(1, pages)
-        val shownPlayers = holders.players.take(currentPage * WHO_CAN_PAGE_SIZE).drop((currentPage - 1) * WHO_CAN_PAGE_SIZE)
+        val shownPlayers =
+            holders.players.take(currentPage * WHO_CAN_PAGE_SIZE).drop((currentPage - 1) * WHO_CAN_PAGE_SIZE)
         val remainingPlayers = holders.players.size - currentPage * WHO_CAN_PAGE_SIZE
         val nextPageCommand = "/$rootLiteral whocan $permission ${currentPage + 1}"
 
@@ -232,7 +233,7 @@ private fun grantPath(grant: PermissionGrant): Component {
     }
     val permissionNode = Component.translatable(
         "gradeway.command.why.node.permission",
-        grant.permission.id.value.toIdArgument(),
+        grant.permission.id.toIdArgument(),
         Argument.string("permission", grant.permission.value),
         Argument.string("type", grant.permission.type.name)
     )

@@ -5,7 +5,6 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.entity.permission
 
 import dev.gradienttim.gradeway.audit.Auditable
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -23,7 +22,7 @@ interface PermissionTemplatePermissionEntity : Auditable {
      * This property links the permission to a specific template entity within the system.
      * It serves as a foreign key reference to the associated `PermissionTemplateEntity`.
      */
-    val templateId: EntityID<UUID>
+    val templateId: UUID
 
     /**
      * Unique identifier for a permission entity within a permission-template relationship.
@@ -33,7 +32,7 @@ interface PermissionTemplatePermissionEntity : Auditable {
      * and manage the association between a specific permission and its corresponding
      * template definition.
      */
-    val permissionId: EntityID<UUID>
+    val permissionId: UUID
 
     /**
      * Represents the permission template entity associated with the current permission-template relationship.

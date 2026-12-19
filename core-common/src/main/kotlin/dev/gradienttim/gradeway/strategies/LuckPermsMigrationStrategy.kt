@@ -10,13 +10,13 @@ import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.database.models.group.GroupPermissionTemplatesTable
 import dev.gradienttim.gradeway.database.models.group.GroupPermissionsTable
 import dev.gradienttim.gradeway.database.models.group.GroupsTable
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionEntity
+import dev.gradienttim.gradeway.database.models.permission.PermissionRow
 import dev.gradienttim.gradeway.database.models.permission.PermissionTemplatePermissionsTable
 import dev.gradienttim.gradeway.database.models.permission.PermissionTemplatesTable
 import dev.gradienttim.gradeway.database.models.permission.PermissionsTable
 import dev.gradienttim.gradeway.database.models.player.*
 import dev.gradienttim.gradeway.database.models.role.*
-import dev.gradienttim.gradeway.database.models.track.DatabaseTrackEntity
+import dev.gradienttim.gradeway.database.models.track.TrackRow
 import dev.gradienttim.gradeway.database.models.track.TrackStagesTable
 import dev.gradienttim.gradeway.database.models.track.TracksTable
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
@@ -108,7 +108,7 @@ class LuckPermsMigrationStrategy(val gradeway: CommonGradeway<*>) : MigrationStr
         @Suppress("LongMethod")
         fun run() {
             val roleEntitiesByName = data.groups.keys.associateWith { name ->
-                DatabaseRoleEntity.new {
+                RoleRow.new {
                     this.name = name
                     this.isDefault = name == DEFAULT_GROUP_NAME
                 }
@@ -148,7 +148,7 @@ class LuckPermsMigrationStrategy(val gradeway: CommonGradeway<*>) : MigrationStr
 
             val playerEntitiesByName = data.users.keys.associateWith { rawId ->
                 UUID.fromString(rawId).let { id ->
-                    DatabasePlayerEntity.new(id) {
+                    PlayerRow.new(id) {
                         this.name = data.users.getValue(rawId).username
                     }
                 }
@@ -197,7 +197,7 @@ class LuckPermsMigrationStrategy(val gradeway: CommonGradeway<*>) : MigrationStr
                     return@forEach
                 }
 
-                val trackId = DatabaseTrackEntity.new { this.slug = name }.id.value
+                val trackId = TrackRow.new { this.slug = name }.id.value
 
                 track.groups
                     .distinct()
@@ -317,7 +317,7 @@ class LuckPermsMigrationStrategy(val gradeway: CommonGradeway<*>) : MigrationStr
             val permissionType = if (isWildcard) PermissionEntity.Type.REGEX else PermissionEntity.Type.EQUALS
 
             return permissionIdsByValue.getOrPut(value) {
-                DatabasePermissionEntity.new {
+                PermissionRow.new {
                     this.value = value
                     this.type = permissionType
                 }.id.value
@@ -326,7 +326,7 @@ class LuckPermsMigrationStrategy(val gradeway: CommonGradeway<*>) : MigrationStr
 
         private fun addRoleAttribute(roleId: UUID, key: Key, value: String) {
             val attribute = Attribute.ofString(key, value)
-            DatabaseRoleAttributeEntity.new {
+            RoleAttributeRow.new {
                 this.roleId = EntityID(roleId, RolesTable)
                 this.type = attribute.type.type
                 this.key = attribute.key
@@ -336,7 +336,7 @@ class LuckPermsMigrationStrategy(val gradeway: CommonGradeway<*>) : MigrationStr
 
         private fun addPlayerAttribute(playerId: UUID, key: Key, value: String) {
             val attribute = Attribute.ofString(key, value)
-            DatabasePlayerAttributeEntity.new {
+            PlayerAttributeRow.new {
                 this.playerId = EntityID(playerId, PlayersTable)
                 this.type = attribute.type.type
                 this.key = attribute.key

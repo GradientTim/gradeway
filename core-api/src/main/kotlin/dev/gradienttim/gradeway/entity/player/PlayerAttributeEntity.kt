@@ -6,7 +6,6 @@ package dev.gradienttim.gradeway.entity.player
 
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -28,10 +27,10 @@ interface PlayerAttributeEntity : Auditable, SharedAttributeEntity {
      *
      * This property links the attribute entity to a specific player entity, enabling
      * the association of player-specific metadata or configurations. The value is
-     * stored as an `EntityID<UUID>` to ensure both uniqueness and referential integrity
+     * stored as an `UUID` to ensure both uniqueness and referential integrity
      * within the database schema.
      */
-    val playerId: EntityID<UUID>
+    val playerId: UUID
 
     /**
      * Represents the player entity associated with the current attribute entity.

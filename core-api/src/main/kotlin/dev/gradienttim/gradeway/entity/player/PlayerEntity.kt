@@ -7,14 +7,13 @@ package dev.gradienttim.gradeway.entity.player
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.role.RoleEntity
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.reference.AttributeReference
 import dev.gradienttim.gradeway.reference.PermissionReference
 import dev.gradienttim.gradeway.reference.PermissionTemplateReference
 import dev.gradienttim.gradeway.reference.TrackReference
 import dev.gradienttim.gradeway.services.PlayerService
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.time.Instant
 import java.util.*
 
@@ -34,7 +33,7 @@ interface PlayerEntity : Auditable, AttributeReference<PlayerAttributeEntity>,
      * the entity instance across systems or databases. It is typically generated as a UUID, ensuring
      * a high degree of uniqueness and collision resistance.
      */
-    val id: EntityID<UUID>
+    val id: UUID
 
     /**
      * Represents the name of the player entity. This is a mutable property that typically stores the
@@ -58,7 +57,7 @@ interface PlayerEntity : Auditable, AttributeReference<PlayerAttributeEntity>,
      * Represents the primary role identifier associated with a player entity.
      *
      * This property holds the unique identifier of a player's primary role within the system,
-     * which is represented as an `EntityID` object wrapping a `UUID`. The primary role is used
+     * which is represented as a `UUID`. The primary role is used
      * to define the player's main or most significant role in the application's context.
      *
      * A `null` value indicates that no primary role has been assigned to the player.
@@ -66,7 +65,7 @@ interface PlayerEntity : Auditable, AttributeReference<PlayerAttributeEntity>,
      * in the database schema and facilitates efficient referencing and management of
      * the player's role hierarchy.
      */
-    val primaryRoleId: EntityID<UUID>?
+    val primaryRoleId: UUID?
 
     /**
      * The timestamp representing when this player entity was created.
@@ -95,7 +94,7 @@ interface PlayerEntity : Auditable, AttributeReference<PlayerAttributeEntity>,
     val primaryRole: RoleEntity?
 
     /**
-     * Represents the collection of `PlayerRoleEntity` instances associated with a `PlayerEntity`.
+     * Queries the `PlayerRoleEntity` instances associated with a `PlayerEntity`.
      *
      * Each `PlayerRoleEntity` in this collection links the player to a specific role,
      * providing information about the relationship state, such as whether the role is active (`isPaused`)
@@ -103,22 +102,22 @@ interface PlayerEntity : Auditable, AttributeReference<PlayerAttributeEntity>,
      *
      * This property serves as a reference to list or manipulate the roles assigned to a player entity.
      */
-    val roles: SizedIterable<PlayerRoleEntity>
+    val roles: Query<PlayerRoleEntity>
 
     /**
-     * Represents a collection of attribute entities associated with the player.
+     * Queries the attribute entities associated with the player.
      *
-     * This property provides a navigable and queryable iterable of [PlayerAttributeEntity] objects
+     * This property provides a query for [PlayerAttributeEntity] objects
      * that belong to the player. These attributes are key-value pairs that convey additional metadata
      * or properties related to the player, such as configuration details or contextual information.
      *
      * The attributes are stored as entities, enabling database persistence and retrieval,
      * and can be used to extend the player's functionality or to define custom behavior.
      */
-    override val attributes: SizedIterable<PlayerAttributeEntity>
+    override val attributes: Query<PlayerAttributeEntity>
 
     /**
-     * Represents the collection of permissions associated with the player.
+     * Queries the permissions associated with the player.
      *
      * This property retrieves or modifies a set of `PlayerPermissionEntity` objects
      * linked to the current player. Permissions define the actions or access levels
@@ -128,17 +127,17 @@ interface PlayerEntity : Auditable, AttributeReference<PlayerAttributeEntity>,
      * permissions associated with the player, enabling fine-grained control of access
      * rights in a player-based access control system.
      */
-    override val permissions: SizedIterable<PlayerPermissionEntity>
+    override val permissions: Query<PlayerPermissionEntity>
 
     /**
-     * Represents a collection of permission templates associated with the player entity.
+     * Queries the permission templates associated with the player entity.
      *
      * Each permission template defines a predefined set of permissions that can be
      * applied to the player. This property enables the player to manage its permissions
      * in bulk by referencing these templates. It supports lazy querying, allowing
      * efficient access to the underlying data when needed.
      */
-    override val permissionTemplates: SizedIterable<PlayerPermissionTemplateEntity>
+    override val permissionTemplates: Query<PlayerPermissionTemplateEntity>
 
     /**
      * Updates the name of this player entity.

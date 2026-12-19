@@ -6,8 +6,6 @@ package dev.gradienttim.gradeway.entity.role
 
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.group.GroupEntity
-import org.jetbrains.exposed.v1.core.dao.id.CompositeID
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -20,18 +18,6 @@ import java.util.*
  */
 interface RoleGroupEntity : Auditable {
     /**
-     * The unique identifier for the role-group relationship entity.
-     *
-     * This property serves as a composite key that uniquely identifies
-     * the association between a specific `RoleEntity` and a `GroupEntity`. It encapsulates
-     * the combination of both identifiers, ensuring no duplicate links exist between
-     * the same role and group. This identifier plays a critical role in database
-     * operations, such as lookups, updates, and deletions, for the corresponding
-     * relationship entity.
-     */
-    val id: EntityID<CompositeID>
-
-    /**
      * Represents the unique identifier of a role associated with a role-group relationship.
      *
      * This property references the primary key of a `RoleEntity` within the system,
@@ -39,7 +25,7 @@ interface RoleGroupEntity : Auditable {
      * between roles and groups. It is a foreign key pointing to the `RoleEntity` table
      * and is used to track which specific role participates in the relationship.
      */
-    val roleId: EntityID<UUID>
+    val roleId: UUID
 
     /**
      * Represents the unique identifier of a group associated with a role-group relationship.
@@ -49,7 +35,7 @@ interface RoleGroupEntity : Auditable {
      * between roles and groups. It is a foreign key pointing to the `GroupEntity` table
      * and is used to track which specific group participates in the relationship.
      */
-    val groupId: EntityID<UUID>
+    val groupId: UUID
 
     /**
      * Represents the associated role entity for this `RoleGroupEntity`.

@@ -9,17 +9,21 @@ import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.createTestGradeway
-import dev.gradienttim.gradeway.database.models.player.DatabasePlayerRoleEntity
 import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.driver.Driver
+import dev.gradienttim.gradeway.entity.player.CommonPlayerRoleEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
+import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.time.Instant
 import java.util.*
-import kotlin.test.*
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
     private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
@@ -135,8 +139,8 @@ abstract class CommonEffectiveAttributeContract(databaseDriver: () -> Driver) {
             .getOrElse { error(it.toString()) }
         gradeway.players.pauseRole(Actor.System, player, paused).getOrElse { error(it.toString()) }
         transaction(gradeway.database) {
-            (player.roles.first { it.roleId == expired.id } as DatabasePlayerRoleEntity)
-                .untilAt = Instant.now().minusSeconds(1)
+            (player.roles.loaded().first { it.roleId == expired.id } as CommonPlayerRoleEntity)
+                .row.untilAt = Instant.now().minusSeconds(1)
         }
 
         assertEquals("active", effectivePlayerValue(player))

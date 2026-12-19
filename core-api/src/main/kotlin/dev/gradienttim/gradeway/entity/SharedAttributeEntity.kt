@@ -6,7 +6,6 @@ package dev.gradienttim.gradeway.entity
 
 import dev.gradienttim.gradeway.attribute.Attribute
 import net.kyori.adventure.key.Key
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.time.Instant
 import java.util.*
 
@@ -20,11 +19,11 @@ interface SharedAttributeEntity {
      * Represents the unique identifier for an entity implementing the
      * `SharedAttributeEntity` interface.
      *
-     * This identifier is of type `EntityID<UUID>`, which uniquely
+     * This identifier is of type `UUID`, which uniquely
      * distinguishes each shared attribute entity. It is primarily used
      * for identifying and managing entities in a database context.
      */
-    val id: EntityID<UUID>
+    val id: UUID
 
     /**
      * Represents the unique identifier for an attribute within a shared attribute entity.

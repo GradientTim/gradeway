@@ -170,7 +170,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                         TrackStagesTable
                             .innerJoin(RolesTable, { roleId }, { id })
                             .select(TrackStagesTable.id, RolesTable.name)
-                            .where { TrackStagesTable.trackId eqId track.id.value }
+                            .where { TrackStagesTable.trackId eqId track.id }
                             .orderBy(TrackStagesTable.position to SortOrder.ASC)
                             .map { row ->
                                 object {
@@ -185,7 +185,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                         Component.translatable(
                             "gradeway.command.track.info.header",
                             Argument.string("track", track.slug),
-                            track.id.value.toIdArgument()
+                            track.id.toIdArgument()
                         )
                     )
 
@@ -309,7 +309,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                 val actor = commandContext.sourceToActor(source)
                                 val idOrSlug = stringParam("idOrSlug")
                                 val roleId = stringParam("role")
-                                val roleUuid = gradeway.roles.findByIdOrName(roleId)?.id?.value
+                                val roleUuid = gradeway.roles.findByIdOrName(roleId)?.id
 
                                 if (roleUuid == null) {
                                     commandContext.sendTranslatedMessage(
@@ -373,7 +373,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                         val position = transaction(gradeway.database) {
                                             TrackStagesTable
                                                 .selectAll()
-                                                .where { TrackStagesTable.trackId eqId stage.trackId.value }
+                                                .where { TrackStagesTable.trackId eqId stage.trackId }
                                                 .count()
                                         }
                                         commandContext.sendTranslatedMessage(
@@ -586,7 +586,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                                     TrackStagesTable
                                         .innerJoin(RolesTable, { roleId }, { id })
                                         .select(TrackStagesTable.id, RolesTable.name)
-                                        .where { TrackStagesTable.trackId eqId it.id.value }
+                                        .where { TrackStagesTable.trackId eqId it.id }
                                         .orderBy(TrackStagesTable.position to SortOrder.ASC)
                                         .limit(limit)
                                         .offset(((page - 1) * limit).toLong())
@@ -946,6 +946,6 @@ internal fun trackStagePreview(roleNames: List<String>): Component {
 
 private fun CommonGradeway<*>.findStageOnTrack(track: TrackEntity, value: String): TrackStageEntity? {
     val stage = runCatching { UUID.fromString(value) }.getOrNull()?.let { tracks.findStageById(it) }
-        ?: roles.findByIdOrName(value)?.let { role -> tracks.findStageByRole(track.id.value, role.id.value) }
-    return stage?.takeIf { it.trackId.value == track.id.value }
+        ?: roles.findByIdOrName(value)?.let { role -> tracks.findStageByRole(track.id, role.id) }
+    return stage?.takeIf { it.trackId == track.id }
 }

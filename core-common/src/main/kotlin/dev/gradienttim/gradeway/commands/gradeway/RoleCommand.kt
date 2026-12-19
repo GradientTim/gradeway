@@ -14,8 +14,8 @@ import dev.gradienttim.gradeway.database.models.permission.PermissionsTable
 import dev.gradienttim.gradeway.database.models.player.PlayerRolesTable
 import dev.gradienttim.gradeway.database.models.role.*
 import dev.gradienttim.gradeway.extensions.eqId
-import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.eqUuidStr
+import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.RoleService.*
 import dev.gradienttim.gradeway.utilities.result.map
@@ -115,7 +115,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                     }
 
                     requestConfirmation(source, commandContext, gradeway, rootLiteral) {
-                        gradeway.roles.delete(actor, role.id.value)
+                        gradeway.roles.delete(actor, role.id)
                             .onFailure { error ->
                                 if (commandContext.sendIfCancelled(source, error)) return@requestConfirmation
                                 if (error is DeleteRoleError.EntityNotFound) {
@@ -175,7 +175,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                         return@execute
                     }
 
-                    val roleId = role.id.value
+                    val roleId = role.id
 
                     val details = transaction(gradeway.database) {
                         object {
@@ -373,7 +373,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                     gradeway = gradeway,
                     entityType = "role",
                     context = commandContext,
-                    handleAddAttribute = { actor, idOrName, attribute -> gradeway.roles.addAttribute(actor, idOrName, attribute) },
+                    handleAddAttribute = { actor, idOrName, attribute ->
+                        gradeway.roles.addAttribute(
+                            actor,
+                            idOrName,
+                            attribute
+                        )
+                    },
                     handleUpdateAttribute = { actor, idOrName, key, value ->
                         gradeway.roles.updateAttribute(
                             actor,
@@ -382,7 +388,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                             value
                         )
                     },
-                    handleRemoveAttribute = { actor, idOrName, key -> gradeway.roles.removeAttribute(actor, idOrName, key) },
+                    handleRemoveAttribute = { actor, idOrName, key ->
+                        gradeway.roles.removeAttribute(
+                            actor,
+                            idOrName,
+                            key
+                        )
+                    },
                     handleClearAttributes = { actor, idOrName -> gradeway.roles.clearAttributes(actor, idOrName) },
                     handleListQuery = { scope, page, limit ->
                         RoleAttributesTable

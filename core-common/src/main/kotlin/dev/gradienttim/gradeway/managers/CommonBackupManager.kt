@@ -6,16 +6,16 @@ package dev.gradienttim.gradeway.managers
 
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.ProjectMeta
-import dev.gradienttim.gradeway.database.models.group.DatabaseGroupEntity
-import dev.gradienttim.gradeway.database.models.group.DatabaseGroupPermissionEntity
-import dev.gradienttim.gradeway.database.models.group.DatabaseGroupPermissionTemplateEntity
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionEntity
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionTemplateEntity
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionTemplatePermissionEntity
+import dev.gradienttim.gradeway.database.models.group.GroupPermissionRow
+import dev.gradienttim.gradeway.database.models.group.GroupPermissionTemplateRow
+import dev.gradienttim.gradeway.database.models.group.GroupRow
+import dev.gradienttim.gradeway.database.models.permission.PermissionRow
+import dev.gradienttim.gradeway.database.models.permission.PermissionTemplatePermissionRow
+import dev.gradienttim.gradeway.database.models.permission.PermissionTemplateRow
 import dev.gradienttim.gradeway.database.models.player.*
 import dev.gradienttim.gradeway.database.models.role.*
-import dev.gradienttim.gradeway.database.models.track.DatabaseTrackEntity
-import dev.gradienttim.gradeway.database.models.track.DatabaseTrackStageEntity
+import dev.gradienttim.gradeway.database.models.track.TrackRow
+import dev.gradienttim.gradeway.database.models.track.TrackStageRow
 import dev.gradienttim.gradeway.events.lifecycle.BackupExportedEvent
 import dev.gradienttim.gradeway.events.lifecycle.BackupImportedEvent
 import dev.gradienttim.gradeway.extensions.createDirectoryIfNotExists
@@ -65,25 +65,25 @@ class CommonBackupManager(val gradeway: CommonGradeway<*>) : BackupManager {
     // separately maintained ordering for any of the three.
     private val backupEntries by lazy {
         listOf(
-            backupEntry(DatabaseGroupEntity),
-            backupEntry(DatabasePermissionEntity),
-            backupEntry(DatabasePermissionTemplateEntity),
-            backupEntry(DatabaseRoleEntity),
-            backupEntry(DatabasePlayerEntity),
-            backupEntry(DatabaseRoleAttributeEntity),
-            backupEntry(DatabasePlayerAttributeEntity),
-            backupEntry(DatabaseRoleGroupEntity),
-            backupEntry(DatabaseRoleParentEntity),
-            backupEntry(DatabaseRolePermissionEntity),
-            backupEntry(DatabaseRolePermissionTemplateEntity),
-            backupEntry(DatabasePlayerRoleEntity),
-            backupEntry(DatabasePlayerPermissionEntity),
-            backupEntry(DatabasePlayerPermissionTemplateEntity),
-            backupEntry(DatabaseGroupPermissionEntity),
-            backupEntry(DatabaseGroupPermissionTemplateEntity),
-            backupEntry(DatabasePermissionTemplatePermissionEntity),
-            backupEntry(DatabaseTrackEntity),
-            backupEntry(DatabaseTrackStageEntity),
+            backupEntry(GroupRow),
+            backupEntry(PermissionRow),
+            backupEntry(PermissionTemplateRow),
+            backupEntry(RoleRow),
+            backupEntry(PlayerRow),
+            backupEntry(RoleAttributeRow),
+            backupEntry(PlayerAttributeRow),
+            backupEntry(RoleGroupRow),
+            backupEntry(RoleParentRow),
+            backupEntry(RolePermissionRow),
+            backupEntry(RolePermissionTemplateRow),
+            backupEntry(PlayerRoleRow),
+            backupEntry(PlayerPermissionRow),
+            backupEntry(PlayerPermissionTemplateRow),
+            backupEntry(GroupPermissionRow),
+            backupEntry(GroupPermissionTemplateRow),
+            backupEntry(PermissionTemplatePermissionRow),
+            backupEntry(TrackRow),
+            backupEntry(TrackStageRow),
         )
     }
 

@@ -11,18 +11,24 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.audit.audited
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.player.DatabasePlayerAttributeEntity
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleAttributeEntity
+import dev.gradienttim.gradeway.database.models.player.PlayerAttributeRow
+import dev.gradienttim.gradeway.database.models.player.PlayersTable
+import dev.gradienttim.gradeway.database.models.role.RoleAttributeRow
+import dev.gradienttim.gradeway.database.models.role.RolesTable
+import dev.gradienttim.gradeway.entity.CommonEntity
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.entity.player.PlayerAttributeEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
+import dev.gradienttim.gradeway.entity.player.toApi
 import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
+import dev.gradienttim.gradeway.entity.role.toApi
 import dev.gradienttim.gradeway.event.eventSubjectOf
 import dev.gradienttim.gradeway.event.fireCancellable
 import dev.gradienttim.gradeway.events.attribute.*
 import dev.gradienttim.gradeway.extensions.isIntegrityConstraintViolation
 import dev.gradienttim.gradeway.messaging.payloads.*
+import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.reference.AttributeReference
 import dev.gradienttim.gradeway.registries.AttributeTypeRegistry
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
@@ -30,7 +36,7 @@ import dev.gradienttim.gradeway.utilities.result.map
 import dev.gradienttim.gradeway.utilities.result.onSuccess
 import dev.gradienttim.gradeway.utilities.result.resulted
 import net.kyori.adventure.key.Key
-import org.jetbrains.exposed.v1.dao.Entity
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.*
 
@@ -60,12 +66,12 @@ class CommonAttributeService(
         entity,
         attribute,
     ) {
-        DatabaseRoleAttributeEntity.new {
-            this.roleId = entity.id
+        RoleAttributeRow.new {
+            this.roleId = EntityID(entity.id, RolesTable)
             this.type = attribute.type.type
             this.key = attribute.key
             this.value = attribute.type.serialize(attribute.value)
-        }
+        }.toApi(gradeway)
     }
 
     override fun <TValue : Any> addRoleAttribute(
@@ -167,7 +173,7 @@ class CommonAttributeService(
     }
 
     override fun hasRoleAttribute(entity: RoleEntity, key: Key): Boolean {
-        return transaction(gradeway.database) { entity.attributes.any { it.key == key } }
+        return transaction(gradeway.database) { entity.attributes.loaded().any { it.key == key } }
     }
 
     override fun hasRoleAttribute(idOrName: String, key: Key): Boolean {
@@ -181,7 +187,7 @@ class CommonAttributeService(
     }
 
     override fun getRoleAttribute(entity: RoleEntity, key: Key): RoleAttributeEntity? {
-        return transaction(gradeway.database) { entity.attributes.find { it.key == key } }
+        return transaction(gradeway.database) { entity.attributes.loaded().find { it.key == key } }
     }
 
     override fun getRoleAttribute(idOrName: String, key: Key): RoleAttributeEntity? {
@@ -208,12 +214,12 @@ class CommonAttributeService(
         entity,
         attribute,
     ) {
-        DatabasePlayerAttributeEntity.new {
-            this.playerId = entity.id
+        PlayerAttributeRow.new {
+            this.playerId = EntityID(entity.id, PlayersTable)
             this.type = attribute.type.type
             this.key = attribute.key
             this.value = attribute.type.serialize(attribute.value)
-        }
+        }.toApi(gradeway)
     }
 
     override fun <TValue : Any> addPlayerAttribute(
@@ -315,7 +321,7 @@ class CommonAttributeService(
     }
 
     override fun hasPlayerAttribute(entity: PlayerEntity, key: Key): Boolean {
-        return transaction(gradeway.database) { entity.attributes.any { it.key == key } }
+        return transaction(gradeway.database) { entity.attributes.loaded().any { it.key == key } }
     }
 
     override fun hasPlayerAttribute(idOrName: String, key: Key): Boolean {
@@ -329,7 +335,7 @@ class CommonAttributeService(
     }
 
     override fun getPlayerAttribute(entity: PlayerEntity, key: Key): PlayerAttributeEntity? {
-        return transaction(gradeway.database) { entity.attributes.find { it.key == key } }
+        return transaction(gradeway.database) { entity.attributes.loaded().find { it.key == key } }
     }
 
     override fun getPlayerAttribute(idOrName: String, key: Key): PlayerAttributeEntity? {
@@ -373,7 +379,7 @@ class CommonAttributeService(
     override fun getEffectiveRoleAttributes(
         entity: RoleEntity,
     ): GradewayResult<Map<Key, RoleAttributeEntity>, AttributeService.ResolveAttributeError> =
-        resolveCached { gradeway.caches.roleEffectiveAttributes.get(entity.id.value) }
+        resolveCached { gradeway.caches.roleEffectiveAttributes.get(entity.id) }
 
     override fun getEffectiveRoleAttributes(
         idOrName: String,
@@ -420,7 +426,7 @@ class CommonAttributeService(
     override fun getEffectivePlayerAttributes(
         entity: PlayerEntity,
     ): GradewayResult<Map<Key, SharedAttributeEntity>, AttributeService.ResolveAttributeError> =
-        resolveCached { gradeway.caches.playerEffectiveAttributes.get(entity.id.value) }
+        resolveCached { gradeway.caches.playerEffectiveAttributes.get(entity.id) }
 
     override fun getEffectivePlayerAttributes(
         idOrName: String,
@@ -498,8 +504,8 @@ class CommonAttributeService(
         action: MessagingAction
     ) {
         val payload: MessagingPayload = when (entity) {
-            is RoleEntity -> RoleAttributeChangedPayload(entity.id.value.toString(), key.asString(), action)
-            is PlayerEntity -> PlayerAttributeChangedPayload(entity.id.value.toString(), key.asString(), action)
+            is RoleEntity -> RoleAttributeChangedPayload(entity.id.toString(), key.asString(), action)
+            is PlayerEntity -> PlayerAttributeChangedPayload(entity.id.toString(), key.asString(), action)
             else -> return
         }
         gradeway.messaging.publish(payload)
@@ -514,8 +520,8 @@ class CommonAttributeService(
      */
     private fun publishAttributesCleared(entity: AttributeReference<out SharedAttributeEntity>) {
         val payload: MessagingPayload = when (entity) {
-            is RoleEntity -> RoleAttributesClearedPayload(entity.id.value.toString())
-            is PlayerEntity -> PlayerAttributesClearedPayload(entity.id.value.toString())
+            is RoleEntity -> RoleAttributesClearedPayload(entity.id.toString())
+            is PlayerEntity -> PlayerAttributesClearedPayload(entity.id.toString())
             else -> return
         }
         gradeway.messaging.publish(payload)
@@ -567,12 +573,12 @@ class CommonAttributeService(
             onException = AttributeService.UpdateAttributeError::Unexpected,
         ) { audit ->
             transaction(gradeway.database) {
-                val attribute = entity.attributes.find { it.key == key }
+                val attribute = entity.attributes.loaded().find { it.key == key }
                 if (attribute == null) {
                     fail(AttributeService.UpdateAttributeError.AttributeNotExists)
                 }
 
-                if (attribute !is Entity<*>) {
+                if (attribute !is CommonEntity<*>) {
                     val throwable = Throwable("Attribute is not a database Entity")
                     fail(AttributeService.UpdateAttributeError.Unexpected(throwable))
                 }
@@ -597,7 +603,7 @@ class CommonAttributeService(
                     }
 
                     attribute.value = attributeType.serialize(tempValue)
-                    attribute.flush()
+                    attribute.row.flush()
                     if (attribute is Auditable && before != null) {
                         audit.updated(attribute, before)
                     }
@@ -620,12 +626,12 @@ class CommonAttributeService(
             onException = AttributeService.RemoveAttributeError::Unexpected,
         ) { audit ->
             transaction(gradeway.database) {
-                val attribute = entity.attributes.find { it.key == key }
+                val attribute = entity.attributes.loaded().find { it.key == key }
                 if (attribute == null) {
                     fail(AttributeService.RemoveAttributeError.AttributeNotExists)
                 }
 
-                if (attribute !is Entity<*>) {
+                if (attribute !is CommonEntity<*>) {
                     val throwable = Throwable("Attribute is not a database Entity")
                     fail(AttributeService.RemoveAttributeError.Unexpected(throwable))
                 }
@@ -640,7 +646,7 @@ class CommonAttributeService(
                 try {
                     (attribute as? Auditable)?.let { audit.deleted(it) }
                     audit.emit(AttributeRemovedEvent(actor, subject, key))
-                    attribute.delete()
+                    attribute.row.delete()
                 } catch (throwable: Throwable) {
                     fail(AttributeService.RemoveAttributeError.Unexpected(throwable))
                 }
@@ -656,7 +662,7 @@ class CommonAttributeService(
             onException = AttributeService.ClearAttributesError::Unexpected,
         ) { audit ->
             transaction(gradeway.database) {
-                if (entity.attributes.empty()) {
+                if (entity.attributes.loaded().isEmpty()) {
                     fail(AttributeService.ClearAttributesError.NoAttributesFound)
                 }
 
@@ -668,11 +674,11 @@ class CommonAttributeService(
                 )
 
                 try {
-                    audit.emit(AttributesClearedEvent(actor, subject, entity.attributes.map { it.key }))
-                    entity.attributes.forEach { attributeEntity ->
-                        if (attributeEntity is Entity<*>) {
+                    audit.emit(AttributesClearedEvent(actor, subject, entity.attributes.loaded().map { it.key }))
+                    entity.attributes.loaded().forEach { attributeEntity ->
+                        if (attributeEntity is CommonEntity<*>) {
                             (attributeEntity as? Auditable)?.let { audit.deleted(it) }
-                            attributeEntity.delete()
+                            attributeEntity.row.delete()
                         }
                     }
                 } catch (throwable: Throwable) {

@@ -9,12 +9,13 @@ import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.track.TrackEntity
 import dev.gradienttim.gradeway.entity.track.TrackStageEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
+import dev.gradienttim.gradeway.query.Repository
 import dev.gradienttim.gradeway.services.track.PlayerTrackService
 import dev.gradienttim.gradeway.spec.TrackCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
-interface TrackService : PlayerTrackService {
+interface TrackService : PlayerTrackService, Repository<TrackEntity> {
     /**
      * Creates a new track with the specified unique slug.
      *

@@ -6,11 +6,11 @@ package dev.gradienttim.gradeway.managers
 
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.constants.MessagingConstants
-import dev.gradienttim.gradeway.database.models.group.DatabaseGroupEntity
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionEntity
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionTemplateEntity
-import dev.gradienttim.gradeway.database.models.player.DatabasePlayerEntity
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity
+import dev.gradienttim.gradeway.database.models.group.GroupRow
+import dev.gradienttim.gradeway.database.models.permission.PermissionRow
+import dev.gradienttim.gradeway.database.models.permission.PermissionTemplateRow
+import dev.gradienttim.gradeway.database.models.player.PlayerRow
+import dev.gradienttim.gradeway.database.models.role.RoleRow
 import dev.gradienttim.gradeway.driver.adapters.MessagingAdapter
 import dev.gradienttim.gradeway.driver.meta.DriverType
 import dev.gradienttim.gradeway.messaging.CommonMessagingBroker
@@ -150,11 +150,11 @@ class CommonMessagingManager(val gradeway: CommonGradeway<*>) : MessagingManager
         val action = change.changeType.toMessagingAction()
 
         val payload: MessagingPayload = when (change.entityClass) {
-            DatabaseRoleEntity -> RoleChangedPayload(id, action)
-            DatabaseGroupEntity -> GroupChangedPayload(id, action)
-            DatabasePlayerEntity -> PlayerChangedPayload(id, action)
-            DatabasePermissionEntity -> PermissionChangedPayload(id, action)
-            DatabasePermissionTemplateEntity -> PermissionTemplateChangedPayload(id, action)
+            RoleRow -> RoleChangedPayload(id, action)
+            GroupRow -> GroupChangedPayload(id, action)
+            PlayerRow -> PlayerChangedPayload(id, action)
+            PermissionRow -> PermissionChangedPayload(id, action)
+            PermissionTemplateRow -> PermissionTemplateChangedPayload(id, action)
             else -> return
         }
 

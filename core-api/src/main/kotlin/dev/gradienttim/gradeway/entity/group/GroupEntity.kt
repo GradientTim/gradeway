@@ -6,10 +6,9 @@ package dev.gradienttim.gradeway.entity.group
 
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.role.RoleEntity
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.reference.PermissionReference
 import dev.gradienttim.gradeway.reference.PermissionTemplateReference
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.time.Instant
 import java.util.*
 
@@ -34,13 +33,13 @@ interface GroupEntity : Auditable, PermissionReference<GroupPermissionEntity>,
     /**
      * A unique identifier for a `GroupEntity`.
      *
-     * This property represents an immutable and unique `EntityID` backed by a `UUID`,
+     * This property represents an immutable and unique `UUID`,
      * which serves as the primary key for identifying a specific group in the system.
      * It is used to establish relationships with other entities, such as permissions,
      * roles, metadata, or templates, ensuring a consistent and reliable reference to
      * the group across the system.
      */
-    val id: EntityID<UUID>
+    val id: UUID
 
     /**
      * Represents the name of the group entity.
@@ -89,7 +88,7 @@ interface GroupEntity : Auditable, PermissionReference<GroupPermissionEntity>,
     val updatedAt: Instant
 
     /**
-     * Represents the collection of roles associated with a [GroupEntity].
+     * Queries the roles associated with a [GroupEntity].
      *
      * The `roles` property provides a navigable and queryable iterable
      * of [RoleEntity] instances linked to the group. These roles define
@@ -100,5 +99,5 @@ interface GroupEntity : Auditable, PermissionReference<GroupPermissionEntity>,
      * supporting operations such as querying, auditing, and updating the
      * roles within the context of the group entity.
      */
-    val roles: SizedIterable<RoleEntity>
+    val roles: Query<RoleEntity>
 }

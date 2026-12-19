@@ -8,7 +8,6 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Snapshot
 import dev.gradienttim.gradeway.entity.log.AuditLogEntity
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
 interface AuditLogService {
@@ -59,9 +58,9 @@ interface AuditLogService {
      * identifier (e.g. [Actor.System], [Actor.Console]) match every entry of their type.
      *
      * @param actor The actor whose audit log entries should be retrieved.
-     * @return A `SizedIterable` containing the matching `AuditLogEntity` instances, ordered by timestamp descending.
+     * @return A collection containing the matching `AuditLogEntity` instances, ordered by timestamp descending.
      */
-    fun findByActor(actor: Actor): SizedIterable<AuditLogEntity>
+    fun findByActor(actor: Actor): Collection<AuditLogEntity>
 
     sealed interface CreateAuditLogError {
         data class Unexpected(val throwable: Throwable) : CreateAuditLogError

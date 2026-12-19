@@ -10,6 +10,7 @@ import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RoleParentEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
+import dev.gradienttim.gradeway.query.Repository
 import dev.gradienttim.gradeway.services.shared.SharedAttributeService
 import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.spec.RoleCreateSpec
@@ -21,7 +22,7 @@ import java.util.*
  * retrieving, and deleting roles, along with checks for their existence.
  */
 interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
-    SharedPermissionService<RoleEntity, RolePermissionEntity> {
+    SharedPermissionService<RoleEntity, RolePermissionEntity>, Repository<RoleEntity> {
     /**
      * Creates a new role with the specified name.
      *

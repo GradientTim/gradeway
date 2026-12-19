@@ -8,12 +8,12 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.createTestGradeway
-import dev.gradienttim.gradeway.database.models.player.DatabasePlayerRoleEntity
 import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
+import dev.gradienttim.gradeway.entity.player.CommonPlayerRoleEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.GrantSource
@@ -61,7 +61,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
     }
 
     private fun assignRole(player: PlayerEntity, role: RoleEntity) {
-        gradeway.players.addRole(Actor.System, player.id.value, role).getOrElse { error(it.toString()) }
+        gradeway.players.addRole(Actor.System, player.id, role).getOrElse { error(it.toString()) }
     }
 
     private fun names(path: List<GrantSource>) = path.map { it.name }
@@ -99,7 +99,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
         val group = createGroup()
         gradeway.permissions.setGroupPermission(Actor.System, group, permission).getOrElse { error(it.toString()) }
         val role = createRole()
-        gradeway.groups.addRoleToGroup(Actor.System, group.id.value, role).getOrElse { error(it.toString()) }
+        gradeway.groups.addRoleToGroup(Actor.System, group.id, role).getOrElse { error(it.toString()) }
         assignRole(player, role)
 
         val grants = gradeway.permissions.explainPlayerPermission(player, permission)
@@ -206,11 +206,11 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
         val holders = gradeway.permissions.findPermissionHolders(permission)
 
         assertEquals(
-            mapOf(parent.id.value to true, child.id.value to false),
+            mapOf(parent.id to true, child.id to false),
             holders.roles.associate { it.id to it.direct }
         )
         assertEquals(
-            mapOf(viaRole.id.value to false, direct.id.value to true, viaTemplate.id.value to true),
+            mapOf(viaRole.id to false, direct.id to true, viaTemplate.id to true),
             holders.players.associate { it.id to it.direct }
         )
     }
@@ -224,18 +224,18 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
         val active = createPlayer()
         assignRole(active, role)
         val temporary = createPlayer()
-        gradeway.players.addRole(Actor.System, temporary.id.value, role, gradeway.now().plusSeconds(3600))
+        gradeway.players.addRole(Actor.System, temporary.id, role, gradeway.now().plusSeconds(3600))
             .getOrElse { error(it.toString()) }
         val expired = createPlayer()
         val expiredAssignment = gradeway.players.addRole(
             Actor.System,
-            expired.id.value,
+            expired.id,
             role,
             gradeway.now().plusSeconds(3600)
         ).getOrElse { error(it.toString()) }
         // Roles can't be assigned with a past expiry, so backdate the stored assignment instead.
         transaction(gradeway.database) {
-            (expiredAssignment as DatabasePlayerRoleEntity).untilAt = gradeway.now().minusSeconds(60)
+            (expiredAssignment as CommonPlayerRoleEntity).row.untilAt = gradeway.now().minusSeconds(60)
         }
         val paused = createPlayer()
         assignRole(paused, role)
@@ -243,7 +243,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
 
         val holders = gradeway.permissions.findPermissionHolders(permission)
 
-        assertEquals(setOf(active.id.value, temporary.id.value), holders.players.map { it.id }.toSet())
+        assertEquals(setOf(active.id, temporary.id), holders.players.map { it.id }.toSet())
         assertTrue(holders.players.none { it.direct })
     }
 
@@ -253,7 +253,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
         val group = createGroup()
         gradeway.permissions.setGroupPermission(Actor.System, group, permission).getOrElse { error(it.toString()) }
         val role = createRole()
-        gradeway.groups.addRoleToGroup(Actor.System, group.id.value, role).getOrElse { error(it.toString()) }
+        gradeway.groups.addRoleToGroup(Actor.System, group.id, role).getOrElse { error(it.toString()) }
         val child = createRole()
         addParent(child, role)
         val players = List(5) { createPlayer() }
@@ -266,12 +266,12 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
 
         players.forEach { player ->
             assertEquals(
-                gradeway.permissions.hasEffectivePlayerPermission(player.id.value, permission),
-                player.id.value in holderIds,
+                gradeway.permissions.hasEffectivePlayerPermission(player.id, permission),
+                player.id in holderIds,
                 "mismatch for ${player.name}"
             )
         }
-        assertEquals(setOf(players[0].id.value, players[1].id.value), holderIds)
+        assertEquals(setOf(players[0].id, players[1].id), holderIds)
     }
 
     @Test

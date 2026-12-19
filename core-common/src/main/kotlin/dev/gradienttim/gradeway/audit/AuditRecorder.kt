@@ -8,11 +8,7 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.constants.ActionConstants
 import dev.gradienttim.gradeway.event.PostEvent
 import dev.gradienttim.gradeway.event.dispatchPostEvents
-import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import dev.gradienttim.gradeway.utilities.result.ResultScope
-import dev.gradienttim.gradeway.utilities.result.onFailure
-import dev.gradienttim.gradeway.utilities.result.onSuccess
-import dev.gradienttim.gradeway.utilities.result.resulted
+import dev.gradienttim.gradeway.utilities.result.*
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -69,7 +65,7 @@ internal class AuditRecorder {
             gradeway.logs.createAuditLog(actor, action, snapshot).onFailure { error ->
                 gradeway.logger.warn(
                     "Failed to write audit log '$action' for ${snapshot.target.type} " +
-                        "'${snapshot.target.id}': $error",
+                            "'${snapshot.target.id}': $error",
                 )
             }
         }

@@ -6,10 +6,9 @@ package dev.gradienttim.gradeway.entity.permission
 
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Auditable
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.services.PermissionService
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.time.Instant
 import java.util.*
 
@@ -22,10 +21,10 @@ interface PermissionTemplateEntity : Auditable {
     /**
      * Unique identifier for an entity implementing the `PermissionTemplateEntity` interface.
      *
-     * This identifier is represented as an `EntityID` with a UUID as its underlying value. It is
+     * This identifier is represented as a `UUID`. It is
      * used to uniquely distinguish individual permission template entities within the system.
      */
-    val id: EntityID<UUID>
+    val id: UUID
 
     /**
      * Represents the name of the permission template entity.
@@ -67,7 +66,7 @@ interface PermissionTemplateEntity : Auditable {
      */
     val updatedAt: Instant
 
-    val permissions: SizedIterable<PermissionTemplatePermissionEntity>
+    val permissions: Query<PermissionTemplatePermissionEntity>
 
     /**
      * Updates the name of this permission template entity.

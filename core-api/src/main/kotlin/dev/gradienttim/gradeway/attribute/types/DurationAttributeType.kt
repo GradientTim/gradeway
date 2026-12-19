@@ -19,5 +19,6 @@ object DurationAttributeType : AttributeType<Duration>() {
         val millis = value.toLongOrNull() ?: return null
         return Duration.ofMillis(millis)
     }
+
     override fun fallback(attributeKey: Key): Duration = Duration.ZERO
 }

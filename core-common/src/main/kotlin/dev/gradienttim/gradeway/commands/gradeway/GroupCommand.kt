@@ -16,8 +16,8 @@ import dev.gradienttim.gradeway.database.models.permission.PermissionsTable
 import dev.gradienttim.gradeway.database.models.role.RoleGroupsTable
 import dev.gradienttim.gradeway.database.models.role.RolesTable
 import dev.gradienttim.gradeway.extensions.eqId
-import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.eqUuidStr
+import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.GroupService
 import dev.gradienttim.gradeway.utilities.result.onFailure
@@ -168,7 +168,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
                         return@execute
                     }
 
-                    val groupId = group.id.value
+                    val groupId = group.id
 
                     val details = transaction(gradeway.database) {
                         object {
@@ -490,7 +490,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerGroupRo
                     val idOrName = stringParam("idOrName")
                     val roleId = stringParam("role")
 
-                    val roleUniqueId = gradeway.roles.findByIdOrName(roleId)?.id?.value
+                    val roleUniqueId = gradeway.roles.findByIdOrName(roleId)?.id
 
                     if (roleUniqueId == null) {
                         context.sendTranslatedMessage(
@@ -578,7 +578,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerGroupRo
                     val idOrName = stringParam("idOrName")
                     val roleId = stringParam("role")
 
-                    val roleUniqueId = gradeway.roles.findByIdOrName(roleId)?.id?.value
+                    val roleUniqueId = gradeway.roles.findByIdOrName(roleId)?.id
 
                     if (roleUniqueId == null) {
                         context.sendTranslatedMessage(
@@ -669,7 +669,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerGroupRo
                         RoleGroupsTable
                             .innerJoin(RolesTable, { roleId }, { id })
                             .select(RolesTable.id, RolesTable.name, RolesTable.weight)
-                            .where { RoleGroupsTable.groupId eqId it.id.value }
+                            .where { RoleGroupsTable.groupId eqId it.id }
                             .orderBy(RolesTable.weight to SortOrder.DESC, RolesTable.name to SortOrder.ASC)
                             .limit(limit)
                             .offset(((page - 1) * limit).toLong())

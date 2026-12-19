@@ -5,7 +5,6 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.database.models.log
 
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.entity.log.AuditLogEntity
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.core.java.javaUUID
@@ -29,19 +28,19 @@ object AuditLogsTable : UUIDTable(name = TableConstants.AUDIT_LOGS_TABLE_NAME) {
     val after = text("after", eagerLoading = true).nullable()
 }
 
-class DatabaseAuditLogEntity(id: EntityID<UUID>) : UUIDEntity(id), AuditLogEntity {
-    companion object : UUIDEntityClass<DatabaseAuditLogEntity>(AuditLogsTable)
+class AuditLogRow(id: EntityID<UUID>) : UUIDEntity(id) {
+    companion object : UUIDEntityClass<AuditLogRow>(AuditLogsTable)
 
-    override var actorType by AuditLogsTable.actorType
-    override var actorIdentifier by AuditLogsTable.actorIdentifier
+    var actorType by AuditLogsTable.actorType
+    var actorIdentifier by AuditLogsTable.actorIdentifier
 
-    override var targetType by AuditLogsTable.targetType
-    override var targetId by AuditLogsTable.targetId
-    override var targetSecondaryId by AuditLogsTable.targetSecondaryId
+    var targetType by AuditLogsTable.targetType
+    var targetId by AuditLogsTable.targetId
+    var targetSecondaryId by AuditLogsTable.targetSecondaryId
 
-    override var action by AuditLogsTable.action
-    override var timestamp by AuditLogsTable.timestamp
+    var action by AuditLogsTable.action
+    var timestamp by AuditLogsTable.timestamp
 
-    override var before by AuditLogsTable.before
-    override var after by AuditLogsTable.after
+    var before by AuditLogsTable.before
+    var after by AuditLogsTable.after
 }

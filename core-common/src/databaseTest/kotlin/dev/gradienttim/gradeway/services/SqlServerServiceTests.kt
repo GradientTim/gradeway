@@ -4,8 +4,8 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.services
 
-import dev.gradienttim.gradeway.containers.SqlServerDatabase
 import dev.gradienttim.gradeway.containers.RequiresDocker
+import dev.gradienttim.gradeway.containers.SqlServerDatabase
 
 @RequiresDocker
 class SqlServerAttributeServiceTest : CommonAttributeServiceContract(SqlServerDatabase::createDatabaseDriver)
@@ -15,6 +15,9 @@ class SqlServerEffectiveAttributeTest : CommonEffectiveAttributeContract(SqlServ
 
 @RequiresDocker
 class SqlServerGroupServiceTest : CommonGroupServiceContract(SqlServerDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class SqlServerLogServiceTest : CommonLogServiceContract(SqlServerDatabase::createDatabaseDriver)
 
 @RequiresDocker
 class SqlServerPermissionInspectorTest : CommonPermissionInspectorContract(SqlServerDatabase::createDatabaseDriver)
@@ -37,3 +40,9 @@ class SqlServerTrackServiceTest : CommonTrackServiceContract(SqlServerDatabase::
 
 @RequiresDocker
 class SqlServerIdOrNameLookupTest : IdOrNameLookupContract(SqlServerDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class SqlServerExposedQueryTest : ExposedQueryContract(SqlServerDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class SqlServerEntityTest : CommonEntityContract(SqlServerDatabase::createDatabaseDriver)

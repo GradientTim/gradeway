@@ -19,9 +19,11 @@ class AdventureKeyColumnType : ColumnType<Key>() {
         return value.asString()
     }
 
-    override fun valueFromDB(value: Any): Key? {
-        if (value !is String) return null
-        return Key.key(value)
+    /** Exposed also passes already converted values when it reads the same row again within a transaction. */
+    override fun valueFromDB(value: Any): Key? = when (value) {
+        is Key -> value
+        is String -> Key.key(value)
+        else -> null
     }
 }
 

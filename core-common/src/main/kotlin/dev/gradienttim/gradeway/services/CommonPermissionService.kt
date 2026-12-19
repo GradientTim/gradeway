@@ -10,38 +10,41 @@ import dev.gradienttim.gradeway.audit.AuditRecorder
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.audit.audited
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.group.DatabaseGroupPermissionEntity
-import dev.gradienttim.gradeway.database.models.group.DatabaseGroupPermissionTemplateEntity
+import dev.gradienttim.gradeway.database.models.group.GroupPermissionRow
+import dev.gradienttim.gradeway.database.models.group.GroupPermissionTemplateRow
 import dev.gradienttim.gradeway.database.models.group.GroupPermissionTemplatesTable
+import dev.gradienttim.gradeway.database.models.group.GroupsTable
 import dev.gradienttim.gradeway.database.models.permission.*
 import dev.gradienttim.gradeway.database.models.player.*
-import dev.gradienttim.gradeway.database.models.role.DatabaseRolePermissionEntity
-import dev.gradienttim.gradeway.database.models.role.DatabaseRolePermissionTemplateEntity
+import dev.gradienttim.gradeway.database.models.role.RolePermissionRow
+import dev.gradienttim.gradeway.database.models.role.RolePermissionTemplateRow
 import dev.gradienttim.gradeway.database.models.role.RolePermissionTemplatesTable
 import dev.gradienttim.gradeway.database.models.role.RolesTable
+import dev.gradienttim.gradeway.entity.CommonEntity
 import dev.gradienttim.gradeway.entity.SharedPermissionEntity
 import dev.gradienttim.gradeway.entity.SharedPermissionTemplateEntity
 import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.entity.group.GroupPermissionEntity
-import dev.gradienttim.gradeway.entity.permission.PermissionEntity
-import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
-import dev.gradienttim.gradeway.entity.permission.PermissionTemplatePermissionEntity
+import dev.gradienttim.gradeway.entity.group.toApi
+import dev.gradienttim.gradeway.entity.permission.*
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.player.PlayerPermissionEntity
+import dev.gradienttim.gradeway.entity.player.toApi
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionTemplateEntity
+import dev.gradienttim.gradeway.entity.role.toApi
 import dev.gradienttim.gradeway.event.eventSubjectOf
 import dev.gradienttim.gradeway.event.fireCancellable
 import dev.gradienttim.gradeway.events.permission.*
 import dev.gradienttim.gradeway.events.template.*
-import dev.gradienttim.gradeway.extensions.eqUuidStr
-import dev.gradienttim.gradeway.extensions.isIntegrityConstraintViolation
-import dev.gradienttim.gradeway.extensions.isNameValid
-import dev.gradienttim.gradeway.extensions.isPermissionValueValid
-import dev.gradienttim.gradeway.extensions.isUuid
+import dev.gradienttim.gradeway.extensions.*
 import dev.gradienttim.gradeway.internal.PermissionGrantCollector
 import dev.gradienttim.gradeway.messaging.payloads.*
+import dev.gradienttim.gradeway.query.Query
+import dev.gradienttim.gradeway.query.loaded
+import dev.gradienttim.gradeway.query.permissionQuery
+import dev.gradienttim.gradeway.query.permissionTemplateQuery
 import dev.gradienttim.gradeway.reference.PermissionReference
 import dev.gradienttim.gradeway.reference.PermissionTemplateReference
 import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.*
@@ -51,9 +54,7 @@ import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import dev.gradienttim.gradeway.utilities.result.onSuccess
 import dev.gradienttim.gradeway.utilities.result.resulted
 import org.jetbrains.exposed.v1.core.*
-import org.jetbrains.exposed.v1.dao.Entity
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
-import org.jetbrains.exposed.v1.jdbc.emptySized
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.*
@@ -65,6 +66,8 @@ class CommonPermissionService(
     init {
         gradeway.messaging.subscribe { payload -> invalidateFor(payload) }
     }
+
+    override fun query(): Query<PermissionEntity> = gradeway.permissionQuery()
 
     override fun createPermission(
         actor: Actor,
@@ -91,12 +94,12 @@ class CommonPermissionService(
                 PermissionService.CreatePermissionError.Cancelled,
             )
             transaction(gradeway.database) {
-                DatabasePermissionEntity.new {
+                PermissionRow.new {
                     this.value = spec.value
                     this.type = spec.type
-                }.also {
+                }.toApi(gradeway).also {
                     audit.created(it)
-                    audit.emit(PermissionNodeCreatedEvent(actor, it.id.value, it.value, it.type))
+                    audit.emit(PermissionNodeCreatedEvent(actor, it.id, it.value, it.type))
                 }
             }
         }
@@ -118,8 +121,8 @@ class CommonPermissionService(
             actor = actor,
             onException = PermissionService.DeletePermissionError::Unexpected,
         ) { audit ->
-            if (entity !is DatabasePermissionEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionEntity")
+            if (entity !is CommonPermissionEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionEntity")
                 fail(PermissionService.DeletePermissionError.Unexpected(throwable))
             }
             fireCancellable(
@@ -130,8 +133,8 @@ class CommonPermissionService(
 
             transaction(gradeway.database) {
                 audit.deleted(entity)
-                audit.emit(PermissionNodeDeletedEvent(actor, entity.id.value, entity.value))
-                entity.delete()
+                audit.emit(PermissionNodeDeletedEvent(actor, entity.id, entity.value))
+                entity.row.delete()
             }
         }
 
@@ -173,8 +176,8 @@ class CommonPermissionService(
                 fail(PermissionService.UpdatePermissionValueError.InvalidValue)
             }
 
-            if (entity !is DatabasePermissionEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionEntity")
+            if (entity !is CommonPermissionEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionEntity")
                 fail(PermissionService.UpdatePermissionValueError.Unexpected(throwable))
             }
             fireCancellable(
@@ -185,9 +188,9 @@ class CommonPermissionService(
 
             transaction(gradeway.database) {
                 val before = entity.snapshot()
-                audit.emit(PermissionNodeValueChangedEvent(actor, entity.id.value, entity.value, value))
-                entity.value = value
-                val flushed = entity.flush()
+                audit.emit(PermissionNodeValueChangedEvent(actor, entity.id, entity.value, value))
+                entity.row.value = value
+                val flushed = entity.row.flush()
                 audit.updated(entity, before)
                 flushed
             }
@@ -231,8 +234,8 @@ class CommonPermissionService(
                 fail(PermissionService.UpdatePermissionTypeError.TypeAlreadySet)
             }
 
-            if (entity !is DatabasePermissionEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionEntity")
+            if (entity !is CommonPermissionEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionEntity")
                 fail(PermissionService.UpdatePermissionTypeError.Unexpected(throwable))
             }
             fireCancellable(
@@ -243,9 +246,9 @@ class CommonPermissionService(
 
             transaction(gradeway.database) {
                 val before = entity.snapshot()
-                audit.emit(PermissionNodeTypeChangedEvent(actor, entity.id.value, entity.type, type))
-                entity.type = type
-                val flushed = entity.flush()
+                audit.emit(PermissionNodeTypeChangedEvent(actor, entity.id, entity.type, type))
+                entity.row.type = type
+                val flushed = entity.row.flush()
                 audit.updated(entity, before)
                 flushed
             }
@@ -267,7 +270,7 @@ class CommonPermissionService(
     override fun findPermissionById(id: UUID): PermissionEntity? {
         return try {
             transaction(gradeway.database) {
-                DatabasePermissionEntity.findById(id)
+                PermissionRow.findById(id)?.toApi(gradeway)
             }
         } catch (throwable: Throwable) {
             gradeway.logger.error("Failed to find permission by id '$id': ${throwable.localizedMessage}")
@@ -278,7 +281,7 @@ class CommonPermissionService(
     override fun findPermissionByValue(value: String): PermissionEntity? {
         return try {
             transaction(gradeway.database) {
-                DatabasePermissionEntity.find { PermissionsTable.value eq value }.firstOrNull()
+                PermissionRow.find { PermissionsTable.value eq value }.firstOrNull()?.toApi(gradeway)
             }
         } catch (throwable: Throwable) {
             gradeway.logger.error("Failed to find permission by value '$value': ${throwable.localizedMessage}")
@@ -289,9 +292,9 @@ class CommonPermissionService(
     override fun findPermissionByIdOrValue(value: String): PermissionEntity? {
         return try {
             transaction(gradeway.database) {
-                DatabasePermissionEntity.find {
+                PermissionRow.find {
                     (PermissionsTable.id eqUuidStr value) or (PermissionsTable.value eq value)
-                }.limit(1).firstOrNull()
+                }.limit(1).firstOrNull()?.toApi(gradeway)
             }
         } catch (throwable: Throwable) {
             gradeway.logger.error("Failed to find permission by id or name '$value': ${throwable.localizedMessage}")
@@ -315,12 +318,12 @@ class CommonPermissionService(
             }
 
             transaction(gradeway.database) {
-                DatabasePermissionTemplateEntity.new {
+                PermissionTemplateRow.new {
                     this.name = spec.name
                     this.assignedTo = spec.assignedTo
-                }.also {
+                }.toApi(gradeway).also {
                     audit.created(it)
-                    audit.emit(TemplateCreatedEvent(actor, it.id.value, it.name, it.assignedTo))
+                    audit.emit(TemplateCreatedEvent(actor, it.id, it.name, it.assignedTo))
                 }
             }
         }
@@ -333,7 +336,7 @@ class CommonPermissionService(
             actor = actor,
             onException = PermissionService.DeleteTemplateError::Unexpected,
         ) { audit ->
-            val entity = findTemplateById(id) as? DatabasePermissionTemplateEntity
+            val entity = findTemplateById(id) as? CommonPermissionTemplateEntity
                 ?: fail(PermissionService.DeleteTemplateError.EntityNotFound)
             fireCancellable(
                 gradeway,
@@ -343,8 +346,8 @@ class CommonPermissionService(
 
             transaction(gradeway.database) {
                 audit.deleted(entity)
-                audit.emit(TemplateDeletedEvent(actor, entity.id.value, entity.name))
-                entity.delete()
+                audit.emit(TemplateDeletedEvent(actor, entity.id, entity.name))
+                entity.row.delete()
                 entity
             }
         }
@@ -368,8 +371,8 @@ class CommonPermissionService(
             actor = actor,
             onException = PermissionService.SetNameTemplateError::Unexpected,
         ) { audit ->
-            if (entity !is DatabasePermissionTemplateEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+            if (entity !is CommonPermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionTemplateEntity")
                 fail(PermissionService.SetNameTemplateError.Unexpected(throwable))
             }
 
@@ -388,9 +391,9 @@ class CommonPermissionService(
 
             transaction(gradeway.database) {
                 val before = entity.snapshot()
-                audit.emit(TemplateRenamedEvent(actor, entity.id.value, entity.name, name))
-                entity.name = name
-                val flushed = entity.flush()
+                audit.emit(TemplateRenamedEvent(actor, entity.id, entity.name, name))
+                entity.row.name = name
+                val flushed = entity.row.flush()
                 audit.updated(entity, before)
                 flushed
             }
@@ -427,8 +430,8 @@ class CommonPermissionService(
             actor = actor,
             onException = PermissionService.SetAssignedToTemplateError::Unexpected,
         ) { audit ->
-            if (entity !is DatabasePermissionTemplateEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+            if (entity !is CommonPermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionTemplateEntity")
                 fail(PermissionService.SetAssignedToTemplateError.Unexpected(throwable))
             }
 
@@ -443,9 +446,9 @@ class CommonPermissionService(
 
             transaction(gradeway.database) {
                 val before = entity.snapshot()
-                audit.emit(TemplateAssignedToChangedEvent(actor, entity.id.value, entity.assignedTo, assignedTo))
-                entity.assignedTo = assignedTo
-                val flushed = entity.flush()
+                audit.emit(TemplateAssignedToChangedEvent(actor, entity.id, entity.assignedTo, assignedTo))
+                entity.row.assignedTo = assignedTo
+                val flushed = entity.row.flush()
                 audit.updated(entity, before)
                 flushed
             }
@@ -467,7 +470,7 @@ class CommonPermissionService(
     override fun findTemplateById(id: UUID): PermissionTemplateEntity? {
         return try {
             transaction(gradeway.database) {
-                DatabasePermissionTemplateEntity.findById(id)
+                PermissionTemplateRow.findById(id)?.toApi(gradeway)
             }
         } catch (throwable: Throwable) {
             gradeway.logger.error("Failed to find template by id '$id': ${throwable.localizedMessage}")
@@ -481,7 +484,10 @@ class CommonPermissionService(
         }
         return try {
             transaction(gradeway.database) {
-                DatabasePermissionTemplateEntity.find { PermissionTemplatesTable.name eq name }.limit(1).firstOrNull()
+                PermissionTemplateRow.find { PermissionTemplatesTable.name eq name }
+                    .limit(1)
+                    .firstOrNull()
+                    ?.toApi(gradeway)
             }
         } catch (throwable: Throwable) {
             gradeway.logger.error("Failed to find template by name '$name': ${throwable.localizedMessage}")
@@ -495,9 +501,9 @@ class CommonPermissionService(
         }
         return try {
             transaction(gradeway.database) {
-                DatabasePermissionTemplateEntity.find {
+                PermissionTemplateRow.find {
                     (PermissionTemplatesTable.id eqUuidStr value) or (PermissionTemplatesTable.name eq value)
-                }.limit(1).firstOrNull()
+                }.limit(1).firstOrNull()?.toApi(gradeway)
             }
         } catch (throwable: Throwable) {
             gradeway.logger.error("Failed to find template by id or name '$value': ${throwable.localizedMessage}")
@@ -638,16 +644,16 @@ class CommonPermissionService(
                 PermissionService.AddPermissionToTemplateError.Cancelled,
             )
             transaction(gradeway.database) {
-                DatabasePermissionTemplatePermissionEntity.new {
-                    this.templateId = template.id
-                    this.permissionId = permission.id
-                }.also {
+                PermissionTemplatePermissionRow.new {
+                    this.templateId = EntityID(template.id, PermissionTemplatesTable)
+                    this.permissionId = EntityID(permission.id, PermissionsTable)
+                }.toApi(gradeway).also {
                     audit.created(it)
                     audit.emit(
                         TemplatePermissionAddedEvent(
                             actor,
-                            template.id.value,
-                            permission.id.value,
+                            template.id,
+                            permission.id,
                             permission.value,
                         )
                     )
@@ -656,8 +662,8 @@ class CommonPermissionService(
         }.onSuccess {
             gradeway.messaging.publish(
                 PermissionTemplatePermissionChangedPayload(
-                    template.id.value.toString(),
-                    permission.id.value.toString(),
+                    template.id.toString(),
+                    permission.id.toString(),
                     MessagingAction.CREATED
                 )
             )
@@ -785,13 +791,13 @@ class CommonPermissionService(
             onException = PermissionService.RemovePermissionFromTemplateError::Unexpected,
         ) { audit ->
             transaction(gradeway.database) {
-                val templatePermission = template.permissions.find { it.permissionId == permission.id }
+                val templatePermission = template.permissions.loaded().find { it.permissionId == permission.id }
                 if (templatePermission == null) {
                     fail(PermissionService.RemovePermissionFromTemplateError.PermissionNotExists)
                 }
 
-                if (templatePermission !is DatabasePermissionTemplatePermissionEntity) {
-                    val throwable = Throwable("Entity is not a type of DatabasePermissionTemplatePermissionEntity")
+                if (templatePermission !is CommonPermissionTemplatePermissionEntity) {
+                    val throwable = Throwable("Entity is not a type of CommonPermissionTemplatePermissionEntity")
                     fail(PermissionService.RemovePermissionFromTemplateError.Unexpected(throwable))
                 }
 
@@ -803,9 +809,9 @@ class CommonPermissionService(
                 try {
                     audit.deleted(templatePermission)
                     audit.emit(
-                        TemplatePermissionRemovedEvent(actor, template.id.value, permission.id.value, permission.value)
+                        TemplatePermissionRemovedEvent(actor, template.id, permission.id, permission.value)
                     )
-                    templatePermission.delete()
+                    templatePermission.row.delete()
                 } catch (throwable: Throwable) {
                     fail(PermissionService.RemovePermissionFromTemplateError.Unexpected(throwable))
                 }
@@ -813,8 +819,8 @@ class CommonPermissionService(
         }.onSuccess {
             gradeway.messaging.publish(
                 PermissionTemplatePermissionChangedPayload(
-                    template.id.value.toString(),
-                    permission.id.value.toString(),
+                    template.id.toString(),
+                    permission.id.toString(),
                     MessagingAction.DELETED
                 )
             )
@@ -847,14 +853,14 @@ class CommonPermissionService(
             )
             transaction(gradeway.database) {
                 try {
-                    audit.emit(TemplatePermissionsClearedEvent(actor, template.id.value))
-                    template.permissions.filterIsInstance<DatabasePermissionTemplatePermissionEntity>().forEach {
+                    audit.emit(TemplatePermissionsClearedEvent(actor, template.id))
+                    template.permissions.loaded().filterIsInstance<CommonPermissionTemplatePermissionEntity>().forEach {
                         audit.deleted(it)
-                        it.delete()
+                        it.row.delete()
                     }
 
                     gradeway.messaging.publish(
-                        PermissionTemplatePermissionsClearedPayload(template.id.value.toString())
+                        PermissionTemplatePermissionsClearedPayload(template.id.toString())
                     )
                 } catch (throwable: Throwable) {
                     fail(PermissionService.ClearPermissionsFromTemplateError.Unexpected(throwable))
@@ -874,29 +880,7 @@ class CommonPermissionService(
             clearPermissionsFromTemplate(actor, template).bind()
         }
 
-    override fun listTemplates(
-        where: (() -> Op<Boolean>)?,
-        orderBy: Set<Pair<Expression<*>, SortOrder>>,
-        limit: Int
-    ): SizedIterable<PermissionTemplateEntity> {
-        return try {
-            transaction(gradeway.database) {
-                var iterable = if (where == null)
-                    DatabasePermissionTemplateEntity.all() else DatabasePermissionTemplateEntity.find(where)
-
-                iterable = if (orderBy.isNotEmpty()) {
-                    iterable.orderBy(*orderBy.toTypedArray())
-                } else {
-                    iterable.orderBy(PermissionTemplatesTable.createdAt to SortOrder.DESC)
-                }
-
-                iterable.limit(limit)
-            }
-        } catch (throwable: Throwable) {
-            gradeway.logger.error("Failed to list templates: ${throwable.localizedMessage}")
-            emptySized()
-        }
-    }
+    override fun queryTemplates(): Query<PermissionTemplateEntity> = gradeway.permissionTemplateQuery()
 
     override fun linkTemplateToRole(
         actor: Actor,
@@ -957,19 +941,19 @@ class CommonPermissionService(
             )
 
             transaction(gradeway.database) {
-                DatabaseRolePermissionTemplateEntity.new {
-                    this.roleId = role.id
-                    this.permissionTemplateId = template.id
-                }.also {
+                RolePermissionTemplateRow.new {
+                    this.roleId = EntityID(role.id, RolesTable)
+                    this.permissionTemplateId = EntityID(template.id, PermissionTemplatesTable)
+                }.toApi(gradeway).also {
                     audit.created(it)
-                    audit.emit(TemplateLinkedEvent(actor, template.id.value, subject))
+                    audit.emit(TemplateLinkedEvent(actor, template.id, subject))
                 }
             }
         }.onSuccess {
             gradeway.messaging.publish(
                 PermissionTemplateRoleLinkChangedPayload(
-                    template.id.value.toString(),
-                    role.id.value.toString(),
+                    template.id.toString(),
+                    role.id.toString(),
                     MessagingAction.CREATED
                 )
             )
@@ -1077,10 +1061,10 @@ class CommonPermissionService(
             onException = PermissionService.UnlinkTemplateError::Unexpected,
         ) { audit ->
             transaction(gradeway.database) {
-                val entityTemplateEntity = DatabaseRolePermissionTemplateEntity.find {
+                val entityTemplateEntity = RolePermissionTemplateRow.find {
                     (RolePermissionTemplatesTable.roleId eq role.id) and
                             (RolePermissionTemplatesTable.permissionTemplateId eq template.id)
-                }.limit(1).firstOrNull()
+                }.limit(1).firstOrNull()?.toApi(gradeway)
 
                 if (entityTemplateEntity == null) {
                     fail(PermissionService.UnlinkTemplateError.NotLinked)
@@ -1094,13 +1078,13 @@ class CommonPermissionService(
 
                 try {
                     audit.deleted(entityTemplateEntity)
-                    audit.emit(TemplateUnlinkedEvent(actor, template.id.value, subject))
-                    entityTemplateEntity.delete()
+                    audit.emit(TemplateUnlinkedEvent(actor, template.id, subject))
+                    entityTemplateEntity.row.delete()
 
                     gradeway.messaging.publish(
                         PermissionTemplateRoleLinkChangedPayload(
-                            template.id.value.toString(),
-                            role.id.value.toString(),
+                            template.id.toString(),
+                            role.id.toString(),
                             MessagingAction.DELETED
                         )
                     )
@@ -1215,8 +1199,8 @@ class CommonPermissionService(
                 fail(PermissionService.ApplyTemplateError.WrongAssignedTo)
             }
 
-            if (template !is DatabasePermissionTemplateEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+            if (template !is CommonPermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionTemplateEntity")
                 fail(PermissionService.ApplyTemplateError.Unexpected(throwable))
             }
             val subject = eventSubjectOf(role)
@@ -1227,13 +1211,13 @@ class CommonPermissionService(
             )
 
             transaction(gradeway.database) {
-                val permissions = template.permissions
+                val permissions = template.permissions.loaded()
                     .map { it.permission }
                     .associate { it.value to true }
 
                 setRolePermissions(actor, role, permissions).isSuccess.also { applied ->
                     if (applied) {
-                        audit.emit(TemplateAppliedEvent(actor, template.id.value, subject))
+                        audit.emit(TemplateAppliedEvent(actor, template.id, subject))
                     }
                 }
             }
@@ -1340,8 +1324,8 @@ class CommonPermissionService(
             actor = actor,
             onException = PermissionService.RevokeTemplateError::Unexpected,
         ) { audit ->
-            if (template !is DatabasePermissionTemplateEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+            if (template !is CommonPermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionTemplateEntity")
                 fail(PermissionService.RevokeTemplateError.Unexpected(throwable))
             }
             val subject = eventSubjectOf(role)
@@ -1352,13 +1336,13 @@ class CommonPermissionService(
             )
 
             transaction(gradeway.database) {
-                val permissions = template.permissions
+                val permissions = template.permissions.loaded()
                     .map { it.permission }
                     .map { it.value }
 
                 unsetRolePermissions(actor, role, permissions).isSuccess.also { revoked ->
                     if (revoked) {
-                        audit.emit(TemplateRevokedEvent(actor, template.id.value, subject))
+                        audit.emit(TemplateRevokedEvent(actor, template.id, subject))
                     }
                 }
             }
@@ -1482,19 +1466,19 @@ class CommonPermissionService(
             )
 
             transaction(gradeway.database) {
-                DatabasePlayerPermissionTemplateEntity.new {
-                    this.playerId = player.id
-                    this.permissionTemplateId = template.id
-                }.let {
+                PlayerPermissionTemplateRow.new {
+                    this.playerId = EntityID(player.id, PlayersTable)
+                    this.permissionTemplateId = EntityID(template.id, PermissionTemplatesTable)
+                }.toApi(gradeway).let {
                     audit.created(it)
-                    audit.emit(TemplateLinkedEvent(actor, template.id.value, subject))
+                    audit.emit(TemplateLinkedEvent(actor, template.id, subject))
                 }
             }
         }.onSuccess {
             gradeway.messaging.publish(
                 PermissionTemplatePlayerLinkChangedPayload(
-                    template.id.value.toString(),
-                    player.id.value.toString(),
+                    template.id.toString(),
+                    player.id.toString(),
                     MessagingAction.CREATED
                 )
             )
@@ -1599,10 +1583,10 @@ class CommonPermissionService(
             actor = actor,
             onException = PermissionService.UnlinkTemplateError::Unexpected,
         ) { audit ->
-            val entityTemplateEntity = DatabasePlayerPermissionTemplateEntity.find {
+            val entityTemplateEntity = PlayerPermissionTemplateRow.find {
                 (PlayerPermissionTemplatesTable.playerId eq player.id) and
                         (PlayerPermissionTemplatesTable.permissionTemplateId eq template.id)
-            }.limit(1).firstOrNull()
+            }.limit(1).firstOrNull()?.toApi(gradeway)
 
             if (entityTemplateEntity == null) {
                 fail(PermissionService.UnlinkTemplateError.NotLinked)
@@ -1616,14 +1600,14 @@ class CommonPermissionService(
 
             transaction(gradeway.database) {
                 audit.deleted(entityTemplateEntity)
-                audit.emit(TemplateUnlinkedEvent(actor, template.id.value, subject))
-                entityTemplateEntity.delete()
+                audit.emit(TemplateUnlinkedEvent(actor, template.id, subject))
+                entityTemplateEntity.row.delete()
             }
         }.onSuccess {
             gradeway.messaging.publish(
                 PermissionTemplatePlayerLinkChangedPayload(
-                    template.id.value.toString(),
-                    player.id.value.toString(),
+                    template.id.toString(),
+                    player.id.toString(),
                     MessagingAction.DELETED
                 )
             )
@@ -1732,8 +1716,8 @@ class CommonPermissionService(
                 fail(PermissionService.ApplyTemplateError.WrongAssignedTo)
             }
 
-            if (template !is DatabasePermissionTemplateEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+            if (template !is CommonPermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionTemplateEntity")
                 fail(PermissionService.ApplyTemplateError.Unexpected(throwable))
             }
             val subject = eventSubjectOf(player)
@@ -1744,13 +1728,13 @@ class CommonPermissionService(
             )
 
             transaction(gradeway.database) {
-                val permissions = template.permissions
+                val permissions = template.permissions.loaded()
                     .map { it.permission }
                     .associate { it.value to true }
 
                 setPlayerPermissions(actor, player, permissions).isSuccess.also { applied ->
                     if (applied) {
-                        audit.emit(TemplateAppliedEvent(actor, template.id.value, subject))
+                        audit.emit(TemplateAppliedEvent(actor, template.id, subject))
                     }
                 }
             }
@@ -1855,8 +1839,8 @@ class CommonPermissionService(
             actor = actor,
             onException = PermissionService.RevokeTemplateError::Unexpected,
         ) { audit ->
-            if (template !is DatabasePermissionTemplateEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+            if (template !is CommonPermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionTemplateEntity")
                 fail(PermissionService.RevokeTemplateError.Unexpected(throwable))
             }
             val subject = eventSubjectOf(player)
@@ -1867,13 +1851,13 @@ class CommonPermissionService(
             )
 
             transaction(gradeway.database) {
-                val permissions = template.permissions
+                val permissions = template.permissions.loaded()
                     .map { it.permission }
                     .map { it.value }
 
                 unsetPlayerPermissions(actor, player, permissions).isSuccess.also { revoked ->
                     if (revoked) {
-                        audit.emit(TemplateRevokedEvent(actor, template.id.value, subject))
+                        audit.emit(TemplateRevokedEvent(actor, template.id, subject))
                     }
                 }
             }
@@ -1997,19 +1981,19 @@ class CommonPermissionService(
             )
 
             transaction(gradeway.database) {
-                DatabaseGroupPermissionTemplateEntity.new {
-                    this.groupId = group.id
-                    this.permissionTemplateId = template.id
-                }.let {
+                GroupPermissionTemplateRow.new {
+                    this.groupId = EntityID(group.id, GroupsTable)
+                    this.permissionTemplateId = EntityID(template.id, PermissionTemplatesTable)
+                }.toApi(gradeway).let {
                     audit.created(it)
-                    audit.emit(TemplateLinkedEvent(actor, template.id.value, subject))
+                    audit.emit(TemplateLinkedEvent(actor, template.id, subject))
                 }
             }
         }.onSuccess {
             gradeway.messaging.publish(
                 PermissionTemplateGroupLinkChangedPayload(
-                    template.id.value.toString(),
-                    group.id.value.toString(),
+                    template.id.toString(),
+                    group.id.toString(),
                     MessagingAction.CREATED
                 )
             )
@@ -2112,10 +2096,10 @@ class CommonPermissionService(
             actor = actor,
             onException = PermissionService.UnlinkTemplateError::Unexpected,
         ) { audit ->
-            val entityTemplateEntity = DatabaseGroupPermissionTemplateEntity.find {
+            val entityTemplateEntity = GroupPermissionTemplateRow.find {
                 (GroupPermissionTemplatesTable.groupId eq group.id) and
                         (GroupPermissionTemplatesTable.permissionTemplateId eq template.id)
-            }.limit(1).firstOrNull()
+            }.limit(1).firstOrNull()?.toApi(gradeway)
 
             if (entityTemplateEntity == null) {
                 fail(PermissionService.UnlinkTemplateError.NotLinked)
@@ -2129,14 +2113,14 @@ class CommonPermissionService(
 
             transaction(gradeway.database) {
                 audit.deleted(entityTemplateEntity)
-                audit.emit(TemplateUnlinkedEvent(actor, template.id.value, subject))
-                entityTemplateEntity.delete()
+                audit.emit(TemplateUnlinkedEvent(actor, template.id, subject))
+                entityTemplateEntity.row.delete()
             }
         }.onSuccess {
             gradeway.messaging.publish(
                 PermissionTemplateGroupLinkChangedPayload(
-                    template.id.value.toString(),
-                    group.id.value.toString(),
+                    template.id.toString(),
+                    group.id.toString(),
                     MessagingAction.DELETED
                 )
             )
@@ -2243,8 +2227,8 @@ class CommonPermissionService(
                 fail(PermissionService.ApplyTemplateError.WrongAssignedTo)
             }
 
-            if (template !is DatabasePermissionTemplateEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+            if (template !is CommonPermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionTemplateEntity")
                 fail(PermissionService.ApplyTemplateError.Unexpected(throwable))
             }
             val subject = eventSubjectOf(group)
@@ -2255,13 +2239,13 @@ class CommonPermissionService(
             )
 
             transaction(gradeway.database) {
-                val permissions = template.permissions
+                val permissions = template.permissions.loaded()
                     .map { it.permission }
                     .associate { it.value to true }
 
                 setGroupPermissions(actor, group, permissions).isSuccess.also { applied ->
                     if (applied) {
-                        audit.emit(TemplateAppliedEvent(actor, template.id.value, subject))
+                        audit.emit(TemplateAppliedEvent(actor, template.id, subject))
                     }
                 }
             }
@@ -2364,8 +2348,8 @@ class CommonPermissionService(
             actor = actor,
             onException = PermissionService.RevokeTemplateError::Unexpected,
         ) { audit ->
-            if (template !is DatabasePermissionTemplateEntity) {
-                val throwable = Throwable("Entity is not a type of DatabasePermissionTemplateEntity")
+            if (template !is CommonPermissionTemplateEntity) {
+                val throwable = Throwable("Entity is not a type of CommonPermissionTemplateEntity")
                 fail(PermissionService.RevokeTemplateError.Unexpected(throwable))
             }
             val subject = eventSubjectOf(group)
@@ -2376,13 +2360,13 @@ class CommonPermissionService(
             )
 
             transaction(gradeway.database) {
-                val permissions = template.permissions
+                val permissions = template.permissions.loaded()
                     .map { it.permission }
                     .map { it.value }
 
                 unsetGroupPermissions(actor, group, permissions).isSuccess.also { revoked ->
                     if (revoked) {
-                        audit.emit(TemplateRevokedEvent(actor, template.id.value, subject))
+                        audit.emit(TemplateRevokedEvent(actor, template.id, subject))
                     }
                 }
             }
@@ -2465,11 +2449,11 @@ class CommonPermissionService(
         enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError> =
         setEntityPermission(actor, entity, permission, enabled) { permissionEntity ->
-            DatabaseRolePermissionEntity.new {
-                this.roleId = entity.id
-                this.permissionId = permissionEntity.id
+            RolePermissionRow.new {
+                this.roleId = EntityID(entity.id, RolesTable)
+                this.permissionId = EntityID(permissionEntity.id, PermissionsTable)
                 this.isEnabled = enabled
-            }
+            }.toApi(gradeway)
         }
 
     override fun setRolePermission(
@@ -2500,11 +2484,11 @@ class CommonPermissionService(
         permissions: Map<String, Boolean>,
     ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
         setEntityPermissions(actor, entity, permissions) { permissionEntity, enabled ->
-            DatabaseRolePermissionEntity.new {
-                this.roleId = entity.id
-                this.permissionId = permissionEntity.id
+            RolePermissionRow.new {
+                this.roleId = EntityID(entity.id, RolesTable)
+                this.permissionId = EntityID(permissionEntity.id, PermissionsTable)
                 this.isEnabled = enabled
-            }
+            }.toApi(gradeway)
         }
 
     override fun setRolePermissions(
@@ -2653,7 +2637,7 @@ class CommonPermissionService(
 
     override fun getRolePermissions(entity: RoleEntity): Set<RolePermissionEntity> {
         return transaction(gradeway.database) {
-            entity.permissions.toSet()
+            entity.permissions.loaded().toSet()
         }
     }
 
@@ -2680,11 +2664,11 @@ class CommonPermissionService(
         enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError> =
         setEntityPermission(actor, entity, permission, enabled) { permissionEntity ->
-            DatabasePlayerPermissionEntity.new {
-                this.playerId = entity.id
-                this.permissionId = permissionEntity.id
+            PlayerPermissionRow.new {
+                this.playerId = EntityID(entity.id, PlayersTable)
+                this.permissionId = EntityID(permissionEntity.id, PermissionsTable)
                 this.isEnabled = enabled
-            }
+            }.toApi(gradeway)
         }
 
     override fun setPlayerPermission(
@@ -2715,11 +2699,11 @@ class CommonPermissionService(
         permissions: Map<String, Boolean>,
     ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
         setEntityPermissions(actor, entity, permissions) { permissionEntity, enabled ->
-            DatabasePlayerPermissionEntity.new {
-                this.playerId = entity.id
-                this.permissionId = permissionEntity.id
+            PlayerPermissionRow.new {
+                this.playerId = EntityID(entity.id, PlayersTable)
+                this.permissionId = EntityID(permissionEntity.id, PermissionsTable)
                 this.isEnabled = enabled
-            }
+            }.toApi(gradeway)
         }
 
     override fun setPlayerPermissions(
@@ -2869,7 +2853,7 @@ class CommonPermissionService(
 
     override fun getPlayerPermissions(entity: PlayerEntity): Set<PlayerPermissionEntity> {
         return transaction(gradeway.database) {
-            entity.permissions.toSet()
+            entity.permissions.loaded().toSet()
         }
     }
 
@@ -2896,11 +2880,11 @@ class CommonPermissionService(
         enabled: Boolean,
     ): GradewayResult<Unit, PermissionService.SetPermissionError> =
         setEntityPermission(actor, entity, permission, enabled) { permissionEntity ->
-            DatabaseGroupPermissionEntity.new {
-                this.groupId = entity.id
-                this.permissionId = permissionEntity.id
+            GroupPermissionRow.new {
+                this.groupId = EntityID(entity.id, GroupsTable)
+                this.permissionId = EntityID(permissionEntity.id, PermissionsTable)
                 this.isEnabled = enabled
-            }
+            }.toApi(gradeway)
         }
 
     override fun setGroupPermission(
@@ -2931,11 +2915,11 @@ class CommonPermissionService(
         permissions: Map<String, Boolean>,
     ): GradewayResult<Unit, PermissionService.BulkSetPermissionError> =
         setEntityPermissions(actor, entity, permissions) { permissionEntity, enabled ->
-            DatabaseGroupPermissionEntity.new {
-                this.groupId = entity.id
-                this.permissionId = permissionEntity.id
+            GroupPermissionRow.new {
+                this.groupId = EntityID(entity.id, GroupsTable)
+                this.permissionId = EntityID(permissionEntity.id, PermissionsTable)
                 this.isEnabled = enabled
-            }
+            }.toApi(gradeway)
         }
 
     override fun setGroupPermissions(
@@ -3084,7 +3068,7 @@ class CommonPermissionService(
 
     override fun getGroupPermissions(entity: GroupEntity): Set<GroupPermissionEntity> {
         return transaction(gradeway.database) {
-            entity.permissions.toSet()
+            entity.permissions.loaded().toSet()
         }
     }
 
@@ -3094,12 +3078,12 @@ class CommonPermissionService(
     }
 
     private fun findOrCreatePermissionEntity(actor: Actor, audit: AuditRecorder, permission: String): PermissionEntity {
-        return findPermissionByValue(permission) ?: DatabasePermissionEntity.new {
+        return findPermissionByValue(permission) ?: PermissionRow.new {
             this.value = permission
             this.type = PermissionEntity.Type.EQUALS
-        }.also {
+        }.toApi(gradeway).also {
             audit.created(it)
-            audit.emit(PermissionNodeCreatedEvent(actor, it.id.value, it.value, it.type))
+            audit.emit(PermissionNodeCreatedEvent(actor, it.id, it.value, it.type))
         }
     }
 
@@ -3108,7 +3092,7 @@ class CommonPermissionService(
         permission: String
     ): Boolean {
         return transaction(gradeway.database) {
-            val entityPermissions = entity.permissions.filter { it.isEnabled }
+            val entityPermissions = entity.permissions.loaded().filter { it.isEnabled }
             for (entityPermission in entityPermissions) {
                 if (entityPermission.permission.validatePermission(permission)) {
                     return@transaction true
@@ -3123,7 +3107,7 @@ class CommonPermissionService(
         permissions: Collection<String>
     ): Boolean {
         return transaction(gradeway.database) {
-            val entityPermissions = entity.permissions.filter { it.isEnabled }
+            val entityPermissions = entity.permissions.loaded().filter { it.isEnabled }
             permissions.all { permission -> entityPermissions.any { it.permission.validatePermission(permission) } }
         }
     }
@@ -3133,7 +3117,7 @@ class CommonPermissionService(
         permissions: Collection<String>
     ): Boolean {
         return transaction(gradeway.database) {
-            val entityPermissions = entity.permissions.filter { it.isEnabled }
+            val entityPermissions = entity.permissions.loaded().filter { it.isEnabled }
             permissions.any { permission -> entityPermissions.any { it.permission.validatePermission(permission) } }
         }
     }
@@ -3194,7 +3178,7 @@ class CommonPermissionService(
     }
 
     override fun getEffectiveRolePermissions(entity: RoleEntity): Set<PermissionEntity> {
-        return getEffectiveRolePermissions(entity.id.value)
+        return getEffectiveRolePermissions(entity.id)
     }
 
     override fun getEffectiveRolePermissions(idOrName: String): Set<PermissionEntity> {
@@ -3207,7 +3191,7 @@ class CommonPermissionService(
     }
 
     override fun hasEffectiveRolePermission(entity: RoleEntity, permission: String): Boolean {
-        return hasEffectiveRolePermission(entity.id.value, permission)
+        return hasEffectiveRolePermission(entity.id, permission)
     }
 
     override fun hasEffectiveRolePermission(idOrName: String, permission: String): Boolean {
@@ -3220,7 +3204,7 @@ class CommonPermissionService(
     }
 
     override fun getEffectiveGroupPermissions(entity: GroupEntity): Set<PermissionEntity> {
-        return getEffectiveGroupPermissions(entity.id.value)
+        return getEffectiveGroupPermissions(entity.id)
     }
 
     override fun getEffectiveGroupPermissions(idOrName: String): Set<PermissionEntity> {
@@ -3233,7 +3217,7 @@ class CommonPermissionService(
     }
 
     override fun hasEffectiveGroupPermission(entity: GroupEntity, permission: String): Boolean {
-        return hasEffectiveGroupPermission(entity.id.value, permission)
+        return hasEffectiveGroupPermission(entity.id, permission)
     }
 
     override fun hasEffectiveGroupPermission(idOrName: String, permission: String): Boolean {
@@ -3246,7 +3230,7 @@ class CommonPermissionService(
     }
 
     override fun getEffectivePlayerPermissions(entity: PlayerEntity): Set<PermissionEntity> {
-        return getEffectivePlayerPermissions(entity.id.value)
+        return getEffectivePlayerPermissions(entity.id)
     }
 
     override fun getEffectivePlayerPermissions(idOrName: String): Set<PermissionEntity> {
@@ -3259,7 +3243,7 @@ class CommonPermissionService(
     }
 
     override fun hasEffectivePlayerPermission(entity: PlayerEntity, permission: String): Boolean {
-        return hasEffectivePlayerPermission(entity.id.value, permission)
+        return hasEffectivePlayerPermission(entity.id, permission)
     }
 
     override fun hasEffectivePlayerPermission(idOrName: String, permission: String): Boolean {
@@ -3273,18 +3257,18 @@ class CommonPermissionService(
     }
 
     override fun explainPlayerPermission(entity: PlayerEntity, permission: String): List<PermissionGrant> {
-        if (!gradeway.permissions.hasEffectivePlayerPermission(entity.id.value, permission)) {
+        if (!gradeway.permissions.hasEffectivePlayerPermission(entity.id, permission)) {
             return emptyList()
         }
 
         return transaction(gradeway.database) {
             val collector = PermissionGrantCollector(permission, gradeway)
-            val path = listOf(GrantSource.Player(entity.id.value, entity.name))
+            val path = listOf(GrantSource.Player(entity.id, entity.name))
 
             collector.collectOwn(path, entity)
             collector.collectTemplates(path, entity)
 
-            entity.roles
+            entity.roles.loaded()
                 .filter { it.pausedAt == null && (it.untilAt == null || it.untilAt!! > gradeway.now()) }
                 .forEach { playerRole -> collector.collectRole(path, playerRole.role, emptySet()) }
 
@@ -3307,7 +3291,8 @@ class CommonPermissionService(
 
     override fun findPermissionHolders(permission: String): PermissionHolders {
         return transaction(gradeway.database) {
-            val matchingPermissionIds = DatabasePermissionEntity.all()
+            val matchingPermissionIds = PermissionRow.all()
+                .map { it.toApi(gradeway) }
                 .filter { it.validatePermission(permission) }
                 .map { it.id }
             val matchingTemplateIds = if (matchingPermissionIds.isEmpty()) {
@@ -3322,7 +3307,7 @@ class CommonPermissionService(
 
             val roles = findRoleHolders(permission)
             val players = findPlayerHolders(
-                matchingPermissionIds = matchingPermissionIds.map { it.value },
+                matchingPermissionIds = matchingPermissionIds,
                 matchingTemplateIds = matchingTemplateIds.map { it.value },
                 holderRoleIds = roles.map { it.id },
             )
@@ -3339,7 +3324,7 @@ class CommonPermissionService(
             .mapNotNull { roleId -> gradeway.roles.findById(roleId) }
             .map { role ->
                 PermissionHolder(
-                    id = role.id.value,
+                    id = role.id,
                     name = role.name,
                     direct = holdsDirectly(role, permission),
                 )
@@ -3404,9 +3389,9 @@ class CommonPermissionService(
     private fun <TEntity> holdsDirectly(entity: TEntity, permission: String): Boolean
             where TEntity : PermissionReference<out SharedPermissionEntity>,
                   TEntity : PermissionTemplateReference<out SharedPermissionTemplateEntity> {
-        val ownMatch = entity.permissions.any { it.isEnabled && it.permission.validatePermission(permission) }
-        return ownMatch || entity.permissionTemplates.any { link ->
-            link.permissionTemplate.permissions.any { it.permission.validatePermission(permission) }
+        val ownMatch = entity.permissions.loaded().any { it.isEnabled && it.permission.validatePermission(permission) }
+        return ownMatch || entity.permissionTemplates.loaded().any { link ->
+            link.permissionTemplate.permissions.loaded().any { it.permission.validatePermission(permission) }
         }
     }
 
@@ -3418,9 +3403,9 @@ class CommonPermissionService(
      */
     private fun publishPermissionChanged(entity: PermissionReference<out SharedPermissionEntity>, permission: String) {
         val payload: MessagingPayload = when (entity) {
-            is RoleEntity -> RolePermissionChangedPayload(entity.id.value.toString(), permission)
-            is GroupEntity -> GroupPermissionChangedPayload(entity.id.value.toString(), permission)
-            is PlayerEntity -> PlayerPermissionChangedPayload(entity.id.value.toString(), permission)
+            is RoleEntity -> RolePermissionChangedPayload(entity.id.toString(), permission)
+            is GroupEntity -> GroupPermissionChangedPayload(entity.id.toString(), permission)
+            is PlayerEntity -> PlayerPermissionChangedPayload(entity.id.toString(), permission)
             else -> return
         }
         gradeway.messaging.publish(payload)
@@ -3435,9 +3420,9 @@ class CommonPermissionService(
      */
     private fun publishPermissionsCleared(entity: PermissionReference<out SharedPermissionEntity>) {
         val payload: MessagingPayload = when (entity) {
-            is RoleEntity -> RolePermissionsClearedPayload(entity.id.value.toString())
-            is GroupEntity -> GroupPermissionsClearedPayload(entity.id.value.toString())
-            is PlayerEntity -> PlayerPermissionsClearedPayload(entity.id.value.toString())
+            is RoleEntity -> RolePermissionsClearedPayload(entity.id.toString())
+            is GroupEntity -> GroupPermissionsClearedPayload(entity.id.toString())
+            is PlayerEntity -> PlayerPermissionsClearedPayload(entity.id.toString())
             else -> return
         }
         gradeway.messaging.publish(payload)
@@ -3459,9 +3444,9 @@ class CommonPermissionService(
             }
             val assignEvent = PermissionsAssignEvent(actor, eventSubjectOf(entity), mapOf(permission to enabled))
             transaction(gradeway.database) {
-                val existingPermission = entity.permissions.find { it.permission.value == permission }
+                val existingPermission = entity.permissions.loaded().find { it.permission.value == permission }
                 if (existingPermission != null) {
-                    if (existingPermission !is Entity<*>) {
+                    if (existingPermission !is CommonEntity<*>) {
                         val throwable = Throwable("Entity is not a database Entity")
                         fail(PermissionService.SetPermissionError.Unexpected(throwable))
                     }
@@ -3478,7 +3463,7 @@ class CommonPermissionService(
                     try {
                         val before = (existingPermission as? Auditable)?.snapshot()
                         existingPermission.isEnabled = enabled
-                        existingPermission.flush()
+                        existingPermission.row.flush()
                         if (existingPermission is Auditable && before != null) {
                             audit.updated(existingPermission, before)
                         }
@@ -3525,7 +3510,7 @@ class CommonPermissionService(
             )
             val createdPermissions = try {
                 transaction(gradeway.database) {
-                    val existingPermissions = entity.permissions
+                    val existingPermissions = entity.permissions.loaded()
                     val created = mutableListOf<String>()
                     for ((permissionValue, enabled) in permissions) {
                         if (existingPermissions.any { it.permission.value == permissionValue }) continue
@@ -3557,11 +3542,11 @@ class CommonPermissionService(
             onException = PermissionService.UnsetPermissionError::Unexpected,
         ) { audit ->
             transaction(gradeway.database) {
-                val entityPermission = entity.permissions.firstOrNull { it.permission.value == permission }
+                val entityPermission = entity.permissions.loaded().firstOrNull { it.permission.value == permission }
                 if (entityPermission == null) {
                     fail(PermissionService.UnsetPermissionError.PermissionNotFound)
                 }
-                if (entityPermission !is Entity<*>) {
+                if (entityPermission !is CommonEntity<*>) {
                     val throwable = Throwable("Entity is not a database Entity")
                     fail(PermissionService.UnsetPermissionError.Unexpected(throwable))
                 }
@@ -3574,7 +3559,7 @@ class CommonPermissionService(
                 try {
                     (entityPermission as? Auditable)?.let { audit.deleted(it) }
                     audit.emit(PermissionsUnassignedEvent(actor, subject, listOf(permission)))
-                    entityPermission.delete()
+                    entityPermission.row.delete()
 
                     publishPermissionChanged(entity, permission)
                 } catch (throwable: Throwable) {
@@ -3600,11 +3585,11 @@ class CommonPermissionService(
             )
             val deletedPermissions = try {
                 transaction(gradeway.database) {
-                    val entityPermissions = entity.permissions.filter { it.permission.value in permissions }
+                    val entityPermissions = entity.permissions.loaded().filter { it.permission.value in permissions }
                     entityPermissions.forEach { entityPermissionEntity ->
-                        if (entityPermissionEntity is Entity<*>) {
+                        if (entityPermissionEntity is CommonEntity<*>) {
                             (entityPermissionEntity as? Auditable)?.let { audit.deleted(it) }
-                            entityPermissionEntity.delete()
+                            entityPermissionEntity.row.delete()
                         }
                     }
                     entityPermissions.map { it.permission.value }
@@ -3635,11 +3620,13 @@ class CommonPermissionService(
             )
             transaction(gradeway.database) {
                 try {
-                    audit.emit(PermissionsClearedEvent(actor, subject, entity.permissions.map { it.permission.value }))
-                    entity.permissions.forEach { entityPermissionEntity ->
-                        if (entityPermissionEntity is Entity<*>) {
+                    audit.emit(
+                        PermissionsClearedEvent(actor, subject, entity.permissions.loaded().map { it.permission.value })
+                    )
+                    entity.permissions.loaded().forEach { entityPermissionEntity ->
+                        if (entityPermissionEntity is CommonEntity<*>) {
                             (entityPermissionEntity as? Auditable)?.let { audit.deleted(it) }
-                            entityPermissionEntity.delete()
+                            entityPermissionEntity.row.delete()
                         }
                     }
 

@@ -41,7 +41,7 @@ internal class NotificationHttpClient(
                 throwable != null -> logger.error("Failed to send $name notification: ${throwable.localizedMessage}")
                 response.statusCode() !in SUCCESS_STATUS_CODES -> logger.error(
                     "Failed to send $name notification: Received status ${response.statusCode()} " +
-                        "(${response.body().take(MAX_LOGGED_BODY_LENGTH)})",
+                            "(${response.body().take(MAX_LOGGED_BODY_LENGTH)})",
                 )
             }
         }

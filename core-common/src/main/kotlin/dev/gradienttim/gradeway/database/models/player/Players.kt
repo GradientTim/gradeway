@@ -4,23 +4,11 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.player
 
-import dev.gradienttim.gradeway.Gradeway
-import dev.gradienttim.gradeway.attribute.Attribute
-import dev.gradienttim.gradeway.audit.Actor
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity
+import dev.gradienttim.gradeway.database.models.role.RoleRow
 import dev.gradienttim.gradeway.database.models.role.RolesTable
-import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
-import dev.gradienttim.gradeway.entity.player.PlayerEntity
-import dev.gradienttim.gradeway.entity.track.TrackEntity
-import dev.gradienttim.gradeway.services.AttributeService
-import dev.gradienttim.gradeway.services.PermissionService
-import dev.gradienttim.gradeway.services.PlayerService
-import dev.gradienttim.gradeway.services.TrackService
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.*
-import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
 import org.jetbrains.exposed.v1.dao.EntityBatchUpdate
@@ -47,9 +35,9 @@ object PlayersTable : UUIDTable(name = TableConstants.PLAYERS_TABLE_NAME) {
     }
 }
 
-class DatabasePlayerEntity(id: EntityID<UUID>) : UUIDEntity(id), PlayerEntity {
-    companion object : UUIDEntityClass<DatabasePlayerEntity>(PlayersTable), JsonSerializable<DatabasePlayerEntity> {
-        override fun serialize(data: DatabasePlayerEntity): JsonObject = buildJsonObject {
+class PlayerRow(id: EntityID<UUID>) : UUIDEntity(id) {
+    companion object : UUIDEntityClass<PlayerRow>(PlayersTable), JsonSerializable<PlayerRow> {
+        override fun serialize(data: PlayerRow): JsonObject = buildJsonObject {
             put("id", data.id.value.toString())
             put("name", data.name)
             put("weight", data.weight)
@@ -58,7 +46,7 @@ class DatabasePlayerEntity(id: EntityID<UUID>) : UUIDEntity(id), PlayerEntity {
             put("updatedAt", data.updatedAt.toEpochMilli())
         }
 
-        override fun deserialize(json: JsonObject): DatabasePlayerEntity {
+        override fun deserialize(json: JsonObject): PlayerRow {
             val id = UUID.fromString(json.getValue("id").jsonPrimitive.content)
 
             return new(id) {
@@ -78,111 +66,19 @@ class DatabasePlayerEntity(id: EntityID<UUID>) : UUIDEntity(id), PlayerEntity {
         }
     }
 
-    override val target by lazy { Target.player(id.value) }
+    var name by PlayersTable.name
+    var weight by PlayersTable.weight
 
-    internal val trackService: TrackService get() = Gradeway.getOrThrow().tracks
-    internal val playerService: PlayerService get() = Gradeway.getOrThrow().players
-    internal val attributeService: AttributeService get() = Gradeway.getOrThrow().attributes
-    internal val permissionService: PermissionService get() = Gradeway.getOrThrow().permissions
+    var primaryRoleId by PlayersTable.primaryRoleId
 
-    override var name by PlayersTable.name
-    override var weight by PlayersTable.weight
+    var createdAt by PlayersTable.createdAt
+    var updatedAt by PlayersTable.updatedAt
 
-    override var primaryRoleId by PlayersTable.primaryRoleId
+    val primaryRole by RoleRow optionalReferencedOn PlayersTable.primaryRoleId
 
-    override var createdAt by PlayersTable.createdAt
-    override var updatedAt by PlayersTable.updatedAt
-
-    override val primaryRole by DatabaseRoleEntity optionalReferencedOn PlayersTable.primaryRoleId
-
-    override val roles by DatabasePlayerRoleEntity referrersOn PlayerRolesTable.playerId
-    override val attributes by DatabasePlayerAttributeEntity referrersOn PlayerAttributesTable.playerId
-    override val permissions by DatabasePlayerPermissionEntity referrersOn PlayerPermissionsTable.playerId
-    override val permissionTemplates by DatabasePlayerPermissionTemplateEntity referrersOn
-            PlayerPermissionTemplatesTable.playerId
-
-    override fun setName(actor: Actor, name: String) = playerService.setName(actor, this, name)
-    override fun setWeight(actor: Actor, weight: Int) = playerService.setWeight(actor, this, weight)
-
-    override fun <TValue : Any> addAttribute(actor: Actor, attribute: Attribute<TValue>) =
-        attributeService.addPlayerAttribute(actor, this, attribute)
-
-    override fun <TValue : Any> updateAttribute(actor: Actor, key: Key, value: TValue) =
-        attributeService.updatePlayerAttribute(actor, this, key, value)
-
-    override fun removeAttribute(actor: Actor, key: Key) = attributeService.removePlayerAttribute(actor, this, key)
-    override fun clearAttributes(actor: Actor) = attributeService.clearPlayerAttributes(actor, this)
-
-    override fun hasAttribute(key: Key) = attributeService.hasPlayerAttribute(this, key)
-    override fun getAttribute(key: Key) = attributeService.getPlayerAttribute(this, key)
-
-    override fun setPermission(actor: Actor, permission: String, enabled: Boolean) =
-        permissionService.setPlayerPermission(actor, this, permission, enabled)
-
-    override fun setPermissions(actor: Actor, permissions: Map<String, Boolean>) =
-        permissionService.setPlayerPermissions(actor, this, permissions)
-
-    override fun unsetPermission(
-        actor: Actor,
-        permission: String,
-    ) = permissionService.unsetPlayerPermission(actor, this, permission)
-    override fun unsetPermissions(actor: Actor, permissions: Collection<String>) =
-        permissionService.unsetPlayerPermissions(actor, this, permissions)
-
-    override fun clearPermissions(actor: Actor) = permissionService.clearPlayerPermissions(actor, this)
-
-    override fun hasPermission(permission: String) = permissionService.hasPlayerPermission(this, permission)
-    override fun hasAnyPermissions(permissions: Collection<String>) =
-        permissionService.hasPlayerAnyPermissions(this, permissions)
-
-    override fun hasAllPermissions(permissions: Collection<String>) =
-        permissionService.hasPlayerAllPermissions(this, permissions)
-
-    override fun linkTemplate(actor: Actor, id: UUID) = permissionService.linkTemplateToPlayer(actor, id, this)
-    override fun linkTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        permissionService.linkTemplateToPlayer(actor, entity, this)
-
-    override fun unlinkTemplate(actor: Actor, id: UUID) = permissionService.unlinkTemplateFromPlayer(actor, id, this)
-    override fun unlinkTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        permissionService.unlinkTemplateFromPlayer(actor, entity, this)
-
-    override fun applyTemplate(actor: Actor, id: UUID) = permissionService.applyTemplateToPlayer(actor, id, this)
-    override fun applyTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        permissionService.applyTemplateToPlayer(actor, entity, this)
-
-    override fun revokeTemplate(actor: Actor, id: UUID) = permissionService.revokeTemplateFromPlayer(actor, id, this)
-    override fun revokeTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        permissionService.revokeTemplateFromPlayer(actor, entity, this)
-
-    override fun promote(actor: Actor, trackId: UUID) = trackService.promotePlayer(actor, this, trackId)
-    override fun promote(actor: Actor, track: TrackEntity) = trackService.promotePlayer(actor, this, track)
-
-    override fun demote(actor: Actor, trackId: UUID) = trackService.demotePlayer(actor, this, trackId)
-    override fun demote(actor: Actor, track: TrackEntity) = trackService.demotePlayer(actor, this, track)
-
-    override fun findCurrentStage(trackId: UUID) = trackService.findPlayersCurrentStage(this, trackId)
-    override fun findCurrentStage(track: TrackEntity) = trackService.findPlayersCurrentStage(this, track)
-
-    override fun findNextStage(trackId: UUID) = trackService.findPlayersNextStage(this, trackId)
-    override fun findNextStage(track: TrackEntity) = trackService.findPlayersNextStage(this, track)
-
-    override fun findPreviousStage(trackId: UUID) = trackService.findPlayersPreviousStage(this, trackId)
-    override fun findPreviousStage(track: TrackEntity) = trackService.findPlayersPreviousStage(this, track)
-
-    override fun isOnTrack(trackId: UUID) = trackService.isPlayerOnTrack(this, trackId)
-    override fun isOnTrack(track: TrackEntity) = trackService.isPlayerOnTrack(this, track)
 
     override fun flush(batch: EntityBatchUpdate?): Boolean {
         updatedAt = Instant.now()
         return super.flush(batch)
-    }
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("id", id.value.toString())
-        put("name", name)
-        put("weight", weight)
-        put("primaryRoleId", primaryRoleId?.value?.toString())
-        put("createdAt", createdAt.toEpochMilli())
-        put("updatedAt", updatedAt.toEpochMilli())
     }
 }

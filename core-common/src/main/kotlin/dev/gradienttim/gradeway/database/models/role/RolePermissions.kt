@@ -4,11 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.role
 
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionEntity
+import dev.gradienttim.gradeway.database.models.permission.PermissionRow
 import dev.gradienttim.gradeway.database.models.permission.PermissionsTable
-import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.*
 import org.jetbrains.exposed.v1.core.ReferenceOption
@@ -40,16 +38,16 @@ object RolePermissionsTable : CompositeIdTable(name = TableConstants.ROLE_PERMIS
     }
 }
 
-class DatabaseRolePermissionEntity(id: EntityID<CompositeID>) : CompositeEntity(id), RolePermissionEntity {
-    companion object : CompositeEntityClass<DatabaseRolePermissionEntity>(RolePermissionsTable),
-        JsonSerializable<DatabaseRolePermissionEntity> {
-        override fun serialize(data: DatabaseRolePermissionEntity): JsonObject = buildJsonObject {
+class RolePermissionRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
+    companion object : CompositeEntityClass<RolePermissionRow>(RolePermissionsTable),
+        JsonSerializable<RolePermissionRow> {
+        override fun serialize(data: RolePermissionRow): JsonObject = buildJsonObject {
             put("roleId", data.roleId.value.toString())
             put("permissionId", data.permissionId.value.toString())
             put("isEnabled", data.isEnabled)
         }
 
-        override fun deserialize(json: JsonObject): DatabaseRolePermissionEntity = new {
+        override fun deserialize(json: JsonObject): RolePermissionRow = new {
             roleId = EntityID(
                 id = UUID.fromString(json.getValue("roleId").jsonPrimitive.content),
                 table = RolesTable
@@ -64,19 +62,11 @@ class DatabaseRolePermissionEntity(id: EntityID<CompositeID>) : CompositeEntity(
         }
     }
 
-    override val target by lazy { Target.rolePermission(roleId.value, permissionId.value) }
+    var roleId by RolePermissionsTable.roleId
+    var permissionId by RolePermissionsTable.permissionId
 
-    override var roleId by RolePermissionsTable.roleId
-    override var permissionId by RolePermissionsTable.permissionId
+    var isEnabled by RolePermissionsTable.isEnabled
 
-    override var isEnabled by RolePermissionsTable.isEnabled
-
-    override val role by DatabaseRoleEntity referencedOn RolePermissionsTable.roleId
-    override val permission by DatabasePermissionEntity referencedOn RolePermissionsTable.permissionId
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("roleId", roleId.value.toString())
-        put("permissionId", permissionId.value.toString())
-        put("isEnabled", isEnabled)
-    }
+    val role by RoleRow referencedOn RolePermissionsTable.roleId
+    val permission by PermissionRow referencedOn RolePermissionsTable.permissionId
 }

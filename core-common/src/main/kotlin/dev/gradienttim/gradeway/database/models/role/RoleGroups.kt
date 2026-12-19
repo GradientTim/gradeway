@@ -4,11 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.role
 
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.group.DatabaseGroupEntity
+import dev.gradienttim.gradeway.database.models.group.GroupRow
 import dev.gradienttim.gradeway.database.models.group.GroupsTable
-import dev.gradienttim.gradeway.entity.role.RoleGroupEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -33,15 +31,15 @@ object RoleGroupsTable : CompositeIdTable(name = TableConstants.ROLE_GROUPS_TABL
     }
 }
 
-class DatabaseRoleGroupEntity(id: EntityID<CompositeID>) : CompositeEntity(id), RoleGroupEntity {
-    companion object : CompositeEntityClass<DatabaseRoleGroupEntity>(RoleGroupsTable),
-        JsonSerializable<DatabaseRoleGroupEntity> {
-        override fun serialize(data: DatabaseRoleGroupEntity): JsonObject = buildJsonObject {
+class RoleGroupRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
+    companion object : CompositeEntityClass<RoleGroupRow>(RoleGroupsTable),
+        JsonSerializable<RoleGroupRow> {
+        override fun serialize(data: RoleGroupRow): JsonObject = buildJsonObject {
             put("roleId", data.roleId.value.toString())
             put("groupId", data.groupId.value.toString())
         }
 
-        override fun deserialize(json: JsonObject): DatabaseRoleGroupEntity = new {
+        override fun deserialize(json: JsonObject): RoleGroupRow = new {
             roleId = EntityID(
                 id = UUID.fromString(json.getValue("roleId").jsonPrimitive.content),
                 table = RolesTable
@@ -54,16 +52,9 @@ class DatabaseRoleGroupEntity(id: EntityID<CompositeID>) : CompositeEntity(id), 
         }
     }
 
-    override val target by lazy { Target.roleGroup(roleId.value, groupId.value) }
+    var roleId by RoleGroupsTable.roleId
+    var groupId by RoleGroupsTable.groupId
 
-    override var roleId by RoleGroupsTable.roleId
-    override var groupId by RoleGroupsTable.groupId
-
-    override val role by DatabaseRoleEntity referencedOn RoleGroupsTable.roleId
-    override val group by DatabaseGroupEntity referencedOn RoleGroupsTable.groupId
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("roleId", roleId.value.toString())
-        put("groupId", groupId.value.toString())
-    }
+    val role by RoleRow referencedOn RoleGroupsTable.roleId
+    val group by GroupRow referencedOn RoleGroupsTable.groupId
 }

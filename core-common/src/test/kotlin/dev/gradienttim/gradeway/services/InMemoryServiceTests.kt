@@ -13,6 +13,8 @@ class CommonEffectiveAttributeTest : CommonEffectiveAttributeContract(::TestData
 
 class CommonGroupServiceTest : CommonGroupServiceContract(::TestDatabaseDriver)
 
+class CommonLogServiceTest : CommonLogServiceContract(::TestDatabaseDriver)
+
 class CommonPermissionInspectorTest : CommonPermissionInspectorContract(::TestDatabaseDriver)
 
 class CommonPermissionServiceCacheTest : CommonPermissionServiceCacheContract(::TestDatabaseDriver)
@@ -28,3 +30,11 @@ class CommonTrackServiceTest : CommonTrackServiceContract(::TestDatabaseDriver)
 class H2IdOrNameLookupTest : IdOrNameLookupContract(::TestDatabaseDriver)
 
 class SqliteIdOrNameLookupTest : IdOrNameLookupContract(::TestSqliteDatabaseDriver)
+
+class H2ExposedQueryTest : ExposedQueryContract(::TestDatabaseDriver)
+
+class SqliteExposedQueryTest : ExposedQueryContract(::TestSqliteDatabaseDriver)
+
+class H2EntityTest : CommonEntityContract(::TestDatabaseDriver)
+
+class SqliteEntityTest : CommonEntityContract(::TestSqliteDatabaseDriver)

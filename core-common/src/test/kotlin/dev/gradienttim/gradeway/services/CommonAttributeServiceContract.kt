@@ -60,7 +60,7 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         gradeway.attributes.clearPlayerAttributes(Actor.System, player).getOrElse { error(it.toString()) }
 
         assertEquals(
-            listOf<MessagingPayload>(PlayerAttributesClearedPayload(player.id.value.toString())),
+            listOf<MessagingPayload>(PlayerAttributesClearedPayload(player.id.toString())),
             received,
             "expected exactly one general cleared payload instead of one per removed key",
         )

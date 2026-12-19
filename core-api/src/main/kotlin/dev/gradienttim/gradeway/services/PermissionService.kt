@@ -7,6 +7,7 @@ package dev.gradienttim.gradeway.services
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
+import dev.gradienttim.gradeway.query.Repository
 import dev.gradienttim.gradeway.services.permission.*
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
@@ -20,7 +21,7 @@ import java.util.*
  * setting, unsetting, or clearing permissions.
  */
 interface PermissionService : TemplatePermissionService, RolePermissionService, PlayerPermissionService,
-    GroupPermissionService, PermissionInspectionService {
+    GroupPermissionService, PermissionInspectionService, Repository<PermissionEntity> {
     /**
      * Creates a new permission entity with the given value and type.
      *

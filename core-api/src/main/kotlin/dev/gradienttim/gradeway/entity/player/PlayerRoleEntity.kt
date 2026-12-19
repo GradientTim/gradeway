@@ -6,7 +6,6 @@ package dev.gradienttim.gradeway.entity.player
 
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.role.RoleEntity
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.time.Instant
 import java.util.*
 
@@ -26,7 +25,7 @@ interface PlayerRoleEntity : Auditable {
      * efficient referencing and management of role assignments. The identifier corresponds to the primary key
      * of the `PlayerEntity` within the database.
      */
-    val playerId: EntityID<UUID>
+    val playerId: UUID
 
     /**
      * Represents the unique identifier of a role associated with a player in the `PlayerRoleEntity` context.
@@ -35,7 +34,7 @@ interface PlayerRoleEntity : Auditable {
      * enabling efficient referencing and management of role assignments. The identifier corresponds to the
      * primary key of the `RoleEntity` within the database.
      */
-    val roleId: EntityID<UUID>
+    val roleId: UUID
 
     /**
      * Represents the timestamp until which a specific player role is considered active.

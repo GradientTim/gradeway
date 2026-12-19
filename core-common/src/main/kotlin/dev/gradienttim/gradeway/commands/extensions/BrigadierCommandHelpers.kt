@@ -252,7 +252,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                     val idOrName = stringParam("idOrName")
                     val targetId = stringParam(targetKey)
 
-                    val targetUniqueId = gradeway.roles.findByIdOrName(targetId)?.id?.value
+                    val targetUniqueId = gradeway.roles.findByIdOrName(targetId)?.id
 
                     if (targetUniqueId == null) {
                         context.sendTranslatedMessage(
@@ -360,7 +360,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>.re
                     val idOrName = stringParam("idOrName")
                     val targetId = stringParam(targetKey)
 
-                    val targetUniqueId = gradeway.roles.findByIdOrName(targetId)?.id?.value
+                    val targetUniqueId = gradeway.roles.findByIdOrName(targetId)?.id
 
                     if (targetUniqueId == null) {
                         context.sendTranslatedMessage(

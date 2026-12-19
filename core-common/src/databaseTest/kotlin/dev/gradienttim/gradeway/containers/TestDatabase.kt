@@ -114,7 +114,7 @@ object MySqlDatabase : TestDatabase() {
     override fun createDataSource(databaseName: String): DataSource = MysqlDataSource().apply {
         setUrl(
             "jdbc:mysql://${container.host}:${container.getMappedPort(MySQLContainer.MYSQL_PORT)}/$databaseName" +
-                "?sslMode=DISABLED&allowPublicKeyRetrieval=true"
+                    "?sslMode=DISABLED&allowPublicKeyRetrieval=true"
         )
         user = adminUser
         password = container.password

@@ -65,7 +65,7 @@ class ShippedLanguageFilesTest {
         val problems = translationFiles.flatMap { file ->
             val keys = load(file).keys
             (reference.keys - keys).sorted().map { "${file.name}: missing key $it" } +
-                (keys - reference.keys).sorted().map { "${file.name}: extra key $it" }
+                    (keys - reference.keys).sorted().map { "${file.name}: extra key $it" }
         }
         assertNoProblems(problems)
     }
