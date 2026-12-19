@@ -40,7 +40,8 @@ class CommonBackupManagerTest {
         val childRole = gradeway.roles.create(Actor.System, uniqueName("role")).getOrElse { error(it.toString()) }
         gradeway.roles.addParent(Actor.System, childRole, parentRole).getOrElse { error(it.toString()) }
         val permissionValue = "gradeway.test.${UUID.randomUUID()}"
-        gradeway.roles.setPermission(Actor.System, parentRole, permissionValue, true).getOrElse { error(it.toString()) }
+        gradeway.rolePermissions.setPermission(Actor.System, parentRole, permissionValue, true)
+            .getOrElse { error(it.toString()) }
         val player = gradeway.players.create(
             Actor.System,
             UUID.randomUUID(),
@@ -64,7 +65,7 @@ class CommonBackupManagerTest {
         assertTrue(gradeway.roles.existsById(childRole.id))
 //        assertTrue(gradeway.players.existsById(player.id))
         assertTrue(gradeway.groups.findById(group.id) != null)
-        assertTrue(gradeway.permissions.hasEffectiveRolePermission(childRole.id, permissionValue))
+        assertTrue(gradeway.rolePermissions.hasEffectivePermission(childRole.id, permissionValue))
         assertFalse(gradeway.roles.existsById(extraneousRole.id))
         assertNotNull(gradeway.tracks.findTrackById(track.id))
         val restoredStage = gradeway.tracks.findStageById(stage.id) ?: error("expected stage to be restored")

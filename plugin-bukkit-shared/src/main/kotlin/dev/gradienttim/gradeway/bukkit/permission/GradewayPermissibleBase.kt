@@ -23,7 +23,7 @@ class GradewayPermissibleBase(
 
         val playerId = player?.uniqueId ?: return false
         val gradeway = gradeway ?: return super.hasPermission(inName)
-        return gradeway.permissions.hasEffectivePlayerPermission(playerId, inName)
+        return gradeway.playerPermissions.hasEffectivePermission(playerId, inName)
     }
 
     override fun isOp(): Boolean {

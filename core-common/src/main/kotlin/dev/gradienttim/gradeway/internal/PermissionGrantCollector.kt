@@ -60,7 +60,7 @@ internal class PermissionGrantCollector(
         if (roleId in ancestors || grants.size >= MAX_GRANTS) {
             return
         }
-        if (!gradeway.permissions.hasEffectiveRolePermission(roleId, permission)) {
+        if (!gradeway.rolePermissions.hasEffectivePermission(roleId, permission)) {
             return
         }
 

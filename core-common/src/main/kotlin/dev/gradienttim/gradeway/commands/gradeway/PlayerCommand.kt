@@ -288,14 +288,14 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                     entityType = "player",
                     context = commandContext,
                     handleAddAttribute = { actor, idOrName, attribute ->
-                        gradeway.players.addAttribute(
+                        gradeway.playerAttributes.addAttribute(
                             actor,
                             idOrName,
                             attribute
                         )
                     },
                     handleUpdateAttribute = { actor, idOrName, key, value ->
-                        gradeway.players.updateAttribute(
+                        gradeway.playerAttributes.updateAttribute(
                             actor,
                             idOrName,
                             key,
@@ -303,13 +303,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                         )
                     },
                     handleRemoveAttribute = { actor, idOrName, key ->
-                        gradeway.players.removeAttribute(
+                        gradeway.playerAttributes.removeAttribute(
                             actor,
                             idOrName,
                             key
                         )
                     },
-                    handleClearAttributes = { actor, idOrName -> gradeway.players.clearAttributes(actor, idOrName) },
+                    handleClearAttributes = { actor, idOrName -> gradeway.playerAttributes.clearAttributes(actor, idOrName) },
                     handleListQuery = { scope, page, limit ->
                         PlayerAttributesTable
                             .innerJoin(PlayersTable, { playerId }, { id })
@@ -369,27 +369,27 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                     entityType = "player",
                     context = commandContext,
                     handleSetPermission = { actor, idOrName, permission, status ->
-                        gradeway.players.setPermission(actor, idOrName, permission, status)
+                        gradeway.playerPermissions.setPermission(actor, idOrName, permission, status)
                     },
                     handleUnsetPermission = { actor, idOrName, permission ->
-                        gradeway.players.unsetPermission(
+                        gradeway.playerPermissions.unsetPermission(
                             actor,
                             idOrName,
                             permission
                         )
                     },
-                    handleClearPermissions = { actor, idOrName -> gradeway.players.clearPermissions(actor, idOrName) },
+                    handleClearPermissions = { actor, idOrName -> gradeway.playerPermissions.clearPermissions(actor, idOrName) },
                     handleLinkTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.linkTemplateToPlayer(actor, templateIdOrName, idOrName)
+                        gradeway.templates.linkTemplateToPlayer(actor, templateIdOrName, idOrName)
                     },
                     handleUnlinkTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.unlinkTemplateFromPlayer(actor, templateIdOrName, idOrName)
+                        gradeway.templates.unlinkTemplateFromPlayer(actor, templateIdOrName, idOrName)
                     },
                     handleApplyTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.applyTemplateToPlayer(actor, templateIdOrName, idOrName)
+                        gradeway.templates.applyTemplateToPlayer(actor, templateIdOrName, idOrName)
                     },
                     handleRevokeTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.revokeTemplateFromPlayer(actor, templateIdOrName, idOrName)
+                        gradeway.templates.revokeTemplateFromPlayer(actor, templateIdOrName, idOrName)
                     },
                     handleListQuery = { scope, page, limit ->
                         PlayerPermissionsTable

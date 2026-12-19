@@ -5,14 +5,10 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.services
 
 import dev.gradienttim.gradeway.audit.Actor
-import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RoleParentEntity
-import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
 import dev.gradienttim.gradeway.query.Repository
-import dev.gradienttim.gradeway.services.shared.SharedAttributeService
-import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.spec.RoleCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
@@ -21,8 +17,7 @@ import java.util.*
  * Service interface for managing role entities. It defines operations for creating, updating,
  * retrieving, and deleting roles, along with checks for their existence.
  */
-interface RoleService : SharedAttributeService<RoleEntity, RoleAttributeEntity>,
-    SharedPermissionService<RoleEntity, RolePermissionEntity>, Repository<RoleEntity> {
+interface RoleService : Repository<RoleEntity> {
     /**
      * Creates a new role with the specified name.
      *

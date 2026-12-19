@@ -6,7 +6,7 @@ package dev.gradienttim.gradeway.reference
 
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.query.Query
-import dev.gradienttim.gradeway.services.PermissionService
+import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 
 /**
@@ -38,7 +38,7 @@ interface PermissionReference<TReference> {
      * @param permission The name of the permission to set.
      * @param enabled A flag indicating whether the permission should be enabled or disabled.
      * @return A [GradewayResult] instance which:
-     *         - Contains a [PermissionService.SetPermissionError] if the operation fails, detailing reasons
+     *         - Contains a [SharedPermissionService.SetPermissionError] if the operation fails, detailing reasons
      *           such as the entity not being found, or the permission already being in the requested state.
      *         - Contains [Unit] upon successful update of the permission.
      */
@@ -46,7 +46,7 @@ interface PermissionReference<TReference> {
         actor: Actor,
         permission: String,
         enabled: Boolean,
-    ): GradewayResult<Unit, PermissionService.SetPermissionError>
+    ): GradewayResult<Unit, SharedPermissionService.SetPermissionError>
 
     /**
      * Enables the specified permission, the same as passing `true` for `enabled`.
@@ -56,7 +56,7 @@ interface PermissionReference<TReference> {
     fun setPermission(
         actor: Actor,
         permission: String,
-    ): GradewayResult<Unit, PermissionService.SetPermissionError> =
+    ): GradewayResult<Unit, SharedPermissionService.SetPermissionError> =
         setPermission(actor, permission, true)
 
     /**
@@ -70,14 +70,14 @@ interface PermissionReference<TReference> {
      * @param permissions A map where each key represents a permission name, and each value is a boolean
      *                     indicating whether the permission should be enabled (true) or disabled (false).
      * @return A [GradewayResult] instance which:
-     *         - Contains a [PermissionService.BulkSetPermissionError] if the operation fails, detailing
+     *         - Contains a [SharedPermissionService.BulkSetPermissionError] if the operation fails, detailing
      *           reasons such as the entity not being found, or an unexpected error.
      *         - Contains [Unit] upon successful update of the permissions.
      */
     fun setPermissions(
         actor: Actor,
         permissions: Map<String, Boolean>,
-    ): GradewayResult<Unit, PermissionService.BulkSetPermissionError>
+    ): GradewayResult<Unit, SharedPermissionService.BulkSetPermissionError>
 
     /**
      * Removes the specified permission from the current entity.
@@ -90,11 +90,14 @@ interface PermissionReference<TReference> {
      * @param actor The actor performing the operation.
      * @param permission The name of the permission to be unset.
      * @return A [GradewayResult] instance which:
-     *         - Contains a [PermissionService.UnsetPermissionError] if the operation fails, providing
+     *         - Contains a [SharedPermissionService.UnsetPermissionError] if the operation fails, providing
      *           details about the failure.
      *         - Contains [Unit] upon successful removal of the permission.
      */
-    fun unsetPermission(actor: Actor, permission: String): GradewayResult<Unit, PermissionService.UnsetPermissionError>
+    fun unsetPermission(
+        actor: Actor,
+        permission: String,
+    ): GradewayResult<Unit, SharedPermissionService.UnsetPermissionError>
 
     /**
      * Removes multiple permissions from the current entity.
@@ -106,14 +109,14 @@ interface PermissionReference<TReference> {
      * @param actor The actor performing the operation.
      * @param permissions A collection of permission names to unset from the entity.
      * @return A [GradewayResult] instance which:
-     *         - Contains a [PermissionService.BulkUnsetPermissionError] if the operation fails,
+     *         - Contains a [SharedPermissionService.BulkUnsetPermissionError] if the operation fails,
      *           providing details about the failure.
      *         - Contains [Unit] upon successful removal of the permissions.
      */
     fun unsetPermissions(
         actor: Actor,
         permissions: Collection<String>,
-    ): GradewayResult<Unit, PermissionService.BulkUnsetPermissionError>
+    ): GradewayResult<Unit, SharedPermissionService.BulkUnsetPermissionError>
 
     /**
      * Clears all permissions associated with the current entity.
@@ -124,11 +127,11 @@ interface PermissionReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @return A [GradewayResult] instance which:
-     *         - Contains a [PermissionService.ClearPermissionsError] if the operation fails, detailing
+     *         - Contains a [SharedPermissionService.ClearPermissionsError] if the operation fails, detailing
      *           reasons such as the entity not being found, or an unexpected error.
      *         - Contains [Unit] on successful removal of all permissions.
      */
-    fun clearPermissions(actor: Actor): GradewayResult<Unit, PermissionService.ClearPermissionsError>
+    fun clearPermissions(actor: Actor): GradewayResult<Unit, SharedPermissionService.ClearPermissionsError>
 
     /**
      * Checks if the current entity has the specified permission.

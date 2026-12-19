@@ -16,10 +16,11 @@ import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleParentEntity
 import dev.gradienttim.gradeway.managers.ConfirmationManager
 import dev.gradienttim.gradeway.registries.AttributeTypeRegistry
-import dev.gradienttim.gradeway.services.AttributeService.*
-import dev.gradienttim.gradeway.services.PermissionService.*
+import dev.gradienttim.gradeway.services.PermissionTemplateService.*
 import dev.gradienttim.gradeway.services.RoleService.AddParentError
 import dev.gradienttim.gradeway.services.RoleService.RemoveParentError
+import dev.gradienttim.gradeway.services.shared.SharedAttributeService.*
+import dev.gradienttim.gradeway.services.shared.SharedPermissionService.*
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import dev.gradienttim.gradeway.utilities.result.onFailure
 import dev.gradienttim.gradeway.utilities.result.onSuccess

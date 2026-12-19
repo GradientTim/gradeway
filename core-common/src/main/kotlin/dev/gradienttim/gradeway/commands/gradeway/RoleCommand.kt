@@ -374,14 +374,14 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                     entityType = "role",
                     context = commandContext,
                     handleAddAttribute = { actor, idOrName, attribute ->
-                        gradeway.roles.addAttribute(
+                        gradeway.roleAttributes.addAttribute(
                             actor,
                             idOrName,
                             attribute
                         )
                     },
                     handleUpdateAttribute = { actor, idOrName, key, value ->
-                        gradeway.roles.updateAttribute(
+                        gradeway.roleAttributes.updateAttribute(
                             actor,
                             idOrName,
                             key,
@@ -389,13 +389,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                         )
                     },
                     handleRemoveAttribute = { actor, idOrName, key ->
-                        gradeway.roles.removeAttribute(
+                        gradeway.roleAttributes.removeAttribute(
                             actor,
                             idOrName,
                             key
                         )
                     },
-                    handleClearAttributes = { actor, idOrName -> gradeway.roles.clearAttributes(actor, idOrName) },
+                    handleClearAttributes = { actor, idOrName -> gradeway.roleAttributes.clearAttributes(actor, idOrName) },
                     handleListQuery = { scope, page, limit ->
                         RoleAttributesTable
                             .innerJoin(RolesTable, { roleId }, { id })
@@ -455,27 +455,27 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
                     entityType = "role",
                     context = commandContext,
                     handleSetPermission = { actor, idOrName, permission, status ->
-                        gradeway.roles.setPermission(actor, idOrName, permission, status)
+                        gradeway.rolePermissions.setPermission(actor, idOrName, permission, status)
                     },
                     handleUnsetPermission = { actor, idOrName, permission ->
-                        gradeway.roles.unsetPermission(
+                        gradeway.rolePermissions.unsetPermission(
                             actor,
                             idOrName,
                             permission
                         )
                     },
-                    handleClearPermissions = { actor, idOrName -> gradeway.roles.clearPermissions(actor, idOrName) },
+                    handleClearPermissions = { actor, idOrName -> gradeway.rolePermissions.clearPermissions(actor, idOrName) },
                     handleLinkTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.linkTemplateToRole(actor, templateIdOrName, idOrName).map { }
+                        gradeway.templates.linkTemplateToRole(actor, templateIdOrName, idOrName).map { }
                     },
                     handleUnlinkTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.unlinkTemplateFromRole(actor, templateIdOrName, idOrName)
+                        gradeway.templates.unlinkTemplateFromRole(actor, templateIdOrName, idOrName)
                     },
                     handleApplyTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.applyTemplateToRole(actor, templateIdOrName, idOrName)
+                        gradeway.templates.applyTemplateToRole(actor, templateIdOrName, idOrName)
                     },
                     handleRevokeTemplate = { actor, idOrName, templateIdOrName ->
-                        gradeway.permissions.revokeTemplateFromRole(actor, templateIdOrName, idOrName)
+                        gradeway.templates.revokeTemplateFromRole(actor, templateIdOrName, idOrName)
                     },
                     handleListQuery = { scope, page, limit ->
                         RolePermissionsTable

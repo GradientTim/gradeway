@@ -107,7 +107,7 @@ abstract class CommonEntityContract(databaseDriver: () -> Driver) {
         val role = createRole("role")
         val player = createPlayer("anna")
         val group = gradeway.groups.create(Actor.System, "group").getOrElse { error(it.toString()) }
-        val template = gradeway.permissions.createTemplate(Actor.System, "template").getOrElse { error(it.toString()) }
+        val template = gradeway.templates.createTemplate(Actor.System, "template").getOrElse { error(it.toString()) }
         gradeway.roles.addParent(Actor.System, role, parent).getOrElse { error(it.toString()) }
         role.addGroup(Actor.System, group).getOrElse { error(it.toString()) }
         listOf(player, role, group).forEach { holder ->
@@ -153,7 +153,7 @@ abstract class CommonEntityContract(databaseDriver: () -> Driver) {
             createRole(name)
             gradeway.groups.create(Actor.System, name).getOrElse { error(it.toString()) }
             gradeway.tracks.createTrack(Actor.System, name).getOrElse { error(it.toString()) }
-            gradeway.permissions.createTemplate(Actor.System, name).getOrElse { error(it.toString()) }
+            gradeway.templates.createTemplate(Actor.System, name).getOrElse { error(it.toString()) }
         }
 
         assertEquals("beta", gradeway.roles.query().where(RoleFields.name, "beta").first().join()?.name)
@@ -161,9 +161,69 @@ abstract class CommonEntityContract(databaseDriver: () -> Driver) {
         assertEquals("beta", gradeway.tracks.query().where(TrackFields.slug, "beta").first().join()?.slug)
         assertEquals(
             listOf("beta", "alpha"),
-            gradeway.permissions.queryTemplates()
+            gradeway.templates.query()
                 .orderBy(PermissionTemplateFields.name, OrderDirection.DESCENDING)
                 .items().join().map { it.name },
+        )
+    }
+
+    @Test
+    fun `attribute and permission services can be queried across their owners`() {
+        val key = Key.key("gradeway:prefix")
+        val permission = gradeway.permissions.createPermission(Actor.System, "gradeway.test.query")
+            .getOrElse { error(it.toString()) }
+        val roles = listOf(createRole("first"), createRole("second"))
+        roles.forEach { role ->
+            gradeway.roleAttributes.addAttribute(Actor.System, role, Attribute.ofString(key, role.name))
+                .getOrElse { error(it.toString()) }
+            gradeway.rolePermissions.setPermission(Actor.System, role, permission.value)
+                .getOrElse { error(it.toString()) }
+        }
+        val player = gradeway.players.create(Actor.System, UUID.randomUUID(), "player")
+            .getOrElse { error(it.toString()) }
+        gradeway.playerAttributes.addAttribute(Actor.System, player, Attribute.ofString(key, "own"))
+            .getOrElse { error(it.toString()) }
+        gradeway.playerPermissions.setPermission(Actor.System, player, permission.value)
+            .getOrElse { error(it.toString()) }
+        val group = gradeway.groups.create(Actor.System, "group").getOrElse { error(it.toString()) }
+        gradeway.groupPermissions.setPermission(Actor.System, group, permission.value, false)
+            .getOrElse { error(it.toString()) }
+
+        assertEquals(
+            setOf("first", "second"),
+            gradeway.roleAttributes.query().where(RoleAttributeFields.key, key).items().join().map { it.value }.toSet(),
+        )
+        assertEquals(
+            listOf("own"),
+            gradeway.playerAttributes.query().where(PlayerAttributeFields.key, key).items().join().map { it.value },
+        )
+        assertEquals(
+            roles.map { it.id }.toSet(),
+            gradeway.rolePermissions.query().where(RolePermissionFields.permissionId, permission.id)
+                .items().join().map { it.roleId }.toSet(),
+        )
+        assertEquals(
+            listOf(player.id),
+            gradeway.playerPermissions.query().where(PlayerPermissionFields.isEnabled, true)
+                .items().join().map { it.playerId },
+        )
+        assertEquals(
+            listOf(group.id),
+            gradeway.groupPermissions.query().where(GroupPermissionFields.isEnabled, false)
+                .items().join().map { it.groupId },
+        )
+    }
+
+    @Test
+    fun `templates can be queried by a name prefix`() {
+        listOf("vip", "vip-plus", "staff").forEach { name ->
+            gradeway.templates.createTemplate(Actor.System, name).getOrElse { error(it.toString()) }
+        }
+
+        assertEquals(
+            setOf("vip", "vip-plus"),
+            gradeway.templates.query().whereStartsWith(PermissionTemplateFields.name, "vip")
+                .items().join().map { it.name }.toSet(),
         )
     }
 }

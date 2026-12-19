@@ -6,12 +6,10 @@ package dev.gradienttim.gradeway.services
 
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.group.GroupEntity
-import dev.gradienttim.gradeway.entity.group.GroupPermissionEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RoleGroupEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
 import dev.gradienttim.gradeway.query.Repository
-import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.spec.GroupCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
@@ -23,7 +21,7 @@ import java.util.*
  * It also includes methods to manage associations between groups and roles and to set specific
  * properties for groups, such as their names and default weights.
  */
-interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEntity>, Repository<GroupEntity> {
+interface GroupService : Repository<GroupEntity> {
     /**
      * Creates a new group entity with the specified name and optional custom configuration.
      *

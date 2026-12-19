@@ -16,6 +16,7 @@ import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.messaging.payloads.PlayerAttributeChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.PlayerAttributesClearedPayload
+import dev.gradienttim.gradeway.services.shared.SharedAttributeService
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import net.kyori.adventure.key.Key
 import java.util.*
@@ -41,13 +42,13 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
             "player-${UUID.randomUUID().toString().take(8)}",
         )
             .getOrElse { error(it.toString()) }
-        gradeway.attributes.addPlayerAttribute(
+        gradeway.playerAttributes.addAttribute(
             Actor.System,
             player,
             Attribute.ofString(Key.key("gradeway:test-one"), "a"),
         )
             .getOrElse { error(it.toString()) }
-        gradeway.attributes.addPlayerAttribute(
+        gradeway.playerAttributes.addAttribute(
             Actor.System,
             player,
             Attribute.ofString(Key.key("gradeway:test-two"), "b"),
@@ -57,7 +58,7 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         val received = mutableListOf<MessagingPayload>()
         gradeway.messaging.subscribe { if (it !is EventPayload) received.add(it) }
 
-        gradeway.attributes.clearPlayerAttributes(Actor.System, player).getOrElse { error(it.toString()) }
+        gradeway.playerAttributes.clearAttributes(Actor.System, player).getOrElse { error(it.toString()) }
 
         assertEquals(
             listOf<MessagingPayload>(PlayerAttributesClearedPayload(player.id.toString())),
@@ -75,7 +76,7 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         )
             .getOrElse { error(it.toString()) }
         val key = Key.key("gradeway:test-single")
-        gradeway.attributes.addPlayerAttribute(
+        gradeway.playerAttributes.addAttribute(
             Actor.System,
             player,
             Attribute.ofString(key, "a"),
@@ -84,7 +85,7 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         val received = mutableListOf<MessagingPayload>()
         gradeway.messaging.subscribe { if (it !is EventPayload) received.add(it) }
 
-        gradeway.attributes.removePlayerAttribute(Actor.System, player, key).getOrElse { error(it.toString()) }
+        gradeway.playerAttributes.removeAttribute(Actor.System, player, key).getOrElse { error(it.toString()) }
 
         assertEquals(1, received.size)
         val payload = received.single()
@@ -96,15 +97,15 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
     fun `addPlayerAttribute rejects a duplicate key`() {
         val player = uniquePlayer()
         val key = Key.key("gradeway:test-duplicate")
-        gradeway.attributes.addPlayerAttribute(
+        gradeway.playerAttributes.addAttribute(
             Actor.System,
             player,
             Attribute.ofString(key, "a"),
         ).getOrElse { error(it.toString()) }
 
-        val result = gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.ofString(key, "b"))
+        val result = gradeway.playerAttributes.addAttribute(Actor.System, player, Attribute.ofString(key, "b"))
 
-        assertEquals(AttributeService.AddAttributeError.AttributeAlreadyExists, result.errorOrNull())
+        assertEquals(SharedAttributeService.AddAttributeError.AttributeAlreadyExists, result.errorOrNull())
     }
 
     @Test
@@ -115,13 +116,13 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         val maxKey = Key.key(prefix + "a".repeat(maxValueLength))
         val tooLongKey = Key.key(prefix + "a".repeat(maxValueLength + 1))
 
-        gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.ofString(maxKey, "value"))
+        gradeway.playerAttributes.addAttribute(Actor.System, player, Attribute.ofString(maxKey, "value"))
             .getOrElse { error(it.toString()) }
 
-        assertEquals("value", gradeway.attributes.getPlayerAttribute(player, maxKey)?.value)
+        assertEquals("value", gradeway.playerAttributes.getAttribute(player, maxKey)?.value)
         assertEquals(
-            AttributeService.AddAttributeError.InvalidKey,
-            gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.ofString(tooLongKey, "value"))
+            SharedAttributeService.AddAttributeError.InvalidKey,
+            gradeway.playerAttributes.addAttribute(Actor.System, player, Attribute.ofString(tooLongKey, "value"))
                 .errorOrNull(),
         )
     }
@@ -130,12 +131,12 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
     fun `updateAttribute round-trips the serialized value`() {
         val player = uniquePlayer()
         val key = Key.key("gradeway:test-update")
-        gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.ofString(key, "before"))
+        gradeway.playerAttributes.addAttribute(Actor.System, player, Attribute.ofString(key, "before"))
             .getOrElse { error(it.toString()) }
 
-        gradeway.attributes.updatePlayerAttribute(Actor.System, player, key, "after").getOrElse { error(it.toString()) }
+        gradeway.playerAttributes.updateAttribute(Actor.System, player, key, "after").getOrElse { error(it.toString()) }
 
-        assertEquals("after", gradeway.attributes.getPlayerAttribute(player, key)?.value)
+        assertEquals("after", gradeway.playerAttributes.getAttribute(player, key)?.value)
     }
 
     @Test
@@ -143,22 +144,22 @@ abstract class CommonAttributeServiceContract(databaseDriver: () -> Driver) {
         val player = uniquePlayer()
         val key = Key.key("gradeway:test-has")
 
-        assertFalse(gradeway.attributes.hasPlayerAttribute(player, key))
-        assertNull(gradeway.attributes.getPlayerAttribute(player, key))
+        assertFalse(gradeway.playerAttributes.hasAttribute(player, key))
+        assertNull(gradeway.playerAttributes.getAttribute(player, key))
 
-        gradeway.attributes.addPlayerAttribute(Actor.System, player, Attribute.ofString(key, "value"))
+        gradeway.playerAttributes.addAttribute(Actor.System, player, Attribute.ofString(key, "value"))
             .getOrElse { error(it.toString()) }
 
-        assertTrue(gradeway.attributes.hasPlayerAttribute(player, key))
-        assertEquals("value", gradeway.attributes.getPlayerAttribute(player, key)?.value)
+        assertTrue(gradeway.playerAttributes.hasAttribute(player, key))
+        assertEquals("value", gradeway.playerAttributes.getAttribute(player, key)?.value)
     }
 
     @Test
     fun `removeAttribute fails for a key that was never set`() {
         val player = uniquePlayer()
 
-        val result = gradeway.attributes.removePlayerAttribute(Actor.System, player, Key.key("gradeway:test-missing"))
+        val result = gradeway.playerAttributes.removeAttribute(Actor.System, player, Key.key("gradeway:test-missing"))
 
-        assertEquals(AttributeService.RemoveAttributeError.AttributeNotExists, result.errorOrNull())
+        assertEquals(SharedAttributeService.RemoveAttributeError.AttributeNotExists, result.errorOrNull())
     }
 }

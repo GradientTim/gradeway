@@ -12,6 +12,6 @@ import java.util.*
 class GradewayPermissionFunction(val gradeway: CommonGradeway<*>, val playerId: UUID) : PermissionFunction {
     override fun getPermissionValue(permission: String): Tristate {
         gradeway.knownPermissions.record(permission)
-        return Tristate.fromBoolean(gradeway.permissions.hasEffectivePlayerPermission(playerId, permission))
+        return Tristate.fromBoolean(gradeway.playerPermissions.hasEffectivePermission(playerId, permission))
     }
 }

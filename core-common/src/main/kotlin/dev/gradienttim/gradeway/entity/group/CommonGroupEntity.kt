@@ -52,43 +52,43 @@ class CommonGroupEntity(
     override fun snapshot(): JsonObject = GroupRow.serialize(row)
 
     override fun setPermission(actor: Actor, permission: String, enabled: Boolean) =
-        gradeway.permissions.setGroupPermission(actor, this, permission, enabled)
+        gradeway.groupPermissions.setPermission(actor, this, permission, enabled)
 
     override fun setPermissions(actor: Actor, permissions: Map<String, Boolean>) =
-        gradeway.permissions.setGroupPermissions(actor, this, permissions)
+        gradeway.groupPermissions.setPermissions(actor, this, permissions)
 
     override fun unsetPermission(
         actor: Actor,
         permission: String,
-    ) = gradeway.permissions.unsetGroupPermission(actor, this, permission)
+    ) = gradeway.groupPermissions.unsetPermission(actor, this, permission)
 
     override fun unsetPermissions(actor: Actor, permissions: Collection<String>) =
-        gradeway.permissions.unsetGroupPermissions(actor, this, permissions)
+        gradeway.groupPermissions.unsetPermissions(actor, this, permissions)
 
-    override fun clearPermissions(actor: Actor) = gradeway.permissions.clearGroupPermissions(actor, this)
+    override fun clearPermissions(actor: Actor) = gradeway.groupPermissions.clearPermissions(actor, this)
 
-    override fun hasPermission(permission: String) = gradeway.permissions.hasGroupPermission(this, permission)
+    override fun hasPermission(permission: String) = gradeway.groupPermissions.hasPermission(this, permission)
     override fun hasAnyPermissions(permissions: Collection<String>) =
-        gradeway.permissions.hasGroupAnyPermissions(this, permissions)
+        gradeway.groupPermissions.hasAnyPermissions(this, permissions)
 
     override fun hasAllPermissions(permissions: Collection<String>) =
-        gradeway.permissions.hasGroupAllPermissions(this, permissions)
+        gradeway.groupPermissions.hasAllPermissions(this, permissions)
 
-    override fun linkTemplate(actor: Actor, id: UUID) = gradeway.permissions.linkTemplateToGroup(actor, id, this)
+    override fun linkTemplate(actor: Actor, id: UUID) = gradeway.templates.linkTemplateToGroup(actor, id, this)
     override fun linkTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.linkTemplateToGroup(actor, entity, this)
+        gradeway.templates.linkTemplateToGroup(actor, entity, this)
 
-    override fun unlinkTemplate(actor: Actor, id: UUID) = gradeway.permissions.unlinkTemplateFromGroup(actor, id, this)
+    override fun unlinkTemplate(actor: Actor, id: UUID) = gradeway.templates.unlinkTemplateFromGroup(actor, id, this)
     override fun unlinkTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.unlinkTemplateFromGroup(actor, entity, this)
+        gradeway.templates.unlinkTemplateFromGroup(actor, entity, this)
 
-    override fun applyTemplate(actor: Actor, id: UUID) = gradeway.permissions.applyTemplateToGroup(actor, id, this)
+    override fun applyTemplate(actor: Actor, id: UUID) = gradeway.templates.applyTemplateToGroup(actor, id, this)
     override fun applyTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.applyTemplateToGroup(actor, entity, this)
+        gradeway.templates.applyTemplateToGroup(actor, entity, this)
 
-    override fun revokeTemplate(actor: Actor, id: UUID) = gradeway.permissions.revokeTemplateFromGroup(actor, id, this)
+    override fun revokeTemplate(actor: Actor, id: UUID) = gradeway.templates.revokeTemplateFromGroup(actor, id, this)
     override fun revokeTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.revokeTemplateFromGroup(actor, entity, this)
+        gradeway.templates.revokeTemplateFromGroup(actor, entity, this)
 }
 
 fun GroupRow.toApi(gradeway: CommonGradeway<*>): CommonGroupEntity = CommonGroupEntity(gradeway, this)

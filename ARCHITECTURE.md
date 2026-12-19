@@ -85,7 +85,8 @@ each level:
 
 ## Effective permission resolution
 
-`PermissionService.getEffective{Role,Player}Permissions` compute the full, flattened permission set:
+`RolePermissionService.getEffectivePermissions` and `PlayerPermissionService.getEffectivePermissions` compute the full,
+flattened permission set:
 
 - **Effective role permissions**: the role's own enabled permissions, plus permissions from its assigned permission
   templates, plus permissions from every group it belongs to, plus permissions inherited from its parent roles –
@@ -95,4 +96,4 @@ each level:
   expired). Each role's effective permissions already fold in its groups and parent chain as described above.
 
 Results are cached per entity (`gradeway.caches.*EffectivePermissions`) and invalidated on any change to a player, role,
-group, permission, or template - see `CommonPermissionService.invalidateFor`.
+group, permission, or template - see `CommonCaches.invalidatePermissionsFor`.

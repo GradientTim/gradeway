@@ -100,7 +100,7 @@ class JavaApiTest {
         assertTrue(gradeway.getGroups().create(ACTOR, "group").isSuccess());
         assertTrue(gradeway.getPlayers().create(ACTOR, UUID.randomUUID(), "player").isSuccess());
         assertTrue(gradeway.getTracks().createTrack(ACTOR, "track").isSuccess());
-        assertTrue(gradeway.getPermissions().createTemplate(ACTOR, "template").isSuccess());
+        assertTrue(gradeway.getTemplates().createTemplate(ACTOR, "template").isSuccess());
         assertTrue(gradeway.getPermissions().createPermission(ACTOR, "java.permission").isSuccess());
     }
 
@@ -129,7 +129,7 @@ class JavaApiTest {
 
         var templateSpec = new TemplateCreateSpec("template");
         templateSpec.setAssignedTo(PermissionTemplateEntity.AssignedTo.ROLE);
-        var template = gradeway.getPermissions().createTemplate(ACTOR, templateSpec).getOrNull();
+        var template = gradeway.getTemplates().createTemplate(ACTOR, templateSpec).getOrNull();
         assertNotNull(template);
         assertEquals(templateSpec.getAssignedTo(), template.getAssignedTo());
     }
@@ -141,8 +141,8 @@ class JavaApiTest {
         assertNotNull(role);
         assertNotNull(player);
 
-        assertTrue(gradeway.getRoles().setPermission(ACTOR, role, "java.permission").isSuccess());
-        assertTrue(gradeway.getPermissions().setPlayerPermission(ACTOR, player, "java.permission").isSuccess());
+        assertTrue(gradeway.getRolePermissions().setPermission(ACTOR, role, "java.permission").isSuccess());
+        assertTrue(gradeway.getPlayerPermissions().setPermission(ACTOR, player, "java.permission").isSuccess());
         assertTrue(gradeway.getPlayers().addRole(ACTOR, player, role).isSuccess());
         assertTrue(gradeway.getGroups().query().limit(5).items().join().isEmpty());
         assertTrue(player.getRoles().where(PlayerRoleFields.roleId, role.getId()).exists().join());

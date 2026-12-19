@@ -6,6 +6,11 @@ package dev.gradienttim.gradeway
 
 import dev.gradienttim.gradeway.configs.PlatformConfig
 import dev.gradienttim.gradeway.services.*
+import dev.gradienttim.gradeway.services.attribute.PlayerAttributeService
+import dev.gradienttim.gradeway.services.attribute.RoleAttributeService
+import dev.gradienttim.gradeway.services.permission.GroupPermissionService
+import dev.gradienttim.gradeway.services.permission.PlayerPermissionService
+import dev.gradienttim.gradeway.services.permission.RolePermissionService
 
 /**
  * Core interface representing the Gradeway system, which provides services for managing roles
@@ -26,36 +31,39 @@ interface Gradeway<TPlatformConfig : PlatformConfig> {
     val defaultPlatformConfig: TPlatformConfig
 
     /**
-     * Provides functionality for managing permissions within the Gradeway system.
-     *
-     * This instance of `PermissionService` is associated with the Gradeway class and combines
-     * the capabilities of three distinct permission services:
-     * - `RolePermissionService`: Permissions specific to roles.
-     * - `PlayerPermissionService`: Permissions associated with individual players.
-     *
-     * The `permissions` property serves as the central access point for handling and delegating
-     * permission-related operations. It encompasses all permission management logic required to
-     * support the Gradeway infrastructure, facilitating consistent and extendable behavior for
-     * permission handling across roles, and players.
+     * Manages the permission nodes themselves, and answers who effectively has a permission and why.
      */
     val permissions: PermissionService
 
     /**
-     * Provides access to attribute-related operations combining both player and role attribute functionality.
-     *
-     * This property exposes an instance of [dev.gradienttim.gradeway.services.AttributeService], which acts as a unified interface
-     * for managing attributes associated with players and roles within the Gradeway system.
-     *
-     * By bridging the capabilities of [dev.gradienttim.gradeway.services.attribute.PlayerAttributeService] and
-     * [dev.gradienttim.gradeway.services.attribute.RoleAttributeService], it enables
-     * streamlined management of attributes, offering cohesive operations for both entity types.
-     *
-     * Typical operations may include:
-     * - Retrieving attributes linked to players or roles.
-     * - Modifying existing attributes.
-     * - Managing attribute metadata shared across the Gradeway ecosystem.
+     * Manages permission templates and the roles, players and groups they are linked or applied to.
      */
-    val attributes: AttributeService
+    val templates: PermissionTemplateService
+
+    /**
+     * Manages the permissions of roles.
+     */
+    val rolePermissions: RolePermissionService
+
+    /**
+     * Manages the permissions of players.
+     */
+    val playerPermissions: PlayerPermissionService
+
+    /**
+     * Manages the permissions of groups.
+     */
+    val groupPermissions: GroupPermissionService
+
+    /**
+     * Manages the attributes of roles.
+     */
+    val roleAttributes: RoleAttributeService
+
+    /**
+     * Manages the attributes of players.
+     */
+    val playerAttributes: PlayerAttributeService
 
     /**
      * Provides access to player-related operations within the system.

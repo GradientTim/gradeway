@@ -50,55 +50,55 @@ class CommonPlayerEntity(
     override fun setWeight(actor: Actor, weight: Int) = gradeway.players.setWeight(actor, this, weight)
 
     override fun <TValue : Any> addAttribute(actor: Actor, attribute: Attribute<TValue>) =
-        gradeway.attributes.addPlayerAttribute(actor, this, attribute)
+        gradeway.playerAttributes.addAttribute(actor, this, attribute)
 
     override fun <TValue : Any> updateAttribute(actor: Actor, key: Key, value: TValue) =
-        gradeway.attributes.updatePlayerAttribute(actor, this, key, value)
+        gradeway.playerAttributes.updateAttribute(actor, this, key, value)
 
-    override fun removeAttribute(actor: Actor, key: Key) = gradeway.attributes.removePlayerAttribute(actor, this, key)
-    override fun clearAttributes(actor: Actor) = gradeway.attributes.clearPlayerAttributes(actor, this)
+    override fun removeAttribute(actor: Actor, key: Key) = gradeway.playerAttributes.removeAttribute(actor, this, key)
+    override fun clearAttributes(actor: Actor) = gradeway.playerAttributes.clearAttributes(actor, this)
 
-    override fun hasAttribute(key: Key) = gradeway.attributes.hasPlayerAttribute(this, key)
-    override fun getAttribute(key: Key) = gradeway.attributes.getPlayerAttribute(this, key)
+    override fun hasAttribute(key: Key) = gradeway.playerAttributes.hasAttribute(this, key)
+    override fun getAttribute(key: Key) = gradeway.playerAttributes.getAttribute(this, key)
 
     override fun setPermission(actor: Actor, permission: String, enabled: Boolean) =
-        gradeway.permissions.setPlayerPermission(actor, this, permission, enabled)
+        gradeway.playerPermissions.setPermission(actor, this, permission, enabled)
 
     override fun setPermissions(actor: Actor, permissions: Map<String, Boolean>) =
-        gradeway.permissions.setPlayerPermissions(actor, this, permissions)
+        gradeway.playerPermissions.setPermissions(actor, this, permissions)
 
     override fun unsetPermission(
         actor: Actor,
         permission: String,
-    ) = gradeway.permissions.unsetPlayerPermission(actor, this, permission)
+    ) = gradeway.playerPermissions.unsetPermission(actor, this, permission)
 
     override fun unsetPermissions(actor: Actor, permissions: Collection<String>) =
-        gradeway.permissions.unsetPlayerPermissions(actor, this, permissions)
+        gradeway.playerPermissions.unsetPermissions(actor, this, permissions)
 
-    override fun clearPermissions(actor: Actor) = gradeway.permissions.clearPlayerPermissions(actor, this)
+    override fun clearPermissions(actor: Actor) = gradeway.playerPermissions.clearPermissions(actor, this)
 
-    override fun hasPermission(permission: String) = gradeway.permissions.hasPlayerPermission(this, permission)
+    override fun hasPermission(permission: String) = gradeway.playerPermissions.hasPermission(this, permission)
     override fun hasAnyPermissions(permissions: Collection<String>) =
-        gradeway.permissions.hasPlayerAnyPermissions(this, permissions)
+        gradeway.playerPermissions.hasAnyPermissions(this, permissions)
 
     override fun hasAllPermissions(permissions: Collection<String>) =
-        gradeway.permissions.hasPlayerAllPermissions(this, permissions)
+        gradeway.playerPermissions.hasAllPermissions(this, permissions)
 
-    override fun linkTemplate(actor: Actor, id: UUID) = gradeway.permissions.linkTemplateToPlayer(actor, id, this)
+    override fun linkTemplate(actor: Actor, id: UUID) = gradeway.templates.linkTemplateToPlayer(actor, id, this)
     override fun linkTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.linkTemplateToPlayer(actor, entity, this)
+        gradeway.templates.linkTemplateToPlayer(actor, entity, this)
 
-    override fun unlinkTemplate(actor: Actor, id: UUID) = gradeway.permissions.unlinkTemplateFromPlayer(actor, id, this)
+    override fun unlinkTemplate(actor: Actor, id: UUID) = gradeway.templates.unlinkTemplateFromPlayer(actor, id, this)
     override fun unlinkTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.unlinkTemplateFromPlayer(actor, entity, this)
+        gradeway.templates.unlinkTemplateFromPlayer(actor, entity, this)
 
-    override fun applyTemplate(actor: Actor, id: UUID) = gradeway.permissions.applyTemplateToPlayer(actor, id, this)
+    override fun applyTemplate(actor: Actor, id: UUID) = gradeway.templates.applyTemplateToPlayer(actor, id, this)
     override fun applyTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.applyTemplateToPlayer(actor, entity, this)
+        gradeway.templates.applyTemplateToPlayer(actor, entity, this)
 
-    override fun revokeTemplate(actor: Actor, id: UUID) = gradeway.permissions.revokeTemplateFromPlayer(actor, id, this)
+    override fun revokeTemplate(actor: Actor, id: UUID) = gradeway.templates.revokeTemplateFromPlayer(actor, id, this)
     override fun revokeTemplate(actor: Actor, entity: PermissionTemplateEntity) =
-        gradeway.permissions.revokeTemplateFromPlayer(actor, entity, this)
+        gradeway.templates.revokeTemplateFromPlayer(actor, entity, this)
 
     override fun promote(actor: Actor, trackId: UUID) = gradeway.tracks.promotePlayer(actor, this, trackId)
     override fun promote(actor: Actor, track: TrackEntity) = gradeway.tracks.promotePlayer(actor, this, track)

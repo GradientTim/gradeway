@@ -2,7 +2,7 @@
 MIT License
 Copyright (c) 2026 GradientTim
 */
-package dev.gradienttim.gradeway.services.permission
+package dev.gradienttim.gradeway.services
 
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.group.GroupEntity
@@ -12,16 +12,18 @@ import dev.gradienttim.gradeway.entity.permission.PermissionTemplatePermissionEn
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionTemplateEntity
-import dev.gradienttim.gradeway.query.Query
-import dev.gradienttim.gradeway.services.PermissionService
-import dev.gradienttim.gradeway.services.PermissionService.CreateTemplateError
-import dev.gradienttim.gradeway.services.PermissionService.DeleteTemplateError
+import dev.gradienttim.gradeway.event.EventCancelledError
+import dev.gradienttim.gradeway.query.Repository
 import dev.gradienttim.gradeway.spec.TemplateCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
+/**
+ * Manages permission templates: the templates themselves, the permissions they contain, and the roles, players and
+ * groups they are linked or applied to.
+ */
 @Suppress("TooManyFunctions", "LargeClass")
-interface TemplatePermissionService {
+interface PermissionTemplateService : Repository<PermissionTemplateEntity> {
     /**
      * Creates a permission template with the specified name.
      *
@@ -77,14 +79,14 @@ interface TemplatePermissionService {
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the template to be updated.
      * @param name The new name to set for the template.
-     * @return Either an error of type PermissionService.SetNameTemplateError if the operation fails,
+     * @return Either an error of type SetNameTemplateError if the operation fails,
      *         or a Boolean indicating success if the operation is completed.
      */
     fun setTemplateName(
         actor: Actor,
         id: UUID,
         name: String,
-    ): GradewayResult<Boolean, PermissionService.SetNameTemplateError>
+    ): GradewayResult<Boolean, SetNameTemplateError>
 
     /**
      * Updates the template name for the given permission template entity.
@@ -99,7 +101,7 @@ interface TemplatePermissionService {
         actor: Actor,
         entity: PermissionTemplateEntity,
         name: String,
-    ): GradewayResult<Boolean, PermissionService.SetNameTemplateError>
+    ): GradewayResult<Boolean, SetNameTemplateError>
 
     /**
      * Sets the template name for a given identifier or name.
@@ -107,14 +109,14 @@ interface TemplatePermissionService {
      * @param actor The actor performing the operation.
      * @param idOrName The identifier or name of the template to update.
      * @param name The new name to be assigned to the template.
-     * @return Either an error of type PermissionService.SetNameTemplateError if the operation fails,
+     * @return Either an error of type SetNameTemplateError if the operation fails,
      *         or a Boolean indicating success.
      */
     fun setTemplateName(
         actor: Actor,
         idOrName: String,
         name: String,
-    ): GradewayResult<Boolean, PermissionService.SetNameTemplateError>
+    ): GradewayResult<Boolean, SetNameTemplateError>
 
     /**
      * Updates the entity to assign a permission template to a specific target.
@@ -129,7 +131,7 @@ interface TemplatePermissionService {
         actor: Actor,
         id: UUID,
         assignedTo: PermissionTemplateEntity.AssignedTo,
-    ): GradewayResult<Boolean, PermissionService.SetAssignedToTemplateError>
+    ): GradewayResult<Boolean, SetAssignedToTemplateError>
 
     /**
      * Updates the assigned entity for a given permission template.
@@ -143,7 +145,7 @@ interface TemplatePermissionService {
         actor: Actor,
         entity: PermissionTemplateEntity,
         assignedTo: PermissionTemplateEntity.AssignedTo,
-    ): GradewayResult<Boolean, PermissionService.SetAssignedToTemplateError>
+    ): GradewayResult<Boolean, SetAssignedToTemplateError>
 
     /**
      * Sets the assigned-to entity for a specific permission template.
@@ -157,7 +159,7 @@ interface TemplatePermissionService {
         actor: Actor,
         idOrName: String,
         assignedTo: PermissionTemplateEntity.AssignedTo,
-    ): GradewayResult<Boolean, PermissionService.SetAssignedToTemplateError>
+    ): GradewayResult<Boolean, SetAssignedToTemplateError>
 
     /**
      * Retrieves a permission template entity based on the provided template ID.
@@ -199,7 +201,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         permissionId: UUID,
-    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError>
+    ): GradewayResult<PermissionTemplatePermissionEntity, AddPermissionToTemplateError>
 
     /**
      * Adds a specified permission to a given permission template.
@@ -214,7 +216,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         permissionId: UUID,
-    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError>
+    ): GradewayResult<PermissionTemplatePermissionEntity, AddPermissionToTemplateError>
 
     /**
      * Adds a permission to a specified permission template.
@@ -222,14 +224,14 @@ interface TemplatePermissionService {
      * @param actor The actor performing the operation.
      * @param templateId The unique identifier of the permission template to which the permission will be added.
      * @param permission The permission entity that will be added to the specified template.
-     * @return Either an error of type PermissionService.AddPermissionToTemplateError if the operation fails,
+     * @return Either an error of type AddPermissionToTemplateError if the operation fails,
      *         or the newly created PermissionTemplatePermissionEntity if the addition is successful.
      */
     fun addPermissionToTemplate(
         actor: Actor,
         templateId: UUID,
         permission: PermissionEntity,
-    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError>
+    ): GradewayResult<PermissionTemplatePermissionEntity, AddPermissionToTemplateError>
 
     /**
      * Adds a permission to a specified template.
@@ -237,14 +239,14 @@ interface TemplatePermissionService {
      * @param actor The actor performing the operation.
      * @param templateIdOrName The identifier or name of the template to which the permission will be added.
      * @param permission The permission entity that needs to be added to the template.
-     * @return A `GradewayResult` containing either an error of type `PermissionService.AddPermissionToTemplateError`
+     * @return A `GradewayResult` containing either an error of type `AddPermissionToTemplateError`
      *         if the operation fails, or a `PermissionTemplatePermissionEntity` if the operation succeeds.
      */
     fun addPermissionToTemplate(
         actor: Actor,
         templateIdOrName: String,
         permission: PermissionEntity,
-    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError>
+    ): GradewayResult<PermissionTemplatePermissionEntity, AddPermissionToTemplateError>
 
     /**
      * Adds a permission to a specified permission template.
@@ -259,7 +261,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         permissionId: UUID,
-    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError>
+    ): GradewayResult<PermissionTemplatePermissionEntity, AddPermissionToTemplateError>
 
     /**
      * Adds a specified permission to a given permission template.
@@ -274,7 +276,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         permission: PermissionEntity,
-    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError>
+    ): GradewayResult<PermissionTemplatePermissionEntity, AddPermissionToTemplateError>
 
     /**
      * Adds a permission identified by its ID or value to a specified permission template.
@@ -289,7 +291,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         permissionIdOrValue: String,
-    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError>
+    ): GradewayResult<PermissionTemplatePermissionEntity, AddPermissionToTemplateError>
 
     /**
      * Adds a permission identified by its ID or value to a specified permission template.
@@ -304,7 +306,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         permissionIdOrValue: String,
-    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError>
+    ): GradewayResult<PermissionTemplatePermissionEntity, AddPermissionToTemplateError>
 
     /**
      * Adds a permission identified by its ID or value to a permission template identified by its ID or name.
@@ -319,7 +321,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         permissionIdOrValue: String,
-    ): GradewayResult<PermissionTemplatePermissionEntity, PermissionService.AddPermissionToTemplateError>
+    ): GradewayResult<PermissionTemplatePermissionEntity, AddPermissionToTemplateError>
 
     /**
      * Removes a permission from a permission template identified by the given IDs.
@@ -334,7 +336,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         permissionId: UUID,
-    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError>
+    ): GradewayResult<Unit, RemovePermissionFromTemplateError>
 
     /**
      * Removes a permission from a specified permission template.
@@ -349,7 +351,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         permissionId: UUID,
-    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError>
+    ): GradewayResult<Unit, RemovePermissionFromTemplateError>
 
     /**
      * Removes a permission from a permission template identified by the given template ID.
@@ -364,7 +366,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         permission: PermissionEntity,
-    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError>
+    ): GradewayResult<Unit, RemovePermissionFromTemplateError>
 
     /**
      * Removes a permission from a permission template identified by the given ID or name.
@@ -379,7 +381,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         permission: PermissionEntity,
-    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError>
+    ): GradewayResult<Unit, RemovePermissionFromTemplateError>
 
     /**
      * Removes a permission from a permission template identified by the given ID or name.
@@ -394,7 +396,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         permissionId: UUID,
-    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError>
+    ): GradewayResult<Unit, RemovePermissionFromTemplateError>
 
     /**
      * Removes a permission from a specified permission template.
@@ -409,7 +411,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         permission: PermissionEntity,
-    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError>
+    ): GradewayResult<Unit, RemovePermissionFromTemplateError>
 
     /**
      * Removes a permission identified by its ID or value from a specified permission template.
@@ -424,7 +426,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         permissionIdOrValue: String,
-    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError>
+    ): GradewayResult<Unit, RemovePermissionFromTemplateError>
 
     /**
      * Removes a permission identified by its ID or value from a specified permission template.
@@ -439,7 +441,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         permissionIdOrValue: String,
-    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError>
+    ): GradewayResult<Unit, RemovePermissionFromTemplateError>
 
     /**
      * Removes a permission identified by its ID or value from a permission template identified by its ID or name.
@@ -454,7 +456,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         permissionIdOrValue: String,
-    ): GradewayResult<Unit, PermissionService.RemovePermissionFromTemplateError>
+    ): GradewayResult<Unit, RemovePermissionFromTemplateError>
 
     /**
      * Clears all permissions associated with the specified permission template.
@@ -467,7 +469,7 @@ interface TemplatePermissionService {
     fun clearPermissionsFromTemplate(
         actor: Actor,
         templateId: UUID,
-    ): GradewayResult<Unit, PermissionService.ClearPermissionsFromTemplateError>
+    ): GradewayResult<Unit, ClearPermissionsFromTemplateError>
 
     /**
      * Clears all permissions associated with the specified permission template entity.
@@ -480,7 +482,7 @@ interface TemplatePermissionService {
     fun clearPermissionsFromTemplate(
         actor: Actor,
         template: PermissionTemplateEntity,
-    ): GradewayResult<Unit, PermissionService.ClearPermissionsFromTemplateError>
+    ): GradewayResult<Unit, ClearPermissionsFromTemplateError>
 
     /**
      * Clears all permissions associated with the permission template identified by the given ID or name.
@@ -493,14 +495,7 @@ interface TemplatePermissionService {
     fun clearPermissionsFromTemplate(
         actor: Actor,
         idOrName: String,
-    ): GradewayResult<Unit, PermissionService.ClearPermissionsFromTemplateError>
-
-    /**
-     * Creates a query for retrieving and inspecting permission templates.
-     *
-     * @return a query for permission templates
-     */
-    fun queryTemplates(): Query<PermissionTemplateEntity>
+    ): GradewayResult<Unit, ClearPermissionsFromTemplateError>
 
     /**
      * Links a permission template to a role identified by their respective IDs.
@@ -515,7 +510,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         roleId: UUID,
-    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError>
+    ): GradewayResult<RolePermissionTemplateEntity, LinkTemplateError>
 
     /**
      * Links a permission template to the specified role.
@@ -530,7 +525,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         role: RoleEntity,
-    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError>
+    ): GradewayResult<RolePermissionTemplateEntity, LinkTemplateError>
 
     /**
      * Links a permission template to a role identified by the given role ID.
@@ -545,7 +540,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         roleId: UUID,
-    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError>
+    ): GradewayResult<RolePermissionTemplateEntity, LinkTemplateError>
 
     /**
      * Links a permission template to the specified role.
@@ -560,7 +555,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         role: RoleEntity,
-    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError>
+    ): GradewayResult<RolePermissionTemplateEntity, LinkTemplateError>
 
     /**
      * Links a permission template identified by its ID or name to a role identified by its ID.
@@ -575,7 +570,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         roleId: UUID,
-    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError>
+    ): GradewayResult<RolePermissionTemplateEntity, LinkTemplateError>
 
     /**
      * Links a permission template identified by its ID or name to the specified role.
@@ -590,7 +585,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         role: RoleEntity,
-    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError>
+    ): GradewayResult<RolePermissionTemplateEntity, LinkTemplateError>
 
     /**
      * Links a permission template to a role identified by its ID or name.
@@ -605,7 +600,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         roleIdOrName: String,
-    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError>
+    ): GradewayResult<RolePermissionTemplateEntity, LinkTemplateError>
 
     /**
      * Links the specified permission template to a role identified by its ID or name.
@@ -620,7 +615,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         roleIdOrName: String,
-    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError>
+    ): GradewayResult<RolePermissionTemplateEntity, LinkTemplateError>
 
     /**
      * Links a permission template identified by its ID or name to a role identified by its ID or name.
@@ -635,7 +630,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         roleIdOrName: String,
-    ): GradewayResult<RolePermissionTemplateEntity, PermissionService.LinkTemplateError>
+    ): GradewayResult<RolePermissionTemplateEntity, LinkTemplateError>
 
     /**
      * Removes the link between a permission template and a role identified by their respective IDs.
@@ -650,7 +645,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         roleId: UUID,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and the specified role.
@@ -665,7 +660,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         role: RoleEntity,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and a role identified by the given role ID.
@@ -680,7 +675,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         roleId: UUID,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and the specified role.
@@ -695,7 +690,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         role: RoleEntity,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template identified by its ID or name and a role identified by its ID.
@@ -710,7 +705,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         roleId: UUID,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template identified by its ID or name and the specified role.
@@ -725,7 +720,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         role: RoleEntity,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and a role identified by its ID or name.
@@ -740,7 +735,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         roleIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between the specified permission template and a role identified by its ID or name.
@@ -755,7 +750,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         roleIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template identified by its ID or name and a role identified by its ID or name.
@@ -770,7 +765,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         roleIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Applies a permission template to a role identified by their respective IDs.
@@ -785,7 +780,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         roleId: UUID,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template to the specified role.
@@ -800,7 +795,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         role: RoleEntity,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template to a role identified by the given role ID.
@@ -815,7 +810,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         roleId: UUID,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template to the specified role.
@@ -830,7 +825,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         role: RoleEntity,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template identified by its ID or name to a role identified by its ID.
@@ -845,7 +840,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         roleId: UUID,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template identified by its ID or name to the specified role.
@@ -860,7 +855,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         role: RoleEntity,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template to a role identified by its ID or name.
@@ -875,7 +870,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         roleIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies the specified permission template to a role identified by its ID or name.
@@ -890,7 +885,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         roleIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template identified by its ID or name to a role identified by its ID or name.
@@ -905,7 +900,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         roleIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Revokes a permission template from a role identified by their respective IDs.
@@ -920,7 +915,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         roleId: UUID,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template from the specified role.
@@ -935,7 +930,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         role: RoleEntity,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template from a role identified by the given role ID.
@@ -950,7 +945,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         roleId: UUID,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template from the specified role.
@@ -965,7 +960,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         role: RoleEntity,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template identified by its ID or name from a role identified by its ID.
@@ -980,7 +975,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         roleId: UUID,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template identified by its ID or name from the specified role.
@@ -995,7 +990,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         role: RoleEntity,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template from a role identified by its ID or name.
@@ -1010,7 +1005,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         roleIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes the specified permission template from a role identified by its ID or name.
@@ -1025,7 +1020,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         roleIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template identified by its ID or name from a role identified by its ID or name.
@@ -1040,7 +1035,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         roleIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Links a permission template to a player identified by their respective IDs.
@@ -1055,7 +1050,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         playerId: UUID,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template to the specified player.
@@ -1070,7 +1065,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         player: PlayerEntity,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template to a player identified by the given player ID.
@@ -1085,7 +1080,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         playerId: UUID,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template to the specified player.
@@ -1100,7 +1095,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         player: PlayerEntity,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template identified by its ID or name to a player identified by its ID.
@@ -1115,7 +1110,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         playerId: UUID,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template identified by its ID or name to the specified player.
@@ -1130,7 +1125,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         player: PlayerEntity,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template to a player identified by its ID or name.
@@ -1145,7 +1140,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         playerIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links the specified permission template to a player identified by its ID or name.
@@ -1160,7 +1155,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         playerIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template identified by its ID or name to a player identified by its ID or name.
@@ -1175,7 +1170,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         playerIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Removes the link between a permission template and a player identified by their respective IDs.
@@ -1190,7 +1185,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         playerId: UUID,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and the specified player.
@@ -1205,7 +1200,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         player: PlayerEntity,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and a player identified by the given player ID.
@@ -1220,7 +1215,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         playerId: UUID,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and the specified player.
@@ -1235,7 +1230,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         player: PlayerEntity,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template identified by its ID or name and a player identified by its ID.
@@ -1250,7 +1245,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         playerId: UUID,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template identified by its ID or name and the specified player.
@@ -1265,7 +1260,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         player: PlayerEntity,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and a player identified by its ID or name.
@@ -1280,7 +1275,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         playerIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between the specified permission template and a player identified by its ID or name.
@@ -1295,7 +1290,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         playerIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template identified by its ID or name and a player identified by its ID or name.
@@ -1310,7 +1305,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         playerIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Applies a permission template to a player identified by their respective IDs.
@@ -1325,7 +1320,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         playerId: UUID,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template to the specified player.
@@ -1340,7 +1335,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         player: PlayerEntity,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template to a player identified by the given player ID.
@@ -1355,7 +1350,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         playerId: UUID,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a given permission template to the specified player.
@@ -1363,14 +1358,14 @@ interface TemplatePermissionService {
      * @param actor The actor performing the operation.
      * @param template The permission template to be applied.
      * @param player The player entity to which the template will be applied.
-     * @return A `GradewayResult` containing an error of type `PermissionService.ApplyTemplateError`
+     * @return A `GradewayResult` containing an error of type `ApplyTemplateError`
      * if the operation fails, or `Boolean` indicating success.
      */
     fun applyTemplateToPlayer(
         actor: Actor,
         template: PermissionTemplateEntity,
         player: PlayerEntity,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template identified by its ID or name to a player identified by its ID.
@@ -1385,7 +1380,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         playerId: UUID,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template identified by its ID or name to the specified player.
@@ -1400,7 +1395,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         player: PlayerEntity,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template to a player identified by its ID or name.
@@ -1415,7 +1410,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         playerIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies the specified permission template to a player identified by its ID or name.
@@ -1430,7 +1425,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         playerIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template identified by its ID or name to a player identified by its ID or name.
@@ -1445,7 +1440,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         playerIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Revokes a specific template from a player identified by their unique ID.
@@ -1453,14 +1448,14 @@ interface TemplatePermissionService {
      * @param actor The actor performing the operation.
      * @param templateId The unique identifier of the template to revoke.
      * @param playerId The unique identifier of the player from whom the template will be revoked.
-     * @return Either a PermissionService.RevokeTemplateError indicating the error if the operation fails,
+     * @return Either a RevokeTemplateError indicating the error if the operation fails,
      *         or a Boolean value indicating success if the operation is completed.
      */
     fun revokeTemplateFromPlayer(
         actor: Actor,
         templateId: UUID,
         playerId: UUID,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a specific permission template from a player.
@@ -1474,7 +1469,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         player: PlayerEntity,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template from a specific player.
@@ -1488,7 +1483,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         playerId: UUID,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template from a specified player.
@@ -1502,7 +1497,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         player: PlayerEntity,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template identified by its ID or name from a player identified by its ID.
@@ -1517,7 +1512,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         playerId: UUID,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template identified by its ID or name from the specified player.
@@ -1532,7 +1527,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         player: PlayerEntity,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template from a player identified by its ID or name.
@@ -1547,7 +1542,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         playerIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes the specified permission template from a player identified by its ID or name.
@@ -1562,7 +1557,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         playerIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template identified by its ID or name from a player identified by its ID or name.
@@ -1577,7 +1572,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         playerIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Links a permission template to a group identified by their respective IDs.
@@ -1592,7 +1587,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         groupId: UUID,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template to the specified group.
@@ -1607,7 +1602,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         group: GroupEntity,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template to a player identified by the given group ID.
@@ -1622,7 +1617,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         groupId: UUID,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template to the specified group.
@@ -1637,7 +1632,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         group: GroupEntity,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template identified by its ID or name to a group identified by its ID.
@@ -1652,7 +1647,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         groupId: UUID,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template identified by its ID or name to the specified group.
@@ -1667,7 +1662,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         group: GroupEntity,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template to a group identified by its ID or name.
@@ -1682,7 +1677,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         groupIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links the specified permission template to a group identified by its ID or name.
@@ -1697,7 +1692,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         groupIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Links a permission template identified by its ID or name to a group identified by its ID or name.
@@ -1712,7 +1707,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         groupIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, LinkTemplateError>
 
     /**
      * Removes the link between a permission template and a group identified by their respective IDs.
@@ -1727,7 +1722,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         groupId: UUID,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and the specified group.
@@ -1742,7 +1737,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         group: GroupEntity,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and a player identified by the given group ID.
@@ -1757,7 +1752,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         groupId: UUID,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and the specified group.
@@ -1772,7 +1767,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         group: GroupEntity,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template identified by its ID or name and a group identified by its ID.
@@ -1787,7 +1782,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         groupId: UUID,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template identified by its ID or name and the specified group.
@@ -1802,7 +1797,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         group: GroupEntity,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template and a group identified by its ID or name.
@@ -1817,7 +1812,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         groupIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between the specified permission template and a group identified by its ID or name.
@@ -1832,7 +1827,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         groupIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Removes the link between a permission template identified by its ID or name and a group identified by its ID or name.
@@ -1847,7 +1842,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         groupIdOrName: String,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, UnlinkTemplateError>
 
     /**
      * Applies a permission template to a group identified by their respective IDs.
@@ -1862,7 +1857,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         groupId: UUID,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template to the specified group.
@@ -1877,7 +1872,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         group: GroupEntity,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template to a player identified by the given group ID.
@@ -1892,7 +1887,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         groupId: UUID,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a given permission template to the specified group.
@@ -1900,14 +1895,14 @@ interface TemplatePermissionService {
      * @param actor The actor performing the operation.
      * @param template The permission template to be applied.
      * @param group The group entity to which the template will be applied.
-     * @return A `GradewayResult` containing an error of type `PermissionService.ApplyTemplateError`
+     * @return A `GradewayResult` containing an error of type `ApplyTemplateError`
      * if the operation fails, or `Boolean` indicating success.
      */
     fun applyTemplateToGroup(
         actor: Actor,
         template: PermissionTemplateEntity,
         group: GroupEntity,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template identified by its ID or name to a group identified by its ID.
@@ -1922,7 +1917,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         groupId: UUID,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template identified by its ID or name to the specified group.
@@ -1937,7 +1932,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         group: GroupEntity,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template to a group identified by its ID or name.
@@ -1952,7 +1947,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         groupIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies the specified permission template to a group identified by its ID or name.
@@ -1967,7 +1962,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         groupIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Applies a permission template identified by its ID or name to a group identified by its ID or name.
@@ -1982,7 +1977,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         groupIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, ApplyTemplateError>
 
     /**
      * Revokes a specific template from a group identified by their unique ID.
@@ -1990,14 +1985,14 @@ interface TemplatePermissionService {
      * @param actor The actor performing the operation.
      * @param templateId The unique identifier of the template to revoke.
      * @param groupId The unique identifier of the group from whom the template will be revoked.
-     * @return Either a PermissionService.RevokeTemplateError indicating the error if the operation fails,
+     * @return Either a RevokeTemplateError indicating the error if the operation fails,
      *         or a Boolean value indicating success if the operation is completed.
      */
     fun revokeTemplateFromGroup(
         actor: Actor,
         templateId: UUID,
         groupId: UUID,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a specific permission template from a group.
@@ -2011,7 +2006,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         group: GroupEntity,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template from a specific group.
@@ -2025,7 +2020,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         groupId: UUID,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template from a specified group.
@@ -2039,7 +2034,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         group: GroupEntity,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template identified by its ID or name from a group identified by its ID.
@@ -2054,7 +2049,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         groupId: UUID,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template identified by its ID or name from the specified group.
@@ -2069,7 +2064,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         group: GroupEntity,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template from a group identified by its ID or name.
@@ -2084,7 +2079,7 @@ interface TemplatePermissionService {
         actor: Actor,
         templateId: UUID,
         groupIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes the specified permission template from a group identified by its ID or name.
@@ -2099,7 +2094,7 @@ interface TemplatePermissionService {
         actor: Actor,
         template: PermissionTemplateEntity,
         groupIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
 
     /**
      * Revokes a permission template identified by its ID or name from a group identified by its ID or name.
@@ -2114,5 +2109,86 @@ interface TemplatePermissionService {
         actor: Actor,
         templateIdOrName: String,
         groupIdOrName: String,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, RevokeTemplateError>
+
+    sealed interface CreateTemplateError {
+        object Cancelled : CreateTemplateError, EventCancelledError
+        object InvalidName : CreateTemplateError
+        data class Unexpected(val throwable: Throwable) : CreateTemplateError
+    }
+
+    sealed interface DeleteTemplateError {
+        object Cancelled : DeleteTemplateError, EventCancelledError
+        object EntityNotFound : DeleteTemplateError
+        data class Unexpected(val throwable: Throwable) : DeleteTemplateError
+    }
+
+    sealed interface SetNameTemplateError {
+        object Cancelled : SetNameTemplateError, EventCancelledError
+        object EntityNotFound : SetNameTemplateError
+        object InvalidName : SetNameTemplateError
+        object NameAlreadySet : SetNameTemplateError
+        data class Unexpected(val throwable: Throwable) : SetNameTemplateError
+    }
+
+    sealed interface SetAssignedToTemplateError {
+        object Cancelled : SetAssignedToTemplateError, EventCancelledError
+        object EntityNotFound : SetAssignedToTemplateError
+        object AlreadyAssignedTo : SetAssignedToTemplateError
+        data class Unexpected(val throwable: Throwable) : SetAssignedToTemplateError
+    }
+
+    sealed interface AddPermissionToTemplateError {
+        object Cancelled : AddPermissionToTemplateError, EventCancelledError
+        object EntityNotFound : AddPermissionToTemplateError
+        object TargetNotFound : AddPermissionToTemplateError
+        object PermissionAlreadyExists : AddPermissionToTemplateError
+        data class Unexpected(val throwable: Throwable) : AddPermissionToTemplateError
+    }
+
+    sealed interface RemovePermissionFromTemplateError {
+        object Cancelled : RemovePermissionFromTemplateError, EventCancelledError
+        object EntityNotFound : RemovePermissionFromTemplateError
+        object TargetNotFound : RemovePermissionFromTemplateError
+        object PermissionNotExists : RemovePermissionFromTemplateError
+        data class Unexpected(val throwable: Throwable) : RemovePermissionFromTemplateError
+    }
+
+    sealed interface ClearPermissionsFromTemplateError {
+        object Cancelled : ClearPermissionsFromTemplateError, EventCancelledError
+        object EntityNotFound : ClearPermissionsFromTemplateError
+        data class Unexpected(val throwable: Throwable) : ClearPermissionsFromTemplateError
+    }
+
+    sealed interface LinkTemplateError {
+        object Cancelled : LinkTemplateError, EventCancelledError
+        object TargetNotFound : LinkTemplateError
+        object TemplateNotFound : LinkTemplateError
+        object AlreadyLinked : LinkTemplateError
+        object WrongAssignedTo : LinkTemplateError
+        data class Unexpected(val throwable: Throwable) : LinkTemplateError
+    }
+
+    sealed interface UnlinkTemplateError {
+        object Cancelled : UnlinkTemplateError, EventCancelledError
+        object TargetNotFound : UnlinkTemplateError
+        object TemplateNotFound : UnlinkTemplateError
+        object NotLinked : UnlinkTemplateError
+        data class Unexpected(val throwable: Throwable) : UnlinkTemplateError
+    }
+
+    sealed interface ApplyTemplateError {
+        object Cancelled : ApplyTemplateError, EventCancelledError
+        object TargetNotFound : ApplyTemplateError
+        object TemplateNotFound : ApplyTemplateError
+        object WrongAssignedTo : ApplyTemplateError
+        data class Unexpected(val throwable: Throwable) : ApplyTemplateError
+    }
+
+    sealed interface RevokeTemplateError {
+        object Cancelled : RevokeTemplateError, EventCancelledError
+        object TargetNotFound : RevokeTemplateError
+        object TemplateNotFound : RevokeTemplateError
+        data class Unexpected(val throwable: Throwable) : RevokeTemplateError
+    }
 }

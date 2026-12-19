@@ -7,7 +7,7 @@ package dev.gradienttim.gradeway.reference
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
 import dev.gradienttim.gradeway.query.Query
-import dev.gradienttim.gradeway.services.PermissionService
+import dev.gradienttim.gradeway.services.PermissionTemplateService
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
 
@@ -36,23 +36,23 @@ interface PermissionTemplateReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the permission template to be linked.
-     * @return An instance of [GradewayResult], containing either a [PermissionService.LinkTemplateError] indicating
+     * @return An instance of [GradewayResult], containing either a [PermissionTemplateService.LinkTemplateError] indicating
      *         the error that occurred during the operation, or [Unit] upon successful linking.
      */
-    fun linkTemplate(actor: Actor, id: UUID): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    fun linkTemplate(actor: Actor, id: UUID): GradewayResult<Unit, PermissionTemplateService.LinkTemplateError>
 
     /**
      * Links the specified permission template entity to the current entity.
      *
      * @param actor The actor performing the operation.
      * @param entity The [PermissionTemplateEntity] instance representing the template to be linked.
-     * @return A [GradewayResult] containing either a [PermissionService.LinkTemplateError] in case of a failure,
+     * @return A [GradewayResult] containing either a [PermissionTemplateService.LinkTemplateError] in case of a failure,
      *         or [Unit] upon successful linking.
      */
     fun linkTemplate(
         actor: Actor,
         entity: PermissionTemplateEntity,
-    ): GradewayResult<Unit, PermissionService.LinkTemplateError>
+    ): GradewayResult<Unit, PermissionTemplateService.LinkTemplateError>
 
     /**
      * Removes the link between a permission template, identified by the specified unique identifier,
@@ -60,23 +60,23 @@ interface PermissionTemplateReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the permission template to be unlinked.
-     * @return An instance of [GradewayResult], containing either a [PermissionService.UnlinkTemplateError]
+     * @return An instance of [GradewayResult], containing either a [PermissionTemplateService.UnlinkTemplateError]
      *         indicating the reason for failure, or [Unit] upon successful removal.
      */
-    fun unlinkTemplate(actor: Actor, id: UUID): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    fun unlinkTemplate(actor: Actor, id: UUID): GradewayResult<Unit, PermissionTemplateService.UnlinkTemplateError>
 
     /**
      * Removes the link between the specified permission template entity and the current entity.
      *
      * @param actor The actor performing the operation.
      * @param entity The [PermissionTemplateEntity] instance representing the template to be unlinked.
-     * @return A [GradewayResult] containing a [PermissionService.UnlinkTemplateError] if the operation fails, or
+     * @return A [GradewayResult] containing a [PermissionTemplateService.UnlinkTemplateError] if the operation fails, or
      *         [Unit] if the removal was successful.
      */
     fun unlinkTemplate(
         actor: Actor,
         entity: PermissionTemplateEntity,
-    ): GradewayResult<Unit, PermissionService.UnlinkTemplateError>
+    ): GradewayResult<Unit, PermissionTemplateService.UnlinkTemplateError>
 
     /**
      * Applies a permission template, identified by the specified unique identifier, to the current entity,
@@ -84,11 +84,11 @@ interface PermissionTemplateReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the permission template to be applied.
-     * @return An instance of [GradewayResult], containing either a [PermissionService.ApplyTemplateError] indicating
+     * @return An instance of [GradewayResult], containing either a [PermissionTemplateService.ApplyTemplateError] indicating
      *         the error that occurred during the operation, or a [Boolean] indicating whether the template
      *         was applied successfully.
      */
-    fun applyTemplate(actor: Actor, id: UUID): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    fun applyTemplate(actor: Actor, id: UUID): GradewayResult<Boolean, PermissionTemplateService.ApplyTemplateError>
 
     /**
      * Applies the specified permission template entity to the current entity, copying its permissions
@@ -96,13 +96,13 @@ interface PermissionTemplateReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param entity The [PermissionTemplateEntity] instance representing the template to be applied.
-     * @return A [GradewayResult] containing either a [PermissionService.ApplyTemplateError] in case of a failure,
+     * @return A [GradewayResult] containing either a [PermissionTemplateService.ApplyTemplateError] in case of a failure,
      *         or a [Boolean] indicating whether the template was applied successfully.
      */
     fun applyTemplate(
         actor: Actor,
         entity: PermissionTemplateEntity,
-    ): GradewayResult<Boolean, PermissionService.ApplyTemplateError>
+    ): GradewayResult<Boolean, PermissionTemplateService.ApplyTemplateError>
 
     /**
      * Revokes a permission template, identified by the specified unique identifier, from the current entity,
@@ -110,11 +110,11 @@ interface PermissionTemplateReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param id The unique identifier of the permission template to be revoked.
-     * @return An instance of [GradewayResult], containing either a [PermissionService.RevokeTemplateError] indicating
+     * @return An instance of [GradewayResult], containing either a [PermissionTemplateService.RevokeTemplateError] indicating
      *         the error that occurred during the operation, or a [Boolean] indicating whether the template
      *         was revoked successfully.
      */
-    fun revokeTemplate(actor: Actor, id: UUID): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    fun revokeTemplate(actor: Actor, id: UUID): GradewayResult<Boolean, PermissionTemplateService.RevokeTemplateError>
 
     /**
      * Revokes the specified permission template entity from the current entity, undoing a previous
@@ -122,11 +122,11 @@ interface PermissionTemplateReference<TReference> {
      *
      * @param actor The actor performing the operation.
      * @param entity The [PermissionTemplateEntity] instance representing the template to be revoked.
-     * @return A [GradewayResult] containing either a [PermissionService.RevokeTemplateError] in case of a failure,
+     * @return A [GradewayResult] containing either a [PermissionTemplateService.RevokeTemplateError] in case of a failure,
      *         or a [Boolean] indicating whether the template was revoked successfully.
      */
     fun revokeTemplate(
         actor: Actor,
         entity: PermissionTemplateEntity,
-    ): GradewayResult<Boolean, PermissionService.RevokeTemplateError>
+    ): GradewayResult<Boolean, PermissionTemplateService.RevokeTemplateError>
 }
