@@ -460,7 +460,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                     }
 
                     requestConfirmation(source, context, gradeway, rootLiteral) {
-                        gradeway.permissions.deleteTemplate(actor, template.id.value)
+                        gradeway.permissions.deleteTemplate(actor, template.id)
                             .onFailure { error ->
                                 if (context.sendIfCancelled(source, error)) return@requestConfirmation
                                 if (error is DeleteTemplateError.EntityNotFound) {

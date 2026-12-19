@@ -113,8 +113,8 @@ constructs and owns. It creates every `Common*` implementation of a `core-api` i
 over the platform's own config type (`BukkitPlatformConfig`, `VelocityPlatformConfig`, etc. - see
 `ConfigManager<TPlatformConfig>`). They are created once per `CommonGradeway` and survive `unload()`, so anything a
 manager or service sets up for a load cycle belongs in `load()`/`unload()`, not in `init`. `load()` registers the
-instance in `GradewayProvider` (`core-api`), which backs `Gradeway.getOrNull()`/`getOrThrow()` and is how database
-entities reach their services; `unload()` or a failed `load()` unregisters it. `register`/`unregister` are marked
+instance in `GradewayProvider` (`core-api`), which backs `Gradeway.getOrNull()`/`getOrThrow()` for plugin
+developers; `unload()` or a failed `load()` unregisters it. `register`/`unregister` are marked
 `@InternalGradewayApi`. Drivers get their `gradeway` from the driver manager right before `Driver.load()`, so they can't
 use it in their constructor or property initializers.
 
@@ -137,11 +137,21 @@ introducing exceptions or nullable-return error signaling. Never call `fail`/`bi
 ### Persistence
 
 Exposed (`org.jetbrains.exposed`) DAO/DSL over JDBC. Tables live in
-`core-common/.../database/models/**`, one file per entity, generally paired with a "reference"
-type in `core-api/.../reference/` (e.g. `RoleReference`) used to pass around an identity without pulling in the full
+`core-common/.../database/models/**`, one file per entity holding the table and its `*Row` DAO class, generally
+paired with a "reference" type in `core-api/.../reference/` (e.g. `RoleReference`) used to pass around an identity without pulling in the full
 row. Table names are prefixed with `TableConstants.TABLE_PREFIX` from `drivers.toml`. Importing another plugin's data
 is handled by `MigrationManager`/`MigrationStrategy` (registered in `MigrationStrategyRegistry`) - the existing
 `LuckPermsMigrationStrategy` is the reference implementation.
+
+Rows never leave `core-common`. Each `*Row` is wrapped by a `Common*Entity` in `core-common/.../entity/**` that implements
+the `core-api` interface (`row.toApi(gradeway)`). Wrappers extend `CommonEntity`, hold no copied state and compare by row id.
+Services write through `entity.row` and return wrappers; `core-api` must not depend on Exposed.
+
+Services and entity relations are read through `Query` (`core-api/.../query/`), filtered by the `*Fields` objects and
+implemented by `ExposedQuery`; the per-entity queries and their columns are in `core-common/.../query/EntityQueries.kt`. A
+`Query` runs on a virtual thread with its own connection, unless the caller is inside a transaction, which it then joins
+(SQLite only has one connection, so waiting for another would hang). Code in `core-common` reads relations with `loaded()`,
+which always runs on the calling thread.
 
 ### Commands
 

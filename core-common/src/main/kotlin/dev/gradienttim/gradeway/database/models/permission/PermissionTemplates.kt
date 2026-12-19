@@ -4,12 +4,8 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.permission
 
-import dev.gradienttim.gradeway.Gradeway
-import dev.gradienttim.gradeway.audit.Actor
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
-import dev.gradienttim.gradeway.services.PermissionService
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
@@ -29,10 +25,10 @@ object PermissionTemplatesTable : UUIDTable(name = TableConstants.PERMISSION_TEM
     val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }
 }
 
-class DatabasePermissionTemplateEntity(id: EntityID<UUID>) : UUIDEntity(id), PermissionTemplateEntity {
-    companion object : UUIDEntityClass<DatabasePermissionTemplateEntity>(PermissionTemplatesTable),
-        JsonSerializable<DatabasePermissionTemplateEntity> {
-        override fun serialize(data: DatabasePermissionTemplateEntity): JsonObject = buildJsonObject {
+class PermissionTemplateRow(id: EntityID<UUID>) : UUIDEntity(id) {
+    companion object : UUIDEntityClass<PermissionTemplateRow>(PermissionTemplatesTable),
+        JsonSerializable<PermissionTemplateRow> {
+        override fun serialize(data: PermissionTemplateRow): JsonObject = buildJsonObject {
             put("id", data.id.value.toString())
             put("name", data.name)
             put("assignedTo", data.assignedTo.name)
@@ -40,7 +36,7 @@ class DatabasePermissionTemplateEntity(id: EntityID<UUID>) : UUIDEntity(id), Per
             put("updatedAt", data.updatedAt.toEpochMilli())
         }
 
-        override fun deserialize(json: JsonObject): DatabasePermissionTemplateEntity {
+        override fun deserialize(json: JsonObject): PermissionTemplateRow {
             val id = UUID.fromString(json.getValue("id").jsonPrimitive.content)
 
             return new(id) {
@@ -54,30 +50,9 @@ class DatabasePermissionTemplateEntity(id: EntityID<UUID>) : UUIDEntity(id), Per
         }
     }
 
-    override val target by lazy { Target.permissionTemplate(id.value) }
+    var name by PermissionTemplatesTable.name
+    var assignedTo by PermissionTemplatesTable.assignedTo
 
-    internal val permissionService: PermissionService get() = Gradeway.getOrThrow().permissions
-
-    override var name by PermissionTemplatesTable.name
-    override var assignedTo by PermissionTemplatesTable.assignedTo
-
-    override var createdAt by PermissionTemplatesTable.createdAt
-    override var updatedAt by PermissionTemplatesTable.updatedAt
-
-    override val permissions by DatabasePermissionTemplatePermissionEntity referrersOn
-            PermissionTemplatePermissionsTable.templateId
-
-    override fun setName(actor: Actor, name: String) =
-        permissionService.setTemplateName(actor, this, name)
-
-    override fun setAssignedTo(actor: Actor, assignedTo: PermissionTemplateEntity.AssignedTo) =
-        permissionService.setTemplateAssignedTo(actor, this, assignedTo)
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("id", id.value.toString())
-        put("name", name)
-        put("assignedTo", assignedTo.name)
-        put("createdAt", createdAt.toEpochMilli())
-        put("updatedAt", updatedAt.toEpochMilli())
-    }
+    var createdAt by PermissionTemplatesTable.createdAt
+    var updatedAt by PermissionTemplatesTable.updatedAt
 }

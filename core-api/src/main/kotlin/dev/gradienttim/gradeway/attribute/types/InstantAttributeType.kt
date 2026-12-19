@@ -19,5 +19,6 @@ object InstantAttributeType : AttributeType<Instant>() {
         val millis = value.toLongOrNull() ?: return null
         return Instant.ofEpochMilli(millis)
     }
+
     override fun fallback(attributeKey: Key): Instant = Instant.now()
 }

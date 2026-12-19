@@ -11,18 +11,20 @@ import dev.gradienttim.gradeway.audit.AuditRecorder
 import dev.gradienttim.gradeway.audit.audited
 import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.database.models.player.PlayersTable
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleParentEntity
+import dev.gradienttim.gradeway.database.models.role.RoleParentRow
 import dev.gradienttim.gradeway.database.models.role.RoleParentsTable
+import dev.gradienttim.gradeway.database.models.role.RoleRow
 import dev.gradienttim.gradeway.database.models.role.RolesTable
-import dev.gradienttim.gradeway.entity.role.RoleEntity
-import dev.gradienttim.gradeway.entity.role.RoleParentEntity
+import dev.gradienttim.gradeway.entity.role.*
 import dev.gradienttim.gradeway.event.fireCancellable
 import dev.gradienttim.gradeway.events.role.*
 import dev.gradienttim.gradeway.extensions.eqUuidStr
 import dev.gradienttim.gradeway.extensions.isIntegrityConstraintViolation
 import dev.gradienttim.gradeway.extensions.isNameValid
 import dev.gradienttim.gradeway.messaging.payloads.*
+import dev.gradienttim.gradeway.query.Query
+import dev.gradienttim.gradeway.query.loaded
+import dev.gradienttim.gradeway.query.roleQuery
 import dev.gradienttim.gradeway.spec.RoleCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import dev.gradienttim.gradeway.utilities.result.onSuccess
@@ -30,6 +32,7 @@ import dev.gradienttim.gradeway.utilities.result.resulted
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -46,11 +49,13 @@ class CommonRoleService(
         gradeway.messaging.subscribe { payload -> invalidateWeightFor(payload) }
     }
 
+    override fun query(): Query<RoleEntity> = gradeway.roleQuery()
+
     override fun create(
         actor: Actor,
         name: String,
         builder: RoleCreateSpec.() -> Unit,
-    ): GradewayResult<DatabaseRoleEntity, RoleService.CreateRoleError> =
+    ): GradewayResult<CommonRoleEntity, RoleService.CreateRoleError> =
         gradeway.audited<_, RoleService.CreateRoleError>(
             actor = actor,
             onException = { throwable ->
@@ -67,13 +72,13 @@ class CommonRoleService(
                 fail(RoleService.CreateRoleError.InvalidName)
             }
             transaction(gradeway.database) {
-                DatabaseRoleEntity.new {
+                RoleRow.new {
                     this.name = spec.name
                     this.weight = spec.weight
                     this.isDefault = spec.isDefault
-                }.also {
+                }.toApi(gradeway).also {
                     audit.created(it)
-                    audit.emit(RoleCreatedEvent(actor, it.id.value, it.name, it.weight, it.isDefault))
+                    audit.emit(RoleCreatedEvent(actor, it.id, it.name, it.weight, it.isDefault))
                 }
             }
         }
@@ -87,12 +92,12 @@ class CommonRoleService(
             fireCancellable(gradeway, RoleDeleteEvent(actor, entity), RoleService.DeleteRoleError.Cancelled)
             transaction(gradeway.database) {
                 audit.deleted(entity)
-                audit.emit(RoleDeletedEvent(actor, entity.id.value, entity.name))
+                audit.emit(RoleDeletedEvent(actor, entity.id, entity.name))
                 // Not left to ON DELETE actions: SQL Server rejects them here (multiple cascade paths to
                 // player_roles, and two cascading self-references from role_parents).
                 PlayersTable.update({ PlayersTable.primaryRoleId eq entity.id }) { it[primaryRoleId] = null }
                 RoleParentsTable.deleteWhere { parentId eq entity.id }
-                entity.delete()
+                entity.row.delete()
             }
         }
 
@@ -127,16 +132,16 @@ class CommonRoleService(
             if (entity.name == name) {
                 fail(RoleService.SetNameError.NameAlreadySet)
             }
-            if (entity !is DatabaseRoleEntity) {
-                val throwable = Throwable("Entity is not a type of DatabaseRoleEntity")
+            if (entity !is CommonRoleEntity) {
+                val throwable = Throwable("Entity is not a type of CommonRoleEntity")
                 fail(RoleService.SetNameError.Unexpected(throwable))
             }
             fireCancellable(gradeway, RoleRenameEvent(actor, entity, name), RoleService.SetNameError.Cancelled)
             transaction(gradeway.database) {
                 val before = entity.snapshot()
-                audit.emit(RoleRenamedEvent(actor, entity.id.value, entity.name, name))
-                entity.name = name
-                val flushed = entity.flush()
+                audit.emit(RoleRenamedEvent(actor, entity.id, entity.name, name))
+                entity.row.name = name
+                val flushed = entity.row.flush()
                 audit.updated(entity, before)
                 flushed
             }
@@ -168,8 +173,8 @@ class CommonRoleService(
         weight: Int,
     ): GradewayResult<Boolean, RoleService.SetWeightError> =
         gradeway.audited<_, RoleService.SetWeightError>(actor, RoleService.SetWeightError::Unexpected) { audit ->
-            if (entity !is DatabaseRoleEntity) {
-                val throwable = Throwable("Entity is not a type of DatabaseRoleEntity")
+            if (entity !is CommonRoleEntity) {
+                val throwable = Throwable("Entity is not a type of CommonRoleEntity")
                 fail(RoleService.SetWeightError.Unexpected(throwable))
             }
             fireCancellable(
@@ -179,9 +184,9 @@ class CommonRoleService(
             )
             transaction(gradeway.database) {
                 val before = entity.snapshot()
-                audit.emit(RoleWeightChangedEvent(actor, entity.id.value, entity.weight, weight))
-                entity.weight = weight
-                val flushed = entity.flush()
+                audit.emit(RoleWeightChangedEvent(actor, entity.id, entity.weight, weight))
+                entity.row.weight = weight
+                val flushed = entity.row.flush()
                 audit.updated(entity, before)
                 flushed
             }
@@ -202,7 +207,7 @@ class CommonRoleService(
     }
 
     override fun getEffectiveWeight(entity: RoleEntity): Int {
-        return getEffectiveWeight(entity.id.value)
+        return getEffectiveWeight(entity.id)
     }
 
     override fun getEffectiveWeight(idOrName: String): Int {
@@ -236,22 +241,22 @@ class CommonRoleService(
         gradeway.caches.roleEffectiveWeights.invalidate(roleId)
     }
 
-    override fun findById(id: UUID): DatabaseRoleEntity? {
+    override fun findById(id: UUID): CommonRoleEntity? {
         return transaction {
-            DatabaseRoleEntity.findById(id)
+            RoleRow.findById(id)?.toApi(gradeway)
         }
     }
 
-    override fun findByName(name: String): DatabaseRoleEntity? {
+    override fun findByName(name: String): CommonRoleEntity? {
         if (!name.isNameValid(TableConstants.ROLES_TABLE_MAX_NAME_LENGTH)) {
             return null
         }
         return transaction(gradeway.database) {
-            DatabaseRoleEntity.find { RolesTable.name eq name }.limit(1).firstOrNull()
+            RoleRow.find { RolesTable.name eq name }.limit(1).firstOrNull()?.toApi(gradeway)
         }
     }
 
-    override fun findByIdOrName(value: String): DatabaseRoleEntity? {
+    override fun findByIdOrName(value: String): CommonRoleEntity? {
         if (
             value.length <= TableConstants.ROLES_TABLE_MAX_NAME_LENGTH &&
             !value.isNameValid(TableConstants.ROLES_TABLE_MAX_NAME_LENGTH)
@@ -259,9 +264,9 @@ class CommonRoleService(
             return null
         }
         return transaction(gradeway.database) {
-            DatabaseRoleEntity.find {
+            RoleRow.find {
                 (RolesTable.id eqUuidStr value) or (RolesTable.name eq value)
-            }.limit(1).firstOrNull()
+            }.limit(1).firstOrNull()?.toApi(gradeway)
         }
     }
 
@@ -274,20 +279,20 @@ class CommonRoleService(
     override fun existsByIdOrName(value: String): Boolean =
         findByIdOrName(value) != null
 
-    override fun getDefaultRole(): DatabaseRoleEntity? {
+    override fun getDefaultRole(): CommonRoleEntity? {
         return transaction(gradeway.database) {
-            DatabaseRoleEntity.find { RolesTable.isDefault eq true }
+            RoleRow.find { RolesTable.isDefault eq true }
                 .orderBy(RolesTable.weight to SortOrder.DESC, RolesTable.name to SortOrder.ASC)
                 .limit(1)
-                .firstOrNull()
+                .firstOrNull()?.toApi(gradeway)
         }
     }
 
-    override fun getDefaultRoles(): List<DatabaseRoleEntity> {
+    override fun getDefaultRoles(): List<CommonRoleEntity> {
         return transaction(gradeway.database) {
-            DatabaseRoleEntity.find { RolesTable.isDefault eq true }
+            RoleRow.find { RolesTable.isDefault eq true }
                 .orderBy(RolesTable.weight to SortOrder.DESC, RolesTable.name to SortOrder.ASC)
-                .toList()
+                .map { it.toApi(gradeway) }
         }
     }
 
@@ -303,7 +308,7 @@ class CommonRoleService(
             transaction(gradeway.database) {
                 val current = RolesTable
                     .select(RolesTable.isDefault)
-                    .where { RolesTable.id eq role.id.value }
+                    .where { RolesTable.id eq role.id }
                     .firstOrNull()
                     ?.get(RolesTable.isDefault)
                     ?: fail(RoleService.SetDefaultFlagError.EntityNotFound)
@@ -316,8 +321,8 @@ class CommonRoleService(
                     RoleService.SetDefaultFlagError.Cancelled,
                 )
 
-                auditDefaultChanges(actor, audit, RolesTable.id eq role.id.value) {
-                    RolesTable.update({ RolesTable.id eq role.id.value }) { it[this.isDefault] = isDefault }
+                auditDefaultChanges(gradeway, actor, audit, RolesTable.id eq role.id) {
+                    RolesTable.update({ RolesTable.id eq role.id }) { it[this.isDefault] = isDefault }
                 }
             }
         }
@@ -342,7 +347,7 @@ class CommonRoleService(
                     .select(RolesTable.id)
                     .where { RolesTable.isDefault eq true }
                     .map { it[RolesTable.id].value }
-                if (defaultRoleIds == listOf(role.id.value)) {
+                if (defaultRoleIds == listOf(role.id)) {
                     fail(RoleService.SetDefaultError.AlreadyDefault)
                 }
                 fireCancellable(
@@ -351,10 +356,10 @@ class CommonRoleService(
                     RoleService.SetDefaultError.Cancelled,
                 )
 
-                val affected = (RolesTable.isDefault eq true) or (RolesTable.id eq role.id.value)
-                auditDefaultChanges(actor, audit, affected) {
+                val affected = (RolesTable.isDefault eq true) or (RolesTable.id eq role.id)
+                auditDefaultChanges(gradeway, actor, audit, affected) {
                     RolesTable.update({ RolesTable.isDefault eq true }) { it[isDefault] = false }
-                    val updated = RolesTable.update({ RolesTable.id eq role.id.value }) { it[isDefault] = true }
+                    val updated = RolesTable.update({ RolesTable.id eq role.id }) { it[isDefault] = true }
                     if (updated == 0) {
                         fail(RoleService.SetDefaultError.EntityNotFound)
                     }
@@ -385,7 +390,7 @@ class CommonRoleService(
                     RoleService.ClearDefaultError.Cancelled,
                 )
 
-                auditDefaultChanges(actor, audit, RolesTable.isDefault eq true) {
+                auditDefaultChanges(gradeway, actor, audit, RolesTable.isDefault eq true) {
                     val cleared = RolesTable.update({ RolesTable.isDefault eq true }) { it[isDefault] = false }
                     if (cleared == 0) {
                         fail(RoleService.ClearDefaultError.NoDefaultRole)
@@ -403,10 +408,10 @@ class CommonRoleService(
         role: RoleEntity,
         visitedRoleIds: MutableSet<UUID> = mutableSetOf()
     ): Boolean {
-        if (!visitedRoleIds.add(role.id.value)) {
+        if (!visitedRoleIds.add(role.id)) {
             return false
         }
-        return role.parents.any { roleParentEntity ->
+        return role.parents.loaded().any { roleParentEntity ->
             roleParentEntity.parentId == candidateAncestor.id ||
                     isAncestorOf(candidateAncestor, roleParentEntity.parent, visitedRoleIds)
         }
@@ -447,17 +452,17 @@ class CommonRoleService(
                 }
                 fireCancellable(gradeway, RoleParentAddEvent(actor, role, parent), RoleService.AddParentError.Cancelled)
 
-                DatabaseRoleParentEntity.new {
-                    this.parentId = parent.id
-                    this.childId = role.id
-                }.also {
+                RoleParentRow.new {
+                    this.parentId = EntityID(parent.id, RolesTable)
+                    this.childId = EntityID(role.id, RolesTable)
+                }.toApi(gradeway).also {
                     audit.created(it)
-                    audit.emit(RoleParentAddedEvent(actor, role.id.value, parent.id.value))
+                    audit.emit(RoleParentAddedEvent(actor, role.id, parent.id))
                 }
             }
         }.onSuccess {
             gradeway.messaging.publish(
-                RoleParentChangedPayload(role.id.value.toString(), parent.id.value.toString(), MessagingAction.CREATED)
+                RoleParentChangedPayload(role.id.toString(), parent.id.toString(), MessagingAction.CREATED)
             )
         }
 
@@ -510,12 +515,12 @@ class CommonRoleService(
     ): GradewayResult<Unit, RoleService.RemoveParentError> =
         gradeway.audited<_, RoleService.RemoveParentError>(actor, RoleService.RemoveParentError::Unexpected) { audit ->
             transaction(gradeway.database) {
-                val roleParentEntity = role.parents.find { it.parentId == parent.id }
+                val roleParentEntity = role.parents.loaded().find { it.parentId == parent.id }
                 if (roleParentEntity == null) {
                     fail(RoleService.RemoveParentError.NotParent)
                 }
-                if (roleParentEntity !is DatabaseRoleParentEntity) {
-                    val throwable = Throwable("Entity is not a type of DatabaseRoleParentEntity")
+                if (roleParentEntity !is CommonRoleParentEntity) {
+                    val throwable = Throwable("Entity is not a type of CommonRoleParentEntity")
                     fail(RoleService.RemoveParentError.Unexpected(throwable))
                 }
                 fireCancellable(
@@ -525,15 +530,15 @@ class CommonRoleService(
                 )
                 try {
                     audit.deleted(roleParentEntity)
-                    audit.emit(RoleParentRemovedEvent(actor, role.id.value, parent.id.value))
-                    roleParentEntity.delete()
+                    audit.emit(RoleParentRemovedEvent(actor, role.id, parent.id))
+                    roleParentEntity.row.delete()
                 } catch (throwable: Throwable) {
                     fail(RoleService.RemoveParentError.Unexpected(throwable))
                 }
             }
         }.onSuccess {
             gradeway.messaging.publish(
-                RoleParentChangedPayload(role.id.value.toString(), parent.id.value.toString(), MessagingAction.DELETED)
+                RoleParentChangedPayload(role.id.toString(), parent.id.toString(), MessagingAction.DELETED)
             )
         }
 
@@ -812,20 +817,21 @@ class CommonRoleService(
  * roles are loaded and snapshotted first, then refreshed from the database after [block] ran.
  */
 private inline fun <T> auditDefaultChanges(
+    gradeway: CommonGradeway<*>,
     actor: Actor,
     audit: AuditRecorder,
     where: Op<Boolean>,
     block: () -> T,
 ): T {
-    val roles = DatabaseRoleEntity.find(where).toList()
+    val roles = RoleRow.find(where).map { it.toApi(gradeway) }
     val before = roles.associateWith { it.snapshot() }
     val wasDefault = roles.associateWith { it.isDefault }
     val result = block()
     roles.forEach { role ->
-        role.refresh()
+        role.row.refresh()
         audit.updated(role, before.getValue(role))
         if (wasDefault.getValue(role) != role.isDefault) {
-            audit.emit(RoleDefaultChangedEvent(actor, role.id.value, role.isDefault))
+            audit.emit(RoleDefaultChangedEvent(actor, role.id, role.isDefault))
         }
     }
     return result

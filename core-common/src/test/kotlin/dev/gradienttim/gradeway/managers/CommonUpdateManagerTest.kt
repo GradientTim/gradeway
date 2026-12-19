@@ -11,11 +11,7 @@ import dev.gradienttim.gradeway.update.ReleaseSource
 import dev.gradienttim.gradeway.utilities.SemVer
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.concurrent.CompletableFuture
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class CommonUpdateManagerTest {
     private fun sourceOf(version: String) = ReleaseSource {

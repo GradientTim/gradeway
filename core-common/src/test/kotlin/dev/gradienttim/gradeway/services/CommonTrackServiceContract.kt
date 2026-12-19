@@ -14,6 +14,7 @@ import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.track.TrackEntity
 import dev.gradienttim.gradeway.messaging.payloads.*
+import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.services.track.PlayerTrackService
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -52,11 +53,11 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
     }
 
     private fun primaryRoleIdOf(player: PlayerEntity): UUID? =
-        gradeway.players.findById(player.id.value)?.primaryRoleId?.value
+        gradeway.players.findById(player.id)?.primaryRoleId
 
     private fun roleIdsOf(player: PlayerEntity): Set<UUID> {
-        val reloaded = gradeway.players.findById(player.id.value) ?: error("expected player to exist")
-        return transaction(gradeway.database) { reloaded.roles.map { it.roleId.value }.toSet() }
+        val reloaded = gradeway.players.findById(player.id) ?: error("expected player to exist")
+        return transaction(gradeway.database) { reloaded.roles.loaded().map { it.roleId }.toSet() }
     }
 
     @Test
@@ -88,14 +89,14 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         val track = createTrack()
 
-        assertContains(received, TrackChangedPayload(track.id.value.toString(), MessagingAction.CREATED))
+        assertContains(received, TrackChangedPayload(track.id.toString(), MessagingAction.CREATED))
     }
 
     @Test
     fun `findTrackByIdOrSlug resolves both the id and the slug`() {
         val track = createTrack()
 
-        assertEquals(track.id, gradeway.tracks.findTrackByIdOrSlug(track.id.value.toString())?.id)
+        assertEquals(track.id, gradeway.tracks.findTrackByIdOrSlug(track.id.toString())?.id)
         assertEquals(track.id, gradeway.tracks.findTrackByIdOrSlug(track.slug)?.id)
         assertNull(gradeway.tracks.findTrackByIdOrSlug(uniqueName("missing")))
     }
@@ -105,9 +106,9 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         val track = createTrack()
         val newSlug = uniqueName("renamed")
 
-        gradeway.tracks.setSlug(Actor.System, track.id.value, newSlug).getOrElse { error(it.toString()) }
+        gradeway.tracks.setSlug(Actor.System, track.id, newSlug).getOrElse { error(it.toString()) }
 
-        assertEquals(track.id.value, gradeway.tracks.findTrackBySlug(newSlug)?.id?.value)
+        assertEquals(track.id, gradeway.tracks.findTrackBySlug(newSlug)?.id)
         assertNull(gradeway.tracks.findTrackBySlug(track.slug))
     }
 
@@ -145,20 +146,20 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         gradeway.tracks.setSlug(Actor.System, track, uniqueName("renamed")).getOrElse { error(it.toString()) }
 
-        assertContains(received, TrackChangedPayload(track.id.value.toString(), MessagingAction.UPDATED))
+        assertContains(received, TrackChangedPayload(track.id.toString(), MessagingAction.UPDATED))
     }
 
     @Test
     fun `deleteTrack removes the track and its stages`() {
         val role = createRole()
         val track = createTrackWithStages(role)
-        val stage = gradeway.tracks.findStageByRole(track.id.value, role.id.value) ?: error("expected stage")
+        val stage = gradeway.tracks.findStageByRole(track.id, role.id) ?: error("expected stage")
 
         gradeway.tracks.deleteTrack(Actor.System, track.slug).getOrElse { error(it.toString()) }
 
-        assertNull(gradeway.tracks.findTrackById(track.id.value))
-        assertNull(gradeway.tracks.findStageById(stage.id.value))
-        assertTrue(gradeway.roles.existsById(role.id.value))
+        assertNull(gradeway.tracks.findTrackById(track.id))
+        assertNull(gradeway.tracks.findStageById(stage.id))
+        assertTrue(gradeway.roles.existsById(role.id))
     }
 
     @Test
@@ -172,12 +173,12 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
     fun `deleting a role removes its stage from the track`() {
         val role = createRole()
         val track = createTrackWithStages(role)
-        val stage = gradeway.tracks.findStageByRole(track.id.value, role.id.value) ?: error("expected stage")
+        val stage = gradeway.tracks.findStageByRole(track.id, role.id) ?: error("expected stage")
 
-        gradeway.roles.delete(Actor.System, role.id.value).getOrElse { error(it.toString()) }
+        gradeway.roles.delete(Actor.System, role.id).getOrElse { error(it.toString()) }
 
-        assertNull(gradeway.tracks.findStageById(stage.id.value))
-        assertNotNull(gradeway.tracks.findTrackById(track.id.value))
+        assertNull(gradeway.tracks.findStageById(stage.id))
+        assertNotNull(gradeway.tracks.findTrackById(track.id))
     }
 
     @Test
@@ -188,7 +189,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         val track = createTrackWithStages(first, second, third)
 
         listOf(first, second, third).forEachIndexed { position, role ->
-            val stage = gradeway.tracks.findStageByRole(track.id.value, role.id.value) ?: error("expected stage")
+            val stage = gradeway.tracks.findStageByRole(track.id, role.id) ?: error("expected stage")
             assertEquals(position, stage.position)
         }
     }
@@ -198,7 +199,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         val first = createRole()
         val second = createRole()
         val track = createTrackWithStages(first, second)
-        val firstStage = gradeway.tracks.findStageByRole(track.id.value, first.id.value) ?: error("expected stage")
+        val firstStage = gradeway.tracks.findStageByRole(track.id, first.id) ?: error("expected stage")
         gradeway.tracks.removeStage(Actor.System, firstStage).getOrElse { error(it.toString()) }
 
         val third = gradeway.tracks.addStage(Actor.System, track, createRole()).getOrElse { error(it.toString()) }
@@ -234,11 +235,11 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             TrackService.AddStageError.EntityNotFound,
-            gradeway.tracks.addStage(Actor.System, UUID.randomUUID(), role.id.value).errorOrNull()
+            gradeway.tracks.addStage(Actor.System, UUID.randomUUID(), role.id).errorOrNull()
         )
         assertEquals(
             TrackService.AddStageError.TargetNotFound,
-            gradeway.tracks.addStage(Actor.System, track.id.value, UUID.randomUUID()).errorOrNull()
+            gradeway.tracks.addStage(Actor.System, track.id, UUID.randomUUID()).errorOrNull()
         )
     }
 
@@ -249,10 +250,10 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         gradeway.messaging.subscribe { if (it !is EventPayload) received.add(it) }
 
         val stage = gradeway.tracks.addStage(Actor.System, track, createRole()).getOrElse { error(it.toString()) }
-        gradeway.tracks.removeStage(Actor.System, stage.id.value).getOrElse { error(it.toString()) }
+        gradeway.tracks.removeStage(Actor.System, stage.id).getOrElse { error(it.toString()) }
 
-        val trackId = track.id.value.toString()
-        val stageId = stage.id.value.toString()
+        val trackId = track.id.toString()
+        val stageId = stage.id.toString()
         assertContains(received, TrackStageChangedPayload(trackId, stageId, MessagingAction.CREATED))
         assertContains(received, TrackStageChangedPayload(trackId, stageId, MessagingAction.DELETED))
     }
@@ -266,8 +267,8 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
     private fun stageOrderOf(track: TrackEntity, vararg roles: RoleEntity): List<Pair<UUID, Int>> =
         roles.map { role ->
-            val stage = gradeway.tracks.findStageByRole(track.id.value, role.id.value) ?: error("expected stage")
-            role.id.value to stage.position
+            val stage = gradeway.tracks.findStageByRole(track.id, role.id) ?: error("expected stage")
+            role.id to stage.position
         }.sortedBy { it.second }
 
     @Test
@@ -276,13 +277,13 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         val second = createRole()
         val third = createRole()
         val track = createTrackWithStages(first, second, third)
-        val stage = gradeway.tracks.findStageByRole(track.id.value, first.id.value) ?: error("expected stage")
+        val stage = gradeway.tracks.findStageByRole(track.id, first.id) ?: error("expected stage")
 
         val moved = gradeway.tracks.moveStage(Actor.System, stage, 2).getOrElse { error(it.toString()) }
 
         assertEquals(2, moved.position)
         assertEquals(
-            listOf(second.id.value to 0, third.id.value to 1, first.id.value to 2),
+            listOf(second.id to 0, third.id to 1, first.id to 2),
             stageOrderOf(track, first, second, third)
         )
     }
@@ -293,12 +294,12 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         val second = createRole()
         val third = createRole()
         val track = createTrackWithStages(first, second, third)
-        val stage = gradeway.tracks.findStageByRole(track.id.value, third.id.value) ?: error("expected stage")
+        val stage = gradeway.tracks.findStageByRole(track.id, third.id) ?: error("expected stage")
 
-        gradeway.tracks.moveStage(Actor.System, stage.id.value, 0).getOrElse { error(it.toString()) }
+        gradeway.tracks.moveStage(Actor.System, stage.id, 0).getOrElse { error(it.toString()) }
 
         assertEquals(
-            listOf(third.id.value to 0, first.id.value to 1, second.id.value to 2),
+            listOf(third.id to 0, first.id to 1, second.id to 2),
             stageOrderOf(track, first, second, third)
         )
     }
@@ -309,13 +310,13 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         val second = createRole()
         val third = createRole()
         val track = createTrackWithStages(first, second, third)
-        val secondStage = gradeway.tracks.findStageByRole(track.id.value, second.id.value) ?: error("expected stage")
+        val secondStage = gradeway.tracks.findStageByRole(track.id, second.id) ?: error("expected stage")
         gradeway.tracks.removeStage(Actor.System, secondStage).getOrElse { error(it.toString()) }
-        val thirdStage = gradeway.tracks.findStageByRole(track.id.value, third.id.value) ?: error("expected stage")
+        val thirdStage = gradeway.tracks.findStageByRole(track.id, third.id) ?: error("expected stage")
 
         gradeway.tracks.moveStage(Actor.System, thirdStage, 0).getOrElse { error(it.toString()) }
 
-        assertEquals(listOf(third.id.value to 0, first.id.value to 1), stageOrderOf(track, first, third))
+        assertEquals(listOf(third.id to 0, first.id to 1), stageOrderOf(track, first, third))
     }
 
     @Test
@@ -323,7 +324,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         val first = createRole()
         val second = createRole()
         val track = createTrackWithStages(first, second)
-        val stage = gradeway.tracks.findStageByRole(track.id.value, first.id.value) ?: error("expected stage")
+        val stage = gradeway.tracks.findStageByRole(track.id, first.id) ?: error("expected stage")
 
         assertEquals(
             TrackService.MoveStageError.InvalidPosition(2),
@@ -357,7 +358,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         assertContains(
             received,
-            TrackStageChangedPayload(track.id.value.toString(), stage.id.value.toString(), MessagingAction.UPDATED)
+            TrackStageChangedPayload(track.id.toString(), stage.id.toString(), MessagingAction.UPDATED)
         )
     }
 
@@ -370,9 +371,9 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         gradeway.tracks.promotePlayer(Actor.System, player, track).getOrElse { error(it.toString()) }
 
-        assertEquals(first.id.value, primaryRoleIdOf(player))
-        assertContains(roleIdsOf(player), first.id.value)
-        assertEquals(first.id, gradeway.tracks.findPlayersCurrentStage(player.id.value, track.id.value)?.roleId)
+        assertEquals(first.id, primaryRoleIdOf(player))
+        assertContains(roleIdsOf(player), first.id)
+        assertEquals(first.id, gradeway.tracks.findPlayersCurrentStage(player.id, track.id)?.roleId)
     }
 
     @Test
@@ -383,12 +384,12 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         val player = createPlayer()
         gradeway.tracks.promotePlayer(Actor.System, player, track).getOrElse { error(it.toString()) }
 
-        gradeway.tracks.promotePlayer(Actor.System, player.id.value, track.id.value).getOrElse { error(it.toString()) }
+        gradeway.tracks.promotePlayer(Actor.System, player.id, track.id).getOrElse { error(it.toString()) }
 
-        assertEquals(second.id.value, primaryRoleIdOf(player))
+        assertEquals(second.id, primaryRoleIdOf(player))
         val roleIds = roleIdsOf(player)
-        assertContains(roleIds, second.id.value)
-        assertFalse(first.id.value in roleIds)
+        assertContains(roleIds, second.id)
+        assertFalse(first.id in roleIds)
     }
 
     @Test
@@ -399,12 +400,12 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         val track = createTrackWithStages(first, middle, last)
         val player = createPlayer()
         gradeway.tracks.promotePlayer(Actor.System, player, track).getOrElse { error(it.toString()) }
-        val middleStage = gradeway.tracks.findStageByRole(track.id.value, middle.id.value) ?: error("expected stage")
+        val middleStage = gradeway.tracks.findStageByRole(track.id, middle.id) ?: error("expected stage")
         gradeway.tracks.removeStage(Actor.System, middleStage).getOrElse { error(it.toString()) }
 
         gradeway.tracks.promotePlayer(Actor.System, player, track).getOrElse { error(it.toString()) }
 
-        assertEquals(last.id.value, primaryRoleIdOf(player))
+        assertEquals(last.id, primaryRoleIdOf(player))
     }
 
     @Test
@@ -432,7 +433,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             PlayerTrackService.PromotePlayerError.EntityNotFound,
-            gradeway.tracks.promotePlayer(Actor.System, UUID.randomUUID(), track.id.value).errorOrNull()
+            gradeway.tracks.promotePlayer(Actor.System, UUID.randomUUID(), track.id).errorOrNull()
         )
         assertEquals(
             PlayerTrackService.PromotePlayerError.TargetNotFound,
@@ -451,10 +452,10 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
 
         gradeway.tracks.demotePlayer(Actor.System, player, track).getOrElse { error(it.toString()) }
 
-        assertEquals(first.id.value, primaryRoleIdOf(player))
+        assertEquals(first.id, primaryRoleIdOf(player))
         val roleIds = roleIdsOf(player)
-        assertContains(roleIds, first.id.value)
-        assertFalse(second.id.value in roleIds)
+        assertContains(roleIds, first.id)
+        assertFalse(second.id in roleIds)
     }
 
     @Test
@@ -487,8 +488,8 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         gradeway.tracks.promotePlayer(Actor.System, player, track).getOrElse { error(it.toString()) }
         gradeway.tracks.promotePlayer(Actor.System, player, track).getOrElse { error(it.toString()) }
 
-        assertEquals(third.id, gradeway.tracks.findPlayersNextStage(player.id.value, track.id.value)?.roleId)
-        assertEquals(first.id, gradeway.tracks.findPlayersPreviousStage(player.id.value, track.id.value)?.roleId)
+        assertEquals(third.id, gradeway.tracks.findPlayersNextStage(player.id, track.id)?.roleId)
+        assertEquals(first.id, gradeway.tracks.findPlayersPreviousStage(player.id, track.id)?.roleId)
     }
 
     @Test
@@ -503,7 +504,7 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
     }
 
     @Test
-    fun `listPlayerTracks returns every track containing the players primary role sorted by slug`() {
+    fun `queryPlayerTracks returns every track containing the players primary role sorted by slug`() {
         val role = createRole()
         val trackB = gradeway.tracks.createTrack(Actor.System, "b-${UUID.randomUUID().toString().take(8)}")
             .getOrElse { error(it.toString()) }
@@ -515,12 +516,12 @@ abstract class CommonTrackServiceContract(databaseDriver: () -> Driver) {
         val player = createPlayer()
         gradeway.tracks.promotePlayer(Actor.System, player, trackA).getOrElse { error(it.toString()) }
 
-        val reloaded = gradeway.players.findById(player.id.value) ?: error("expected player to exist")
+        val reloaded = gradeway.players.findById(player.id) ?: error("expected player to exist")
         val tracks = transaction(gradeway.database) {
-            gradeway.tracks.listPlayerTracks(reloaded).map { it.id.value }
+            gradeway.tracks.queryPlayerTracks(reloaded).loaded().map { it.id }
         }
 
-        assertEquals(listOf(trackA.id.value, trackB.id.value), tracks)
+        assertEquals(listOf(trackA.id, trackB.id), tracks)
         assertTrue(gradeway.tracks.isPlayerOnTrack(reloaded, trackB))
     }
 }

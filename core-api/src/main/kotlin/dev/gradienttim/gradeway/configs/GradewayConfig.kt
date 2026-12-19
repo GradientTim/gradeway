@@ -6,7 +6,7 @@ package dev.gradienttim.gradeway.configs
 
 import com.akuleshov7.ktoml.annotations.TomlComments
 import kotlinx.serialization.Serializable
-import java.util.Locale
+import java.util.*
 
 @Serializable
 data class GradewayConfig(

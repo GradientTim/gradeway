@@ -6,7 +6,6 @@ package dev.gradienttim.gradeway.entity.track
 
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.role.RoleEntity
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -17,10 +16,10 @@ interface TrackStageEntity : Auditable {
     /**
      * A unique identifier for a `TrackStageEntity`.
      *
-     * This property represents an immutable and unique `EntityID` backed by a `UUID`,
+     * This property represents an immutable and unique `UUID`,
      * which serves as the primary key for identifying a specific track stage in the system.
      */
-    val id: EntityID<UUID>
+    val id: UUID
 
     /**
      * Represents the unique identifier of the track this stage belongs to.
@@ -29,7 +28,7 @@ interface TrackStageEntity : Auditable {
      * and its owning `TrackEntity`. The identifier corresponds to the primary key of the
      * `TrackEntity` within the database.
      */
-    val trackId: EntityID<UUID>
+    val trackId: UUID
 
     /**
      * Represents the unique identifier of the role this stage wraps.
@@ -38,7 +37,7 @@ interface TrackStageEntity : Auditable {
      * and the `RoleEntity` it represents a position for. The identifier corresponds to the
      * primary key of the `RoleEntity` within the database.
      */
-    val roleId: EntityID<UUID>
+    val roleId: UUID
 
     /**
      * Represents the position of a stage within a [TrackEntity], indicating its rank or

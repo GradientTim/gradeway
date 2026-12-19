@@ -58,7 +58,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         gradeway.roles.setWeight(Actor.System, role, 42).getOrElse { error(it.toString()) }
 
-        assertEquals(42, gradeway.roles.getEffectiveWeight(role.id.value))
+        assertEquals(42, gradeway.roles.getEffectiveWeight(role.id))
     }
 
     @Test
@@ -107,7 +107,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             listOf<MessagingPayload>(
-                RoleParentChangedPayload(role.id.value.toString(), parent.id.value.toString(), MessagingAction.CREATED)
+                RoleParentChangedPayload(role.id.toString(), parent.id.toString(), MessagingAction.CREATED)
             ),
             received
         )
@@ -127,61 +127,61 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
     fun `effective weight cache is invalidated by a RoleChangedPayload for that role`() {
         val role = createRole()
         gradeway.roles.setWeight(Actor.System, role, 10).getOrElse { error(it.toString()) }
-        assertEquals(10, gradeway.roles.getEffectiveWeight(role.id.value))
+        assertEquals(10, gradeway.roles.getEffectiveWeight(role.id))
 
         // A direct DAO mutation of a RoleEntity column (unlike a join-row mutation) is itself
         // picked up by Exposed's EntityHook and auto-published as a RoleChangedPayload, so this
         // only confirms the end state rather than an intermediate "still stale" step.
         transaction(gradeway.database) {
-            (role as dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity).weight = 99
+            (role as dev.gradienttim.gradeway.entity.role.CommonRoleEntity).row.weight = 99
         }
-        gradeway.messaging.publish(RoleChangedPayload(role.id.value.toString(), MessagingAction.UPDATED))
+        gradeway.messaging.publish(RoleChangedPayload(role.id.toString(), MessagingAction.UPDATED))
 
-        assertEquals(99, gradeway.roles.getEffectiveWeight(role.id.value))
+        assertEquals(99, gradeway.roles.getEffectiveWeight(role.id))
     }
 
     @Test
     fun `effective weight cache is fully invalidated by a GroupRoleChangedPayload`() {
         val role = createRole()
         gradeway.roles.setWeight(Actor.System, role, 10).getOrElse { error(it.toString()) }
-        assertEquals(10, gradeway.roles.getEffectiveWeight(role.id.value))
+        assertEquals(10, gradeway.roles.getEffectiveWeight(role.id))
 
         transaction(gradeway.database) {
-            (role as dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity).weight = 77
+            (role as dev.gradienttim.gradeway.entity.role.CommonRoleEntity).row.weight = 77
         }
         gradeway.messaging.publish(
             GroupRoleChangedPayload(UUID.randomUUID().toString(), UUID.randomUUID().toString(), MessagingAction.CREATED)
         )
 
-        assertEquals(77, gradeway.roles.getEffectiveWeight(role.id.value))
+        assertEquals(77, gradeway.roles.getEffectiveWeight(role.id))
     }
 
     @Test
     fun `effective weight cache is fully invalidated by a GroupChangedPayload`() {
         val role = createRole()
         gradeway.roles.setWeight(Actor.System, role, 10).getOrElse { error(it.toString()) }
-        assertEquals(10, gradeway.roles.getEffectiveWeight(role.id.value))
+        assertEquals(10, gradeway.roles.getEffectiveWeight(role.id))
 
         transaction(gradeway.database) {
-            (role as dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity).weight = 55
+            (role as dev.gradienttim.gradeway.entity.role.CommonRoleEntity).row.weight = 55
         }
         gradeway.messaging.publish(GroupChangedPayload(UUID.randomUUID().toString(), MessagingAction.UPDATED))
 
-        assertEquals(55, gradeway.roles.getEffectiveWeight(role.id.value))
+        assertEquals(55, gradeway.roles.getEffectiveWeight(role.id))
     }
 
     @Test
     fun `effective weight cache is fully invalidated by a CacheFlushPayload`() {
         val role = createRole()
         gradeway.roles.setWeight(Actor.System, role, 10).getOrElse { error(it.toString()) }
-        assertEquals(10, gradeway.roles.getEffectiveWeight(role.id.value))
+        assertEquals(10, gradeway.roles.getEffectiveWeight(role.id))
 
         transaction(gradeway.database) {
-            (role as dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity).weight = 33
+            (role as dev.gradienttim.gradeway.entity.role.CommonRoleEntity).row.weight = 33
         }
         gradeway.messaging.publish(CacheFlushPayload)
 
-        assertEquals(33, gradeway.roles.getEffectiveWeight(role.id.value))
+        assertEquals(33, gradeway.roles.getEffectiveWeight(role.id))
     }
 
     @Test
@@ -194,7 +194,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
         gradeway.groups.addRoleToGroup(Actor.System, lowGroup, role).getOrElse { error(it.toString()) }
         gradeway.groups.addRoleToGroup(Actor.System, highGroup, role).getOrElse { error(it.toString()) }
 
-        assertEquals(8, gradeway.roles.getEffectiveWeight(role.id.value))
+        assertEquals(8, gradeway.roles.getEffectiveWeight(role.id))
     }
 
     @Test
@@ -203,11 +203,11 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
         val second = createRole()
 
         gradeway.roles.setDefault(Actor.System, first).getOrElse { error(it.toString()) }
-        gradeway.roles.setDefault(Actor.System, second.id.value.toString()).getOrElse { error(it.toString()) }
+        gradeway.roles.setDefault(Actor.System, second.id.toString()).getOrElse { error(it.toString()) }
 
-        assertEquals(second.id.value, gradeway.roles.getDefaultRole()?.id?.value)
-        assertFalse(gradeway.roles.findById(first.id.value)?.isDefault ?: error("expected role"))
-        assertTrue(gradeway.roles.findById(second.id.value)?.isDefault ?: error("expected role"))
+        assertEquals(second.id, gradeway.roles.getDefaultRole()?.id)
+        assertFalse(gradeway.roles.findById(first.id)?.isDefault ?: error("expected role"))
+        assertTrue(gradeway.roles.findById(second.id)?.isDefault ?: error("expected role"))
     }
 
     @Test
@@ -244,7 +244,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
         val role = createRole()
         gradeway.roles.setDefault(Actor.System, role).getOrElse { error(it.toString()) }
 
-        gradeway.roles.delete(Actor.System, role.id.value).getOrElse { error(it.toString()) }
+        gradeway.roles.delete(Actor.System, role.id).getOrElse { error(it.toString()) }
 
         assertNull(gradeway.roles.getDefaultRole())
     }
@@ -252,7 +252,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
     private fun flagAsDefault(vararg roles: RoleEntity) {
         transaction(gradeway.database) {
             roles.forEach { role ->
-                RolesTable.update({ RolesTable.id eq role.id.value }) { it[isDefault] = true }
+                RolesTable.update({ RolesTable.id eq role.id }) { it[isDefault] = true }
             }
         }
     }
@@ -265,7 +265,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
         gradeway.roles.setWeight(Actor.System, high, 5).getOrElse { error(it.toString()) }
         flagAsDefault(low, high)
 
-        assertEquals(high.id.value, gradeway.roles.getDefaultRole()?.id?.value)
+        assertEquals(high.id, gradeway.roles.getDefaultRole()?.id)
     }
 
     @Test
@@ -276,8 +276,8 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         gradeway.roles.setDefault(Actor.System, first).getOrElse { error(it.toString()) }
 
-        assertTrue(gradeway.roles.findById(first.id.value)?.isDefault ?: error("expected role"))
-        assertFalse(gradeway.roles.findById(second.id.value)?.isDefault ?: error("expected role"))
+        assertTrue(gradeway.roles.findById(first.id)?.isDefault ?: error("expected role"))
+        assertFalse(gradeway.roles.findById(second.id)?.isDefault ?: error("expected role"))
     }
 
     @Test
@@ -296,8 +296,8 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
         gradeway.roles.setDefaultFlag(Actor.System, low, true).getOrElse { error(it.toString()) }
         gradeway.roles.setDefaultFlag(Actor.System, high.name, true).getOrElse { error(it.toString()) }
 
-        assertEquals(listOf(high.id.value, low.id.value), gradeway.roles.getDefaultRoles().map { it.id.value })
-        assertEquals(high.id.value, gradeway.roles.getDefaultRole()?.id?.value)
+        assertEquals(listOf(high.id, low.id), gradeway.roles.getDefaultRoles().map { it.id })
+        assertEquals(high.id, gradeway.roles.getDefaultRole()?.id)
     }
 
     @Test
@@ -328,7 +328,7 @@ abstract class CommonRoleServiceContract(databaseDriver: () -> Driver) {
 
         gradeway.roles.setName(Actor.System, role.name, newName).getOrElse { error(it.toString()) }
 
-        assertEquals(role.id.value, gradeway.roles.findByName(newName)?.id?.value)
+        assertEquals(role.id, gradeway.roles.findByName(newName)?.id)
     }
 
     @Test

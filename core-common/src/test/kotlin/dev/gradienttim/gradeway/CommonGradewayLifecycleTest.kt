@@ -133,7 +133,7 @@ class CommonGradewayLifecycleTest {
             val role = gradeway.roles.create(Actor.System, "role").getOrElse { error(it.toString()) }
             role.setName(Actor.System, "renamed").getOrElse { error(it.toString()) }
 
-            assertEquals("renamed", gradeway.caches.suggestions.roles[role.id.value])
+            assertEquals("renamed", gradeway.caches.suggestions.roles[role.id])
         } finally {
             gradeway.disposeTestGradeway()
         }

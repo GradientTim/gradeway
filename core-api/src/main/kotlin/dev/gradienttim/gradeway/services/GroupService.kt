@@ -10,13 +10,10 @@ import dev.gradienttim.gradeway.entity.group.GroupPermissionEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RoleGroupEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
+import dev.gradienttim.gradeway.query.Repository
 import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.spec.GroupCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.core.Expression
-import org.jetbrains.exposed.v1.core.Op
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
 /**
@@ -26,7 +23,7 @@ import java.util.*
  * It also includes methods to manage associations between groups and roles and to set specific
  * properties for groups, such as their names and default weights.
  */
-interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEntity> {
+interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEntity>, Repository<GroupEntity> {
     /**
      * Creates a new group entity with the specified name and optional custom configuration.
      *
@@ -208,36 +205,6 @@ interface GroupService : SharedPermissionService<GroupEntity, GroupPermissionEnt
      * @return The `GroupEntity` associated with the given identifier or name, or `null` if no match is found.
      */
     fun findByIdOrName(value: String): GroupEntity?
-
-    /**
-     * Retrieves a list of `GroupEntity` instances based on the specified criteria.
-     *
-     * @param where An optional lambda function that returns a filtering condition represented as an `Op<Boolean>`.
-     *              If null, no filtering will be applied.
-     * @param orderBy A set of pairs consisting of an `Expression` and a `SortOrder` to define the sorting order
-     *                of the resulting list. Defaults to an empty set, meaning no specific sorting is applied.
-     * @param limit The maximum number of `GroupEntity` instances to retrieve. Defaults to 20.
-     * @return A `SizedIterable` containing the list of retrieved `GroupEntity` instances.
-     */
-    fun list(
-        where: (() -> Op<Boolean>)? = null,
-        orderBy: Set<Pair<Expression<*>, SortOrder>> = emptySet(),
-        limit: Int = 20
-    ): SizedIterable<GroupEntity>
-
-    /**
-     * Retrieves up to 20 groups, without filtering or ordering them.
-     *
-     * @see list
-     */
-    fun list(): SizedIterable<GroupEntity> = list(null)
-
-    /**
-     * Retrieves up to [limit] groups, without filtering or ordering them.
-     *
-     * @see list
-     */
-    fun list(limit: Int): SizedIterable<GroupEntity> = list(null, emptySet(), limit)
 
     /**
      * Associates a role with a group by their respective unique identifiers.

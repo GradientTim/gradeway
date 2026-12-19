@@ -6,7 +6,6 @@ package dev.gradienttim.gradeway.entity.group
 
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.SharedPermissionTemplateEntity
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -23,9 +22,9 @@ interface GroupPermissionTemplateEntity : Auditable, SharedPermissionTemplateEnt
      * permission template. It serves as a link between a group and a predefined set of permissions,
      * enabling efficient management of group permissions by leveraging reusable templates.
      *
-     * The value is an immutable `EntityID` backed by a `UUID`, ensuring uniqueness within the system.
+     * The value is an immutable `UUID`, ensuring uniqueness within the system.
      */
-    val groupId: EntityID<UUID>
+    val groupId: UUID
 
     /**
      * Represents the `GroupEntity` associated with the current permission template.

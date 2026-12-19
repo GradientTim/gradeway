@@ -6,7 +6,6 @@ package dev.gradienttim.gradeway.entity.role
 
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -32,7 +31,7 @@ interface RoleAttributeEntity : Auditable, SharedAttributeEntity {
      * The `roleId` provides a direct reference to the associated role, ensuring that attributes
      * can be tied to specific roles for extensibility and precise association of properties.
      */
-    val roleId: EntityID<UUID>
+    val roleId: UUID
 
     /**
      * Represents the role entity associated with a specific attribute.

@@ -12,15 +12,12 @@ import dev.gradienttim.gradeway.entity.permission.PermissionTemplatePermissionEn
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionTemplateEntity
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.services.PermissionService
 import dev.gradienttim.gradeway.services.PermissionService.CreateTemplateError
 import dev.gradienttim.gradeway.services.PermissionService.DeleteTemplateError
 import dev.gradienttim.gradeway.spec.TemplateCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.core.Expression
-import org.jetbrains.exposed.v1.core.Op
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
 @Suppress("TooManyFunctions", "LargeClass")
@@ -499,32 +496,11 @@ interface TemplatePermissionService {
     ): GradewayResult<Unit, PermissionService.ClearPermissionsFromTemplateError>
 
     /**
-     * Retrieves a list of permission templates, optionally filtered, ordered, and limited.
+     * Creates a query for retrieving and inspecting permission templates.
      *
-     * @param where An optional lambda returning a boolean expression used to filter the results.
-     * @param orderBy A set of column and sort order pairs used to order the results.
-     * @param limit The maximum number of templates to return.
-     * @return A SizedIterable containing the matching PermissionTemplateEntity instances.
+     * @return a query for permission templates
      */
-    fun listTemplates(
-        where: (() -> Op<Boolean>)? = null,
-        orderBy: Set<Pair<Expression<*>, SortOrder>> = emptySet(),
-        limit: Int = 20
-    ): SizedIterable<PermissionTemplateEntity>
-
-    /**
-     * Retrieves up to 20 permission templates, without filtering or ordering them.
-     *
-     * @see listTemplates
-     */
-    fun listTemplates(): SizedIterable<PermissionTemplateEntity> = listTemplates(null)
-
-    /**
-     * Retrieves up to [limit] permission templates, without filtering or ordering them.
-     *
-     * @see listTemplates
-     */
-    fun listTemplates(limit: Int): SizedIterable<PermissionTemplateEntity> = listTemplates(null, emptySet(), limit)
+    fun queryTemplates(): Query<PermissionTemplateEntity>
 
     /**
      * Links a permission template to a role identified by their respective IDs.

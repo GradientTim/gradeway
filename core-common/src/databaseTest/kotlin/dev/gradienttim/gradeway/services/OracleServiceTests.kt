@@ -17,6 +17,9 @@ class OracleEffectiveAttributeTest : CommonEffectiveAttributeContract(OracleData
 class OracleGroupServiceTest : CommonGroupServiceContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker
+class OracleLogServiceTest : CommonLogServiceContract(OracleDatabase::createDatabaseDriver)
+
+@RequiresDocker
 class OraclePermissionInspectorTest : CommonPermissionInspectorContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker
@@ -36,3 +39,9 @@ class OracleTrackServiceTest : CommonTrackServiceContract(OracleDatabase::create
 
 @RequiresDocker
 class OracleIdOrNameLookupTest : IdOrNameLookupContract(OracleDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class OracleExposedQueryTest : ExposedQueryContract(OracleDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class OracleEntityTest : CommonEntityContract(OracleDatabase::createDatabaseDriver)

@@ -30,7 +30,7 @@ class DockerAvailableCondition : ExecutionCondition {
         }
         return ConditionEvaluationResult.disabled(
             "Docker is not available: skipping database tests. Start Docker to run the service tests against real " +
-                "Postgres, MySQL, MariaDB, SQL Server and Oracle servers.",
+                    "Postgres, MySQL, MariaDB, SQL Server and Oracle servers.",
         )
     }
 

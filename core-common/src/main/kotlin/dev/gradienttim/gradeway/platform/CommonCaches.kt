@@ -8,19 +8,24 @@ import com.github.benmanes.caffeine.cache.Caffeine
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.constants.CacheConstants
-import dev.gradienttim.gradeway.database.models.group.DatabaseGroupEntity
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionEntity
-import dev.gradienttim.gradeway.database.models.player.DatabasePlayerEntity
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity
+import dev.gradienttim.gradeway.database.models.group.GroupRow
+import dev.gradienttim.gradeway.database.models.permission.PermissionRow
+import dev.gradienttim.gradeway.database.models.player.PlayerRow
+import dev.gradienttim.gradeway.database.models.role.RoleRow
 import dev.gradienttim.gradeway.entity.SharedAttributeEntity
 import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.entity.group.GroupPermissionEntity
+import dev.gradienttim.gradeway.entity.group.toApi
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
+import dev.gradienttim.gradeway.entity.permission.toApi
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.player.PlayerPermissionEntity
+import dev.gradienttim.gradeway.entity.player.toApi
 import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
+import dev.gradienttim.gradeway.entity.role.toApi
+import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.reference.AttributeReference
 import dev.gradienttim.gradeway.utilities.result.onFailure
 import net.kyori.adventure.key.Key
@@ -36,7 +41,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         .expireAfterWrite(CacheConstants.ENTITY_WRITE_DURATION, TimeUnit.MINUTES)
         .build<UUID, RoleEntity> { id ->
             transaction(gradeway.database) {
-                DatabaseRoleEntity.findById(id) as RoleEntity
+                RoleRow.findById(id)?.toApi(gradeway) as RoleEntity
             }
         }
 
@@ -45,7 +50,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         .expireAfterWrite(CacheConstants.ENTITY_WRITE_DURATION, TimeUnit.MINUTES)
         .build<UUID, GroupEntity> { id ->
             transaction(gradeway.database) {
-                DatabaseGroupEntity.findById(id) as GroupEntity
+                GroupRow.findById(id)?.toApi(gradeway) as GroupEntity
             }
         }
 
@@ -54,7 +59,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         .expireAfterWrite(CacheConstants.ENTITY_WRITE_DURATION, TimeUnit.MINUTES)
         .build<UUID, PlayerEntity> { id ->
             transaction(gradeway.database) {
-                DatabasePlayerEntity.findById(id) as PlayerEntity
+                PlayerRow.findById(id)?.toApi(gradeway) as PlayerEntity
             }
         }
 
@@ -63,7 +68,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         .expireAfterWrite(CacheConstants.ENTITY_WRITE_DURATION, TimeUnit.MINUTES)
         .build<UUID, PermissionEntity> { id ->
             transaction(gradeway.database) {
-                DatabasePermissionEntity.findById(id) as PermissionEntity
+                PermissionRow.findById(id)?.toApi(gradeway) as PermissionEntity
             }
         }
 
@@ -148,7 +153,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         .build<UUID, Map<Key, SharedAttributeEntity>> { id ->
             transaction(gradeway.database) {
                 val player = players.get(id)
-                val activeRoles = player.roles
+                val activeRoles = player.roles.loaded()
                     .filter { it.pausedAt == null && (it.untilAt == null || it.untilAt!! > gradeway.now()) }
                     .map { it.role }
                 resolveEffectiveAttributes(listOf(player) + rolesInPrecedenceOrder(activeRoles))
@@ -160,7 +165,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
             return role.weight
         }
 
-        val groupWeight = role.groups
+        val groupWeight = role.groups.loaded()
             .mapNotNull { roleGroupEntity ->
                 roleGroupEntity.group.defaultWeight.takeIf { it != UNSET_WEIGHT }
             }
@@ -174,7 +179,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
             return player.weight
         }
 
-        val activeRoleWeight = player.roles
+        val activeRoleWeight = player.roles.loaded()
             .filter { it.pausedAt == null && (it.untilAt == null || it.untilAt!! > gradeway.now()) }
             .maxOfOrNull { playerRoleEntity -> resolveEffectiveRoleWeight(playerRoleEntity.role) }
 
@@ -182,9 +187,9 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
     }
 
     private fun resolveEffectiveGroupPermissions(group: GroupEntity): Set<PermissionEntity> {
-        val ownPermissions = group.permissions.filter { it.isEnabled }.map { it.permission }
-        val templatePermissions = group.permissionTemplates.flatMap { groupPermissionTemplate ->
-            groupPermissionTemplate.permissionTemplate.permissions.map { templatePermission ->
+        val ownPermissions = group.permissions.loaded().filter { it.isEnabled }.map { it.permission }
+        val templatePermissions = group.permissionTemplates.loaded().flatMap { groupPermissionTemplate ->
+            groupPermissionTemplate.permissionTemplate.permissions.loaded().map { templatePermission ->
                 templatePermission.permission
             }
         }
@@ -195,20 +200,20 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         role: RoleEntity,
         visitedRoleIds: MutableSet<UUID> = mutableSetOf()
     ): Set<PermissionEntity> {
-        if (!visitedRoleIds.add(role.id.value)) {
+        if (!visitedRoleIds.add(role.id)) {
             return emptySet()
         }
 
-        val ownPermissions = role.permissions.filter { it.isEnabled }.map { it.permission }
-        val templatePermissions = role.permissionTemplates.flatMap { rolePermissionTemplate ->
-            rolePermissionTemplate.permissionTemplate.permissions.map { templatePermission ->
+        val ownPermissions = role.permissions.loaded().filter { it.isEnabled }.map { it.permission }
+        val templatePermissions = role.permissionTemplates.loaded().flatMap { rolePermissionTemplate ->
+            rolePermissionTemplate.permissionTemplate.permissions.loaded().map { templatePermission ->
                 templatePermission.permission
             }
         }
-        val groupPermissions = role.groups.flatMap { roleGroupEntity ->
+        val groupPermissions = role.groups.loaded().flatMap { roleGroupEntity ->
             resolveEffectiveGroupPermissions(roleGroupEntity.group)
         }
-        val parentPermissions = role.parents.flatMap { roleParentEntity ->
+        val parentPermissions = role.parents.loaded().flatMap { roleParentEntity ->
             resolveEffectiveRolePermissions(roleParentEntity.parent, visitedRoleIds)
         }
 
@@ -216,21 +221,21 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
     }
 
     private fun resolveEffectivePlayerPermissions(player: PlayerEntity): Set<PermissionEntity> {
-        val ownPermissions = player.permissions.filter { it.isEnabled }.map { it.permission }
-        val templatePermissions = player.permissionTemplates.flatMap { playerPermissionTemplate ->
-            playerPermissionTemplate.permissionTemplate.permissions.map { templatePermission ->
+        val ownPermissions = player.permissions.loaded().filter { it.isEnabled }.map { it.permission }
+        val templatePermissions = player.permissionTemplates.loaded().flatMap { playerPermissionTemplate ->
+            playerPermissionTemplate.permissionTemplate.permissions.loaded().map { templatePermission ->
                 templatePermission.permission
             }
         }
 
-        val hasExpiredRoles = player.roles.any {
+        val hasExpiredRoles = player.roles.loaded().any {
             it.pausedAt == null && it.untilAt != null && it.untilAt!! <= gradeway.now()
         }
         if (hasExpiredRoles) {
             scheduleExpiredRoleCleanup(player)
         }
 
-        val activeRolePermissions = player.roles
+        val activeRolePermissions = player.roles.loaded()
             .filter { it.pausedAt == null && (it.untilAt == null || it.untilAt!! > gradeway.now()) }
             .flatMap { playerRoleEntity -> resolveEffectiveRolePermissions(playerRoleEntity.role) }
 
@@ -243,7 +248,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
     private fun <TAttributeEntity : SharedAttributeEntity> resolveEffectiveAttributes(
         sources: List<AttributeReference<out TAttributeEntity>>,
     ): Map<Key, TAttributeEntity> = buildMap {
-        sources.forEach { source -> source.attributes.forEach { putIfAbsent(it.key, it) } }
+        sources.forEach { source -> source.attributes.loaded().forEach { putIfAbsent(it.key, it) } }
     }
 
     /**
@@ -257,12 +262,12 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         var level = roots
         while (level.isNotEmpty()) {
             val current = level
-                .filter { visited.add(it.id.value) }
+                .filter { visited.add(it.id) }
                 .sortedWith(
-                    compareByDescending<RoleEntity> { roleEffectiveWeights.get(it.id.value) }.thenBy { it.name },
+                    compareByDescending<RoleEntity> { roleEffectiveWeights.get(it.id) }.thenBy { it.name },
                 )
             ordered += current
-            level = current.flatMap { role -> role.parents.map { it.parent } }
+            level = current.flatMap { role -> role.parents.loaded().map { it.parent } }
         }
         return ordered
     }
@@ -279,7 +284,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         gradeway.scheduler.runTaskLater {
             gradeway.players.removeExpiredRoles(Actor.System, player)
                 .onFailure { error ->
-                    gradeway.logger.error("Failed to remove expired roles for ${player.id.value}: $error")
+                    gradeway.logger.error("Failed to remove expired roles for ${player.id}: $error")
                 }
         }
     }

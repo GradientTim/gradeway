@@ -4,11 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.track
 
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity
+import dev.gradienttim.gradeway.database.models.role.RoleRow
 import dev.gradienttim.gradeway.database.models.role.RolesTable
-import dev.gradienttim.gradeway.entity.track.TrackStageEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.*
 import org.jetbrains.exposed.v1.core.ReferenceOption
@@ -39,17 +37,17 @@ object TrackStagesTable : UUIDTable(name = TableConstants.TRACK_STAGES_TABLE_NAM
     }
 }
 
-class DatabaseTrackStageEntity(id: EntityID<UUID>) : UUIDEntity(id), TrackStageEntity {
-    companion object : UUIDEntityClass<DatabaseTrackStageEntity>(TrackStagesTable),
-        JsonSerializable<DatabaseTrackStageEntity> {
-        override fun serialize(data: DatabaseTrackStageEntity): JsonObject = buildJsonObject {
+class TrackStageRow(id: EntityID<UUID>) : UUIDEntity(id) {
+    companion object : UUIDEntityClass<TrackStageRow>(TrackStagesTable),
+        JsonSerializable<TrackStageRow> {
+        override fun serialize(data: TrackStageRow): JsonObject = buildJsonObject {
             put("id", data.id.value.toString())
             put("trackId", data.trackId.value.toString())
             put("roleId", data.roleId.value.toString())
             put("position", data.position)
         }
 
-        override fun deserialize(json: JsonObject): DatabaseTrackStageEntity {
+        override fun deserialize(json: JsonObject): TrackStageRow {
             val id = UUID.fromString(json.getValue("id").jsonPrimitive.content)
 
             return new(id) {
@@ -68,20 +66,11 @@ class DatabaseTrackStageEntity(id: EntityID<UUID>) : UUIDEntity(id), TrackStageE
         }
     }
 
-    override val target by lazy { Target.trackStage(id.value) }
+    var trackId by TrackStagesTable.trackId
+    var roleId by TrackStagesTable.roleId
 
-    override var trackId by TrackStagesTable.trackId
-    override var roleId by TrackStagesTable.roleId
+    var position by TrackStagesTable.position
 
-    override var position by TrackStagesTable.position
-
-    override val track by DatabaseTrackEntity referencedOn TrackStagesTable.trackId
-    override val role by DatabaseRoleEntity referencedOn TrackStagesTable.roleId
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("id", id.value.toString())
-        put("trackId", trackId.value.toString())
-        put("roleId", roleId.value.toString())
-        put("position", position)
-    }
+    val track by TrackRow referencedOn TrackStagesTable.trackId
+    val role by RoleRow referencedOn TrackStagesTable.roleId
 }

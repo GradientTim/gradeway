@@ -17,6 +17,9 @@ class PostgresEffectiveAttributeTest : CommonEffectiveAttributeContract(Postgres
 class PostgresGroupServiceTest : CommonGroupServiceContract(PostgresDatabase::createDatabaseDriver)
 
 @RequiresDocker
+class PostgresLogServiceTest : CommonLogServiceContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
 class PostgresPermissionInspectorTest : CommonPermissionInspectorContract(PostgresDatabase::createDatabaseDriver)
 
 @RequiresDocker
@@ -36,3 +39,9 @@ class PostgresTrackServiceTest : CommonTrackServiceContract(PostgresDatabase::cr
 
 @RequiresDocker
 class PostgresIdOrNameLookupTest : IdOrNameLookupContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresExposedQueryTest : ExposedQueryContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresEntityTest : CommonEntityContract(PostgresDatabase::createDatabaseDriver)

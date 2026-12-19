@@ -12,7 +12,7 @@ import dev.gradienttim.gradeway.ksp.resolvers.DriverResolver
 
 class GradewayProcessor(
     environment: SymbolProcessorEnvironment,
-): SymbolProcessor {
+) : SymbolProcessor {
     private val driverResolver = DriverResolver(environment)
 
     override fun process(resolver: Resolver): List<KSAnnotated> {

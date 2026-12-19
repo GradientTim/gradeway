@@ -58,7 +58,7 @@ abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
 
         gradeway.groups.delete(Actor.System, group).getOrElse { error(it.toString()) }
 
-        assertEquals(null, gradeway.groups.findById(group.id.value))
+        assertEquals(null, gradeway.groups.findById(group.id))
     }
 
     @Test
@@ -97,8 +97,8 @@ abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
         val name = uniqueName("group")
         val group = gradeway.groups.create(Actor.System, name).getOrElse { error(it.toString()) }
 
-        assertEquals(group.id.value, gradeway.groups.findByIdOrName(group.id.value.toString())?.id?.value)
-        assertEquals(group.id.value, gradeway.groups.findByIdOrName(name)?.id?.value)
+        assertEquals(group.id, gradeway.groups.findByIdOrName(group.id.toString())?.id)
+        assertEquals(group.id, gradeway.groups.findByIdOrName(name)?.id)
     }
 
     @Test
@@ -124,7 +124,7 @@ abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             listOf<MessagingPayload>(
-                GroupRoleChangedPayload(group.id.value.toString(), role.id.value.toString(), MessagingAction.CREATED)
+                GroupRoleChangedPayload(group.id.toString(), role.id.toString(), MessagingAction.CREATED)
             ),
             received
         )
@@ -153,34 +153,29 @@ abstract class CommonGroupServiceContract(databaseDriver: () -> Driver) {
 
         assertEquals(
             listOf<MessagingPayload>(
-                GroupRoleChangedPayload(group.id.value.toString(), role.id.value.toString(), MessagingAction.DELETED)
+                GroupRoleChangedPayload(group.id.toString(), role.id.toString(), MessagingAction.DELETED)
             ),
             received
         )
     }
 
     @Test
-    fun `list respects the limit`() {
+    fun `query respects the limit`() {
         repeat(3) { gradeway.groups.create(Actor.System, uniqueName("group")).getOrElse { error(it.toString()) } }
 
-        // list() returns a lazy SizedIterable that must still be consumed within a transaction.
-        val count = org.jetbrains.exposed.v1.jdbc.transactions.transaction(gradeway.database) {
-            gradeway.groups.list(limit = 2).count()
-        }
+        val count = gradeway.groups.query().limit(2).items().join().size
 
         assertEquals(2, count)
     }
 
     @Test
-    fun `list returns every created group`() {
+    fun `query returns every created group`() {
         val first = gradeway.groups.create(Actor.System, uniqueName("group")).getOrElse { error(it.toString()) }
         val second = gradeway.groups.create(Actor.System, uniqueName("group")).getOrElse { error(it.toString()) }
 
-        val results = org.jetbrains.exposed.v1.jdbc.transactions.transaction(gradeway.database) {
-            gradeway.groups.list().toList()
-        }
+        val results = gradeway.groups.query().items().join()
 
-        assertNotNull(results.find { it.id.value == first.id.value })
-        assertNotNull(results.find { it.id.value == second.id.value })
+        assertNotNull(results.find { it.id == first.id })
+        assertNotNull(results.find { it.id == second.id })
     }
 }

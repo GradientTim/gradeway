@@ -56,7 +56,7 @@ class EventDispatchTest {
         assertEquals(Actor.Console, pre.actor)
 
         val post = firedOf<RoleCreatedEvent>().single()
-        assertEquals(role.id.value, post.roleId)
+        assertEquals(role.id, post.roleId)
         assertEquals(10, post.weight)
         assertEquals(EventOrigin.Local, post.origin)
     }
@@ -101,7 +101,7 @@ class EventDispatchTest {
         gradeway.roles.setName(Actor.System, role, newName).getOrElse { error(it.toString()) }
 
         val renamed = firedOf<RoleRenamedEvent>().single()
-        assertEquals(role.id.value, renamed.roleId)
+        assertEquals(role.id, renamed.roleId)
         assertEquals(name, renamed.from)
         assertEquals(newName, renamed.to)
     }
@@ -114,7 +114,7 @@ class EventDispatchTest {
             .getOrElse { error(it.toString()) }
 
         val assigned = firedOf<PermissionsAssignedEvent>().single()
-        assertEquals(EventSubject.Role(role.id.value), assigned.subject)
+        assertEquals(EventSubject.Role(role.id), assigned.subject)
         assertEquals(mapOf("gradeway.test" to true), assigned.permissions)
     }
 
@@ -155,7 +155,7 @@ class EventDispatchTest {
         gradeway.handleRemoteEvent(relayed.copy(serverId = "other-server"))
 
         val remote = firedOf<RoleCreatedEvent>().single()
-        assertEquals(role.id.value, remote.roleId)
+        assertEquals(role.id, remote.roleId)
         assertEquals(Actor.System, remote.actor)
         assertEquals(EventOrigin.Remote("other-server"), remote.origin)
     }

@@ -4,11 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.player
 
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionTemplateEntity
+import dev.gradienttim.gradeway.database.models.permission.PermissionTemplateRow
 import dev.gradienttim.gradeway.database.models.permission.PermissionTemplatesTable
-import dev.gradienttim.gradeway.entity.player.PlayerPermissionTemplateEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -42,11 +40,10 @@ object PlayerPermissionTemplatesTable : CompositeIdTable(name = TableConstants.P
     }
 }
 
-class DatabasePlayerPermissionTemplateEntity(id: EntityID<CompositeID>) : CompositeEntity(id),
-    PlayerPermissionTemplateEntity {
-    companion object : CompositeEntityClass<DatabasePlayerPermissionTemplateEntity>(PlayerPermissionTemplatesTable),
-        JsonSerializable<DatabasePlayerPermissionTemplateEntity> {
-        override fun serialize(data: DatabasePlayerPermissionTemplateEntity) = buildJsonObject {
+class PlayerPermissionTemplateRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
+    companion object : CompositeEntityClass<PlayerPermissionTemplateRow>(PlayerPermissionTemplatesTable),
+        JsonSerializable<PlayerPermissionTemplateRow> {
+        override fun serialize(data: PlayerPermissionTemplateRow) = buildJsonObject {
             put("playerId", data.playerId.value.toString())
             put("permissionTemplateId", data.permissionTemplateId.value.toString())
         }
@@ -64,17 +61,10 @@ class DatabasePlayerPermissionTemplateEntity(id: EntityID<CompositeID>) : Compos
         }
     }
 
-    override val target by lazy { Target.playerPermissionTemplate(playerId.value, permissionTemplateId.value) }
+    var playerId by PlayerPermissionTemplatesTable.playerId
+    var permissionTemplateId by PlayerPermissionTemplatesTable.permissionTemplateId
 
-    override var playerId by PlayerPermissionTemplatesTable.playerId
-    override var permissionTemplateId by PlayerPermissionTemplatesTable.permissionTemplateId
-
-    override val player by DatabasePlayerEntity referencedOn PlayerPermissionTemplatesTable.playerId
-    override val permissionTemplate by DatabasePermissionTemplateEntity referencedOn
+    val player by PlayerRow referencedOn PlayerPermissionTemplatesTable.playerId
+    val permissionTemplate by PermissionTemplateRow referencedOn
             PlayerPermissionTemplatesTable.permissionTemplateId
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("playerId", playerId.value.toString())
-        put("permissionTemplateId", permissionTemplateId.value.toString())
-    }
 }

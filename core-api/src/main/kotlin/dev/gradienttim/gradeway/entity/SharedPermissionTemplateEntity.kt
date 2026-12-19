@@ -5,7 +5,6 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.entity
 
 import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -20,9 +19,9 @@ interface SharedPermissionTemplateEntity {
      *
      * This property links the `RolePermissionTemplateEntity` to a specific `PermissionTemplateEntity`,
      * allowing roles to reference predefined sets of permissions as templates.
-     * The identifier is stored as an `EntityID` type with a UUID for uniqueness.
+     * The identifier is stored as a `UUID` for uniqueness.
      */
-    val permissionTemplateId: EntityID<UUID>
+    val permissionTemplateId: UUID
 
     /**
      * Represents a permission template associated with a specific role.

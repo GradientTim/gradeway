@@ -5,7 +5,6 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.entity.role
 
 import dev.gradienttim.gradeway.audit.Auditable
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -24,7 +23,7 @@ interface RoleParentEntity : Auditable {
      * in a role-based access control system, where the parent role can pass down
      * attributes or permissions to its child roles.
      */
-    val parentId: EntityID<UUID>
+    val parentId: UUID
 
     /**
      * Represents the identifier of the child's role in a hierarchical relationship.
@@ -34,7 +33,7 @@ interface RoleParentEntity : Auditable {
      * in a role-based access control system, where the child role can inherit attributes
      * or permissions from its parent role.
      */
-    val childId: EntityID<UUID>
+    val childId: UUID
 
     /**
      * Represents the parent's role in a hierarchical relationship between roles.

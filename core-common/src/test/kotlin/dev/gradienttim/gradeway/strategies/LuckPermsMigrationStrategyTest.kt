@@ -12,6 +12,7 @@ import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
+import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import net.kyori.adventure.key.Key
 import java.io.File
@@ -86,7 +87,7 @@ class LuckPermsMigrationStrategyTest {
         val role = gradeway.roles.findByName("admin") ?: error("expected role 'admin' to be imported")
         assertEquals("Steve", player.name)
         val hasRole = org.jetbrains.exposed.v1.jdbc.transactions.transaction(gradeway.database) {
-            player.roles.any { it.roleId == role.id }
+            player.roles.loaded().any { it.roleId == role.id }
         }
         assertTrue(hasRole)
     }
@@ -146,7 +147,7 @@ class LuckPermsMigrationStrategyTest {
         val track = gradeway.tracks.findTrackBySlug("staff") ?: error("expected track 'staff' to be imported")
         listOf("default", "member", "admin").forEachIndexed { position, roleName ->
             val role = gradeway.roles.findByName(roleName) ?: error("expected role '$roleName' to be imported")
-            val stage = gradeway.tracks.findStageByRole(track.id.value, role.id.value)
+            val stage = gradeway.tracks.findStageByRole(track.id, role.id)
                 ?: error("expected stage for role '$roleName'")
             assertEquals(position, stage.position)
         }
@@ -164,7 +165,7 @@ class LuckPermsMigrationStrategyTest {
 
         val track = gradeway.tracks.findTrackBySlug("staff") ?: error("expected track 'staff' to be imported")
         val admin = gradeway.roles.findByName("admin") ?: error("expected role 'admin' to be imported")
-        val stage = gradeway.tracks.findStageByRole(track.id.value, admin.id.value)
+        val stage = gradeway.tracks.findStageByRole(track.id, admin.id)
             ?: error("expected stage for role 'admin'")
         assertEquals(1, stage.position)
     }
@@ -194,7 +195,7 @@ class LuckPermsMigrationStrategyTest {
         val json = exportJson(groups = """{"admin": {"nodes": []}}""", users = "{}")
         strategy.migrate(gzippedExportFile(json)).getOrElse { error(it.toString()) }
 
-        assertFalse(gradeway.roles.existsById(preExistingRole.id.value))
+        assertFalse(gradeway.roles.existsById(preExistingRole.id))
     }
 
     @Test
@@ -205,7 +206,7 @@ class LuckPermsMigrationStrategyTest {
         val json = exportJson(groups = """{"admin": {"nodes": []}}""", users = "{}")
         strategy.migrate(gzippedExportFile(json)).getOrElse { error(it.toString()) }
 
-        assertNull(gradeway.tracks.findTrackById(preExistingTrack.id.value))
+        assertNull(gradeway.tracks.findTrackById(preExistingTrack.id))
     }
 
     @Test

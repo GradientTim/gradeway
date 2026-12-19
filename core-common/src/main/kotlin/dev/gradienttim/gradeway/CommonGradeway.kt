@@ -19,6 +19,8 @@ import dev.gradienttim.gradeway.notification.drivers.discord.DiscordNotification
 import dev.gradienttim.gradeway.notification.drivers.slack.SlackNotificationDriver
 import dev.gradienttim.gradeway.notification.drivers.webhook.WebhookNotificationDriver
 import dev.gradienttim.gradeway.platform.*
+import dev.gradienttim.gradeway.query.Query
+import dev.gradienttim.gradeway.query.fields.PlayerFields
 import dev.gradienttim.gradeway.services.*
 import dev.gradienttim.gradeway.utilities.Store
 import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleError
@@ -32,6 +34,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 
 class CommonGradeway<TPlatformConfig : PlatformConfig>(
@@ -166,6 +169,13 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
 
         caches.suggestions.initialize()
         knownPermissions.seed(knownPermissionSource.collect())
+
+        players.query()
+            .orderBy(PlayerFields.updatedAt)
+            .last()
+            .thenAccept { lastUpdatedPlayer ->
+                println("Last updated player: ${lastUpdatedPlayer?.name}")
+            }
 
         expiredRoleSweepTask = scheduler.runTaskTimer(
             interval = ScheduleConstants.EXPIRED_ROLE_SWEEP_INTERVAL_SECONDS,

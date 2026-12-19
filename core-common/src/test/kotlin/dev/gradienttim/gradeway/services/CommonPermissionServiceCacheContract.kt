@@ -16,6 +16,7 @@ import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.messaging.payloads.RolePermissionsClearedPayload
+import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.*
@@ -58,7 +59,7 @@ abstract class CommonPermissionServiceCacheContract(databaseDriver: () -> Driver
         // Bypasses CommonRoleService.setPermission entirely, so no invalidation is published -
         // if the cache is actually being consulted, this change must not be visible yet.
         transaction(gradeway.database) {
-            role.permissions.first().isEnabled = false
+            role.permissions.loaded().first().isEnabled = false
         }
 
         assertTrue(
@@ -124,7 +125,7 @@ abstract class CommonPermissionServiceCacheContract(databaseDriver: () -> Driver
         gradeway.permissions.clearRolePermissions(Actor.System, role).getOrElse { error(it.toString()) }
 
         assertEquals(
-            listOf<MessagingPayload>(RolePermissionsClearedPayload(role.id.value.toString())),
+            listOf<MessagingPayload>(RolePermissionsClearedPayload(role.id.toString())),
             received,
             "expected exactly one general cleared payload instead of one per removed permission",
         )
@@ -141,7 +142,7 @@ abstract class CommonPermissionServiceCacheContract(databaseDriver: () -> Driver
         // Simulates the bulk-write path (migration/backup import) that bypasses the services and
         // their per-mutation payloads entirely, so it can only rely on an explicit full flush.
         transaction(gradeway.database) {
-            role.permissions.first().isEnabled = false
+            role.permissions.loaded().first().isEnabled = false
         }
         gradeway.messaging.publish(CacheFlushPayload)
 
@@ -156,7 +157,7 @@ abstract class CommonPermissionServiceCacheContract(databaseDriver: () -> Driver
         val permission = "gradeway.test.entityhook"
         val role = createRoleWithPermission(permission)
         val player = createPlayerWithRole(role)
-        val roleId = role.id.value
+        val roleId = role.id
 
         assertTrue(gradeway.permissions.hasEffectivePlayerPermission(player, permission))
 

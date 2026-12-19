@@ -4,9 +4,7 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.role
 
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.entity.role.RoleParentEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -31,15 +29,15 @@ object RoleParentsTable : CompositeIdTable(name = TableConstants.ROLE_PARENTS_TA
     }
 }
 
-class DatabaseRoleParentEntity(id: EntityID<CompositeID>) : CompositeEntity(id), RoleParentEntity {
-    companion object : CompositeEntityClass<DatabaseRoleParentEntity>(RoleParentsTable),
-        JsonSerializable<DatabaseRoleParentEntity> {
-        override fun serialize(data: DatabaseRoleParentEntity): JsonObject = buildJsonObject {
+class RoleParentRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
+    companion object : CompositeEntityClass<RoleParentRow>(RoleParentsTable),
+        JsonSerializable<RoleParentRow> {
+        override fun serialize(data: RoleParentRow): JsonObject = buildJsonObject {
             put("parentId", data.parentId.value.toString())
             put("childId", data.childId.value.toString())
         }
 
-        override fun deserialize(json: JsonObject): DatabaseRoleParentEntity = new {
+        override fun deserialize(json: JsonObject): RoleParentRow = new {
             parentId = EntityID(
                 id = UUID.fromString(json.getValue("parentId").jsonPrimitive.content),
                 table = RolesTable
@@ -52,16 +50,9 @@ class DatabaseRoleParentEntity(id: EntityID<CompositeID>) : CompositeEntity(id),
         }
     }
 
-    override val target by lazy { Target.roleParent(childId.value, parentId.value) }
+    var parentId by RoleParentsTable.parentId
+    var childId by RoleParentsTable.childId
 
-    override var parentId by RoleParentsTable.parentId
-    override var childId by RoleParentsTable.childId
-
-    override val parent by DatabaseRoleEntity referencedOn RoleParentsTable.parentId
-    override val child by DatabaseRoleEntity referencedOn RoleParentsTable.childId
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("childId", childId.value.toString())
-        put("parentId", parentId.value.toString())
-    }
+    val parent by RoleRow referencedOn RoleParentsTable.parentId
+    val child by RoleRow referencedOn RoleParentsTable.childId
 }

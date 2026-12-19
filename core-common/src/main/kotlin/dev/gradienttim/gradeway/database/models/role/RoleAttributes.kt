@@ -4,11 +4,8 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.role
 
-import dev.gradienttim.gradeway.attribute.Attribute
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.database.columns.adventureKey
-import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.*
 import net.kyori.adventure.key.Key
@@ -40,10 +37,10 @@ object RoleAttributesTable : UUIDTable(name = TableConstants.ROLE_ATTRIBUTES_TAB
     }
 }
 
-class DatabaseRoleAttributeEntity(id: EntityID<UUID>) : UUIDEntity(id), RoleAttributeEntity {
-    companion object : UUIDEntityClass<DatabaseRoleAttributeEntity>(RoleAttributesTable),
-        JsonSerializable<DatabaseRoleAttributeEntity> {
-        override fun serialize(data: DatabaseRoleAttributeEntity): JsonObject = buildJsonObject {
+class RoleAttributeRow(id: EntityID<UUID>) : UUIDEntity(id) {
+    companion object : UUIDEntityClass<RoleAttributeRow>(RoleAttributesTable),
+        JsonSerializable<RoleAttributeRow> {
+        override fun serialize(data: RoleAttributeRow): JsonObject = buildJsonObject {
             put("roleId", data.roleId.value.toString())
             put("type", data.type)
             put("key", data.key.asString())
@@ -52,7 +49,7 @@ class DatabaseRoleAttributeEntity(id: EntityID<UUID>) : UUIDEntity(id), RoleAttr
             put("updatedAt", data.updatedAt.toEpochMilli())
         }
 
-        override fun deserialize(json: JsonObject): DatabaseRoleAttributeEntity = new {
+        override fun deserialize(json: JsonObject): RoleAttributeRow = new {
             roleId = EntityID(
                 id = UUID.fromString(json.getValue("roleId").jsonPrimitive.content),
                 table = RolesTable
@@ -67,29 +64,14 @@ class DatabaseRoleAttributeEntity(id: EntityID<UUID>) : UUIDEntity(id), RoleAttr
         }
     }
 
-    override val target by lazy { Target.roleAttribute(id.value) }
+    var roleId by RoleAttributesTable.roleId
 
-    override var roleId by RoleAttributesTable.roleId
+    var type by RoleAttributesTable.type
+    var key by RoleAttributesTable.key
+    var value by RoleAttributesTable.value
 
-    override var type by RoleAttributesTable.type
-    override var key by RoleAttributesTable.key
-    override var value by RoleAttributesTable.value
+    var createdAt by RoleAttributesTable.createdAt
+    var updatedAt by RoleAttributesTable.updatedAt
 
-    override var createdAt by RoleAttributesTable.createdAt
-    override var updatedAt by RoleAttributesTable.updatedAt
-
-    override val role by DatabaseRoleEntity referencedOn RoleAttributesTable.roleId
-
-    override val attribute: Attribute<*>
-        get() = Attribute.createUnsafe(type, key, value)
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("id", id.value.toString())
-        put("roleId", roleId.value.toString())
-        put("type", type)
-        put("key", key.asString())
-        put("value", value)
-        put("createdAt", createdAt.toEpochMilli())
-        put("updatedAt", updatedAt.toEpochMilli())
-    }
+    val role by RoleRow referencedOn RoleAttributesTable.roleId
 }

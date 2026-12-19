@@ -29,12 +29,7 @@ import dev.gradienttim.gradeway.throwables.driver.DriverUnsupportedAdapterThrowa
 import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleError
 import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
 import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
-import org.jetbrains.exposed.v1.core.CharLength
-import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.Expression
-import org.jetbrains.exposed.v1.core.QueryBuilder
-import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.core.greater
+import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.exists

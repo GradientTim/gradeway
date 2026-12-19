@@ -4,12 +4,14 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.extensions
 
-import org.jetbrains.exposed.v1.core.*
+import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.IdTable
+import org.jetbrains.exposed.v1.core.eq
 import java.sql.SQLException
 import java.sql.SQLIntegrityConstraintViolationException
-import java.util.UUID
+import java.util.*
 
 private const val INTEGRITY_CONSTRAINT_VIOLATION_SQL_STATE_CLASS = "23"
 private const val SQLITE_CONSTRAINT_ERROR_CODE = 19

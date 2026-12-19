@@ -6,9 +6,9 @@ package dev.gradienttim.gradeway.reference
 
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.group.GroupEntity
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.services.GroupService
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
 /**
@@ -29,7 +29,7 @@ interface GroupReference<TReference> {
      * or relationships effectively. This property supports lazy iteration and
      * efficient querying of the contained groups.
      */
-    val groups: SizedIterable<TReference>
+    val groups: Query<TReference>
 
     /**
      * Adds a group to the current entity using the specified unique identifier.

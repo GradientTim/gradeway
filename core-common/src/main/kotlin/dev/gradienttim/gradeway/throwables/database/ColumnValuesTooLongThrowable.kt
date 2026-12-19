@@ -10,5 +10,5 @@ class ColumnValuesTooLongThrowable(
     val maxLength: Int,
     val count: Long,
     message: String = "$count row(s) in '$table' have a '$column' longer than $maxLength characters, which the " +
-        "current schema no longer allows. Shorten or delete them, then start Gradeway again."
+            "current schema no longer allows. Shorten or delete them, then start Gradeway again."
 ) : Throwable(message)

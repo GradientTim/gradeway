@@ -16,6 +16,9 @@ import dev.gradienttim.gradeway.managers.BackupManager;
 import dev.gradienttim.gradeway.messaging.MessagingBroker;
 import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload;
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload;
+import dev.gradienttim.gradeway.query.fields.PlayerFields;
+import dev.gradienttim.gradeway.query.fields.PlayerRoleFields;
+import dev.gradienttim.gradeway.query.option.WhereOperator;
 import dev.gradienttim.gradeway.services.RoleService;
 import dev.gradienttim.gradeway.spec.GroupCreateSpec;
 import dev.gradienttim.gradeway.spec.PlayerCreateSpec;
@@ -121,7 +124,7 @@ class JavaApiTest {
         playerSpec.setWeight(30);
         var player = gradeway.getPlayers().create(ACTOR, playerSpec).getOrNull();
         assertNotNull(player);
-        assertEquals(playerSpec.getId(), player.getId().getValue());
+        assertEquals(playerSpec.getId(), player.getId());
         assertEquals(30, player.getWeight());
 
         var templateSpec = new TemplateCreateSpec("template");
@@ -141,8 +144,8 @@ class JavaApiTest {
         assertTrue(gradeway.getRoles().setPermission(ACTOR, role, "java.permission").isSuccess());
         assertTrue(gradeway.getPermissions().setPlayerPermission(ACTOR, player, "java.permission").isSuccess());
         assertTrue(gradeway.getPlayers().addRole(ACTOR, player, role).isSuccess());
-        assertNotNull(gradeway.getGroups().list());
-        assertNotNull(gradeway.getGroups().list(5));
+        assertTrue(gradeway.getGroups().query().limit(5).items().join().isEmpty());
+        assertTrue(player.getRoles().where(PlayerRoleFields.roleId, role.getId()).exists().join());
     }
 
     @Test
@@ -197,5 +200,52 @@ class JavaApiTest {
 
         UUID roleId = UUID.randomUUID();
         assertEquals(new Target("role", roleId), Target.role(roleId));
+    }
+
+    @Test
+    void queriesPlayers() {
+        UUID playerId = UUID.randomUUID();
+        gradeway.getPlayers().create(ACTOR, playerId, "player");
+        gradeway.getPlayers().create(ACTOR, UUID.randomUUID(), "other");
+
+        var player = gradeway.getPlayers().query()
+                .where(PlayerFields.id, playerId)
+                .where(PlayerFields.createdAt, WhereOperator.GREATER_THAN, Instant.EPOCH)
+                .first()
+                .join();
+        var names = gradeway.getPlayers().query()
+                .orderBy(PlayerFields.name)
+                .items()
+                .thenApply(players -> players.stream().map(entity -> entity.getName()).toList())
+                .join();
+
+        assertNotNull(player);
+        assertEquals("player", player.getName());
+        assertEquals(List.of("other", "player"), names);
+    }
+
+    @Test
+    void filtersQueries() {
+        var role = gradeway.getRoles().create(ACTOR, "role").getOrNull();
+        var player = gradeway.getPlayers().create(ACTOR, UUID.randomUUID(), "player").getOrNull();
+        assertNotNull(role);
+        assertNotNull(player);
+        assertTrue(gradeway.getPlayers().addRole(ACTOR, player, role).isSuccess());
+
+        var activeRoles = player.getRoles()
+                .whereAny(group -> group
+                        .whereNull(PlayerRoleFields.untilAt)
+                        .whereGreaterThan(PlayerRoleFields.untilAt, Instant.now()))
+                .count()
+                .join();
+        var found = gradeway.getPlayers().query()
+                .whereStartsWith(PlayerFields.name, "PLAY")
+                .whereBetween(PlayerFields.createdAt, Instant.EPOCH, Instant.now().plusSeconds(60))
+                .orderByDescending(PlayerFields.name)
+                .exists()
+                .join();
+
+        assertEquals(1L, activeRoles);
+        assertTrue(found);
     }
 }

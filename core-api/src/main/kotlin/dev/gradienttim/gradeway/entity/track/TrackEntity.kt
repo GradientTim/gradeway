@@ -5,8 +5,7 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.entity.track
 
 import dev.gradienttim.gradeway.audit.Auditable
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
+import dev.gradienttim.gradeway.query.Query
 import java.time.Instant
 import java.util.*
 
@@ -25,12 +24,12 @@ interface TrackEntity : Auditable {
     /**
      * A unique identifier for a `TrackEntity`.
      *
-     * This property represents an immutable and unique `EntityID` backed by a `UUID`.
+     * This property represents an immutable and unique `UUID`.
      * It serves as the primary key for identifying a specific track within the system.
      * The `id` is essential for establishing relationships between entities and provides
      * a globally unique reference to a `TrackEntity`.
      */
-    val id: EntityID<UUID>
+    val id: UUID
 
     /**
      * Represents a unique, human-readable identifier for a `TrackEntity`.
@@ -64,7 +63,7 @@ interface TrackEntity : Auditable {
     val updatedAt: Instant
 
     /**
-     * Represents a collection of [TrackStageEntity] instances associated with a [TrackEntity].
+     * Queries the [TrackStageEntity] instances associated with a [TrackEntity].
      *
      * This property encapsulates all the stages that are part of a specific track, providing
      * an iterable structure to traverse or manipulate the stages within the track.
@@ -74,5 +73,5 @@ interface TrackEntity : Auditable {
      * hierarchy on the track. The stages are typically ordered by their `position` property
      * to enable progression or navigation through the track.
      */
-    val stages: SizedIterable<TrackStageEntity>
+    val stages: Query<TrackStageEntity>
 }

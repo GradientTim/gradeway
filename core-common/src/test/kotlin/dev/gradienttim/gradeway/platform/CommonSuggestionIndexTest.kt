@@ -8,7 +8,7 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.createTestGradeway
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleEntity
+import dev.gradienttim.gradeway.database.models.role.RoleRow
 import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload
 import dev.gradienttim.gradeway.utilities.result.getOrElse
@@ -29,18 +29,18 @@ class CommonSuggestionIndexTest {
         val roleName = "role-${UUID.randomUUID().toString().take(8)}"
         val role = gradeway.roles.create(Actor.System, roleName).getOrElse { error(it.toString()) }
 
-        assertEquals(roleName, gradeway.caches.suggestions.roles[role.id.value])
+        assertEquals(roleName, gradeway.caches.suggestions.roles[role.id])
     }
 
     @Test
     fun `deleting a role removes it from the suggestion index`() {
         val roleName = "role-${UUID.randomUUID().toString().take(8)}"
         val role = gradeway.roles.create(Actor.System, roleName).getOrElse { error(it.toString()) }
-        assertTrue(gradeway.caches.suggestions.roles.containsKey(role.id.value))
+        assertTrue(gradeway.caches.suggestions.roles.containsKey(role.id))
 
-        gradeway.roles.delete(Actor.System, role.id.value).getOrElse { error(it.toString()) }
+        gradeway.roles.delete(Actor.System, role.id).getOrElse { error(it.toString()) }
 
-        assertFalse(gradeway.caches.suggestions.roles.containsKey(role.id.value))
+        assertFalse(gradeway.caches.suggestions.roles.containsKey(role.id))
     }
 
     @Test
@@ -61,11 +61,11 @@ class CommonSuggestionIndexTest {
         // rename - if the index only relied on per-entity payloads, it would never see it.
         val renamedTo = "renamed-${UUID.randomUUID().toString().take(8)}"
         transaction(gradeway.database) {
-            DatabaseRoleEntity.findById(role.id.value)!!.name = renamedTo
+            RoleRow.findById(role.id)!!.name = renamedTo
         }
 
         gradeway.messaging.publish(CacheFlushPayload)
 
-        assertEquals(renamedTo, gradeway.caches.suggestions.roles[role.id.value])
+        assertEquals(renamedTo, gradeway.caches.suggestions.roles[role.id])
     }
 }

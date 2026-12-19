@@ -8,12 +8,17 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.audited
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.group.DatabaseGroupEntity
+import dev.gradienttim.gradeway.database.models.group.GroupRow
 import dev.gradienttim.gradeway.database.models.group.GroupsTable
-import dev.gradienttim.gradeway.database.models.role.DatabaseRoleGroupEntity
+import dev.gradienttim.gradeway.database.models.role.RoleGroupRow
+import dev.gradienttim.gradeway.database.models.role.RolesTable
+import dev.gradienttim.gradeway.entity.group.CommonGroupEntity
 import dev.gradienttim.gradeway.entity.group.GroupEntity
+import dev.gradienttim.gradeway.entity.group.toApi
+import dev.gradienttim.gradeway.entity.role.CommonRoleGroupEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RoleGroupEntity
+import dev.gradienttim.gradeway.entity.role.toApi
 import dev.gradienttim.gradeway.event.fireCancellable
 import dev.gradienttim.gradeway.events.group.*
 import dev.gradienttim.gradeway.extensions.eqUuidStr
@@ -22,14 +27,16 @@ import dev.gradienttim.gradeway.extensions.isNameValid
 import dev.gradienttim.gradeway.extensions.isUuid
 import dev.gradienttim.gradeway.messaging.payloads.GroupRoleChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingAction
+import dev.gradienttim.gradeway.query.Query
+import dev.gradienttim.gradeway.query.groupQuery
+import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.services.GroupService.*
 import dev.gradienttim.gradeway.spec.GroupCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import dev.gradienttim.gradeway.utilities.result.onSuccess
 import dev.gradienttim.gradeway.utilities.result.resulted
 import org.jetbrains.exposed.v1.core.*
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
-import org.jetbrains.exposed.v1.jdbc.emptySized
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.*
 
@@ -50,12 +57,12 @@ class CommonGroupService(
 
             transaction(gradeway.database) {
                 try {
-                    DatabaseGroupEntity.new {
+                    GroupRow.new {
                         this.name = spec.name
                         this.defaultWeight = spec.defaultWeight
-                    }.also {
+                    }.toApi(gradeway).also {
                         audit.created(it)
-                        audit.emit(GroupCreatedEvent(actor, it.id.value, it.name, it.defaultWeight))
+                        audit.emit(GroupCreatedEvent(actor, it.id, it.name, it.defaultWeight))
                     }
                 } catch (throwable: Throwable) {
                     fail(CreateGroupError.Unexpected(throwable))
@@ -76,16 +83,16 @@ class CommonGroupService(
         entity: GroupEntity,
     ): GradewayResult<Unit, DeleteGroupError> =
         gradeway.audited<_, DeleteGroupError>(actor, DeleteGroupError::Unexpected) { audit ->
-            if (entity !is DatabaseGroupEntity) {
-                val throwable = Throwable("Entity is not a type of DatabaseGroupEntity")
+            if (entity !is CommonGroupEntity) {
+                val throwable = Throwable("Entity is not a type of CommonGroupEntity")
                 fail(DeleteGroupError.Unexpected(throwable))
             }
             fireCancellable(gradeway, GroupDeleteEvent(actor, entity), DeleteGroupError.Cancelled)
 
             transaction(gradeway.database) {
                 audit.deleted(entity)
-                audit.emit(GroupDeletedEvent(actor, entity.id.value, entity.name))
-                entity.delete()
+                audit.emit(GroupDeletedEvent(actor, entity.id, entity.name))
+                entity.row.delete()
             }
         }
 
@@ -120,17 +127,17 @@ class CommonGroupService(
                 fail(SetNameError.NameAlreadySet)
             }
 
-            if (entity !is DatabaseGroupEntity) {
-                val throwable = Throwable("Entity is not a type of DatabaseGroupEntity")
+            if (entity !is CommonGroupEntity) {
+                val throwable = Throwable("Entity is not a type of CommonGroupEntity")
                 fail(SetNameError.Unexpected(throwable))
             }
             fireCancellable(gradeway, GroupRenameEvent(actor, entity, name), SetNameError.Cancelled)
 
             transaction(gradeway.database) {
                 val before = entity.snapshot()
-                audit.emit(GroupRenamedEvent(actor, entity.id.value, entity.name, name))
-                entity.name = name
-                entity.flush()
+                audit.emit(GroupRenamedEvent(actor, entity.id, entity.name, name))
+                entity.row.name = name
+                entity.row.flush()
                 audit.updated(entity, before)
             }
         }
@@ -164,8 +171,8 @@ class CommonGroupService(
                 fail(SetDefaultWeightError.WeightAlreadySet)
             }
 
-            if (entity !is DatabaseGroupEntity) {
-                val throwable = Throwable("Entity is not a type of DatabaseGroupEntity")
+            if (entity !is CommonGroupEntity) {
+                val throwable = Throwable("Entity is not a type of CommonGroupEntity")
                 fail(SetDefaultWeightError.Unexpected(throwable))
             }
             fireCancellable(
@@ -176,9 +183,9 @@ class CommonGroupService(
 
             transaction(gradeway.database) {
                 val before = entity.snapshot()
-                audit.emit(GroupDefaultWeightChangedEvent(actor, entity.id.value, entity.defaultWeight, defaultWeight))
-                entity.defaultWeight = defaultWeight
-                entity.flush()
+                audit.emit(GroupDefaultWeightChangedEvent(actor, entity.id, entity.defaultWeight, defaultWeight))
+                entity.row.defaultWeight = defaultWeight
+                entity.row.flush()
                 audit.updated(entity, before)
             }
         }
@@ -196,7 +203,7 @@ class CommonGroupService(
     override fun findById(id: UUID): GroupEntity? {
         return try {
             transaction(gradeway.database) {
-                DatabaseGroupEntity.findById(id)
+                GroupRow.findById(id)?.toApi(gradeway)
             }
         } catch (throwable: Throwable) {
             gradeway.logger.error("Failed to find group by id '$id': ${throwable.localizedMessage}")
@@ -210,9 +217,9 @@ class CommonGroupService(
         }
         return try {
             transaction(gradeway.database) {
-                DatabaseGroupEntity.find {
+                GroupRow.find {
                     (GroupsTable.id eqUuidStr value) or (GroupsTable.name eq value)
-                }.limit(1).firstOrNull()
+                }.limit(1).firstOrNull()?.toApi(gradeway)
             }
         } catch (throwable: Throwable) {
             gradeway.logger.error("Failed to find group by id or name '$value': ${throwable.localizedMessage}")
@@ -220,29 +227,7 @@ class CommonGroupService(
         }
     }
 
-    override fun list(
-        where: (() -> Op<Boolean>)?,
-        orderBy: Set<Pair<Expression<*>, SortOrder>>,
-        limit: Int
-    ): SizedIterable<GroupEntity> {
-        return try {
-            transaction(gradeway.database) {
-                var iterable = if (where == null)
-                    DatabaseGroupEntity.all() else DatabaseGroupEntity.find(where)
-
-                iterable = if (orderBy.isNotEmpty()) {
-                    iterable.orderBy(*orderBy.toTypedArray())
-                } else {
-                    iterable.orderBy(GroupsTable.createdAt to SortOrder.DESC)
-                }
-
-                iterable.limit(limit)
-            }
-        } catch (throwable: Throwable) {
-            gradeway.logger.error("Failed to list groups: ${throwable.localizedMessage}")
-            emptySized()
-        }
-    }
+    override fun query(): Query<GroupEntity> = gradeway.groupQuery()
 
     override fun addRoleToGroup(
         actor: Actor,
@@ -307,17 +292,17 @@ class CommonGroupService(
         ) { audit ->
             fireCancellable(gradeway, GroupRoleAddEvent(actor, group, role), AddTargetError.Cancelled)
             transaction(gradeway.database) {
-                DatabaseRoleGroupEntity.new {
-                    this.roleId = role.id
-                    this.groupId = group.id
-                }.also {
+                RoleGroupRow.new {
+                    this.roleId = EntityID(role.id, RolesTable)
+                    this.groupId = EntityID(group.id, GroupsTable)
+                }.toApi(gradeway).also {
                     audit.created(it)
-                    audit.emit(GroupRoleAddedEvent(actor, group.id.value, role.id.value))
+                    audit.emit(GroupRoleAddedEvent(actor, group.id, role.id))
                 }
             }
         }.onSuccess {
             gradeway.messaging.publish(
-                GroupRoleChangedPayload(group.id.value.toString(), role.id.value.toString(), MessagingAction.CREATED)
+                GroupRoleChangedPayload(group.id.toString(), role.id.toString(), MessagingAction.CREATED)
             )
         }
 
@@ -374,28 +359,28 @@ class CommonGroupService(
     ): GradewayResult<Unit, RemoveTargetError> =
         gradeway.audited<_, RemoveTargetError>(actor, RemoveTargetError::Unexpected) { audit ->
             transaction(gradeway.database) {
-                val roleGroupEntity = role.groups.find { it.groupId == group.id }
+                val roleGroupEntity = role.groups.loaded().find { it.groupId == group.id }
                 if (roleGroupEntity == null) {
                     fail(RemoveTargetError.NotInGroup)
                 }
 
-                if (roleGroupEntity !is DatabaseRoleGroupEntity) {
-                    val throwable = Throwable("Entity is not a type of DatabaseRoleGroupEntity")
+                if (roleGroupEntity !is CommonRoleGroupEntity) {
+                    val throwable = Throwable("Entity is not a type of CommonRoleGroupEntity")
                     fail(RemoveTargetError.Unexpected(throwable))
                 }
 
                 fireCancellable(gradeway, GroupRoleRemoveEvent(actor, group, role), RemoveTargetError.Cancelled)
                 try {
                     audit.deleted(roleGroupEntity)
-                    audit.emit(GroupRoleRemovedEvent(actor, group.id.value, role.id.value))
-                    roleGroupEntity.delete()
+                    audit.emit(GroupRoleRemovedEvent(actor, group.id, role.id))
+                    roleGroupEntity.row.delete()
                 } catch (throwable: Throwable) {
                     fail(RemoveTargetError.Unexpected(throwable))
                 }
             }
         }.onSuccess {
             gradeway.messaging.publish(
-                GroupRoleChangedPayload(group.id.value.toString(), role.id.value.toString(), MessagingAction.DELETED)
+                GroupRoleChangedPayload(group.id.toString(), role.id.toString(), MessagingAction.DELETED)
             )
         }
 

@@ -6,7 +6,6 @@ package dev.gradienttim.gradeway.entity.player
 
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.SharedPermissionEntity
-import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import java.util.*
 
 /**
@@ -25,7 +24,7 @@ interface PlayerPermissionEntity : Auditable, SharedPermissionEntity {
      * within the system. It is used to establish relationships with other entities,
      * such as permissions or attributes, and guarantees uniqueness across all instances.
      */
-    val playerId: EntityID<UUID>
+    val playerId: UUID
 
     /**
      * Represents the associated `PlayerEntity` for the current entity.

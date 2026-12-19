@@ -60,16 +60,16 @@ class CommonBackupManagerTest {
 
         gradeway.backups.importBackup(file.name, wipe = true).getOrElse { error(it.toString()) }
 
-        assertTrue(gradeway.roles.existsById(parentRole.id.value))
-        assertTrue(gradeway.roles.existsById(childRole.id.value))
-//        assertTrue(gradeway.players.existsById(player.id.value))
-        assertTrue(gradeway.groups.findById(group.id.value) != null)
-        assertTrue(gradeway.permissions.hasEffectiveRolePermission(childRole.id.value, permissionValue))
-        assertFalse(gradeway.roles.existsById(extraneousRole.id.value))
-        assertNotNull(gradeway.tracks.findTrackById(track.id.value))
-        val restoredStage = gradeway.tracks.findStageById(stage.id.value) ?: error("expected stage to be restored")
-        assertEquals(track.id.value, restoredStage.trackId.value)
-        assertEquals(parentRole.id.value, restoredStage.roleId.value)
+        assertTrue(gradeway.roles.existsById(parentRole.id))
+        assertTrue(gradeway.roles.existsById(childRole.id))
+//        assertTrue(gradeway.players.existsById(player.id))
+        assertTrue(gradeway.groups.findById(group.id) != null)
+        assertTrue(gradeway.permissions.hasEffectiveRolePermission(childRole.id, permissionValue))
+        assertFalse(gradeway.roles.existsById(extraneousRole.id))
+        assertNotNull(gradeway.tracks.findTrackById(track.id))
+        val restoredStage = gradeway.tracks.findStageById(stage.id) ?: error("expected stage to be restored")
+        assertEquals(track.id, restoredStage.trackId)
+        assertEquals(parentRole.id, restoredStage.roleId)
         assertEquals(1, restoredStage.position)
     }
 
@@ -130,10 +130,12 @@ class CommonBackupManagerTest {
 
     @Test
     fun `export and import stream tables larger than one batch`() {
-        val roles = List(2500) { gradeway.roles.create(
-            Actor.System,
-            uniqueName("role"),
-        ).getOrElse { error(it.toString()) } }
+        val roles = List(2500) {
+            gradeway.roles.create(
+                Actor.System,
+                uniqueName("role"),
+            ).getOrElse { error(it.toString()) }
+        }
         val file = gradeway.backups.export().getOrElse { error(it.toString()) }
 
         val manifest = Json.parseToJsonElement(readArchive(file).getValue("manifest.json")).jsonObject
@@ -142,7 +144,7 @@ class CommonBackupManagerTest {
 
         gradeway.backups.importBackup(file.name, wipe = true).getOrElse { error(it.toString()) }
 
-        assertTrue(roles.all { gradeway.roles.existsById(it.id.value) })
+        assertTrue(roles.all { gradeway.roles.existsById(it.id) })
     }
 
     @Test
@@ -165,10 +167,10 @@ class CommonBackupManagerTest {
                 }
         }
 
-        gradeway.roles.delete(Actor.System, role.id.value).getOrElse { error(it.toString()) }
+        gradeway.roles.delete(Actor.System, role.id).getOrElse { error(it.toString()) }
         gradeway.backups.importBackup(legacy.name, wipe = true).getOrElse { error(it.toString()) }
 
-        assertTrue(gradeway.roles.existsById(role.id.value))
+        assertTrue(gradeway.roles.existsById(role.id))
     }
 
     @Test
@@ -182,7 +184,7 @@ class CommonBackupManagerTest {
         val result = gradeway.backups.importBackup(future.name, wipe = true)
 
         assertEquals(BackupManager.ImportError.UnsupportedFormatVersion(99, 1), result.errorOrNull())
-        assertTrue(gradeway.roles.existsById(role.id.value))
+        assertTrue(gradeway.roles.existsById(role.id))
     }
 
     @Test
@@ -196,7 +198,7 @@ class CommonBackupManagerTest {
         val result = gradeway.backups.importBackup(truncated.name, wipe = true)
 
         assertTrue(result.errorOrNull() is BackupManager.ImportError.CorruptArchive)
-        assertTrue(gradeway.roles.existsById(role.id.value))
+        assertTrue(gradeway.roles.existsById(role.id))
     }
 
     @Test
@@ -210,7 +212,7 @@ class CommonBackupManagerTest {
         val result = gradeway.backups.importBackup(incomplete.name, wipe = true)
 
         assertTrue(result.errorOrNull() is BackupManager.ImportError.CorruptArchive)
-        assertTrue(gradeway.roles.existsById(role.id.value))
+        assertTrue(gradeway.roles.existsById(role.id))
     }
 
     private fun readArchive(file: Path): LinkedHashMap<String, String> {

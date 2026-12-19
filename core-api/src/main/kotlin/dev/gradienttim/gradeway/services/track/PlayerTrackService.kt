@@ -9,8 +9,8 @@ import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.track.TrackEntity
 import dev.gradienttim.gradeway.entity.track.TrackStageEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
 interface PlayerTrackService {
@@ -312,20 +312,20 @@ interface PlayerTrackService {
         findPlayersCurrentStage(player, track) != null
 
     /**
-     * Retrieves a list of tracks associated with a specific player.
+     * Creates a query for the tracks containing the primary role of a player.
      *
-     * @param playerId The unique identifier of the player whose tracks are to be retrieved.
-     * @return A SizedIterable containing the tracks linked to the specified player.
+     * @param playerId The unique identifier of the player whose tracks are queried.
+     * @return a query for the player's tracks
      */
-    fun listPlayerTracks(playerId: UUID): SizedIterable<TrackEntity>
+    fun queryPlayerTracks(playerId: UUID): Query<TrackEntity>
 
     /**
-     * Retrieves a list of tracks associated with the specified player.
+     * Creates a query for the tracks containing the primary role of a player.
      *
-     * @param player the player whose tracks are to be listed
-     * @return a SizedIterable containing the tracks linked to the given player
+     * @param player the player whose tracks are queried
+     * @return a query for the player's tracks
      */
-    fun listPlayerTracks(player: PlayerEntity): SizedIterable<TrackEntity>
+    fun queryPlayerTracks(player: PlayerEntity): Query<TrackEntity>
 
     sealed interface PromotePlayerError {
         object Cancelled : PromotePlayerError, EventCancelledError

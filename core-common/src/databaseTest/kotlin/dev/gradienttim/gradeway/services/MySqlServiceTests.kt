@@ -17,6 +17,9 @@ class MySqlEffectiveAttributeTest : CommonEffectiveAttributeContract(MySqlDataba
 class MySqlGroupServiceTest : CommonGroupServiceContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker
+class MySqlLogServiceTest : CommonLogServiceContract(MySqlDatabase::createDatabaseDriver)
+
+@RequiresDocker
 class MySqlPermissionInspectorTest : CommonPermissionInspectorContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker
@@ -36,3 +39,9 @@ class MySqlTrackServiceTest : CommonTrackServiceContract(MySqlDatabase::createDa
 
 @RequiresDocker
 class MySqlIdOrNameLookupTest : IdOrNameLookupContract(MySqlDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class MySqlExposedQueryTest : ExposedQueryContract(MySqlDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class MySqlEntityTest : CommonEntityContract(MySqlDatabase::createDatabaseDriver)

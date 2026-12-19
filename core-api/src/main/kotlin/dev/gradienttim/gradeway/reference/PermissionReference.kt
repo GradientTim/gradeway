@@ -5,9 +5,9 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.reference
 
 import dev.gradienttim.gradeway.audit.Actor
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.services.PermissionService
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 
 /**
  * Represents an entity or object that maintains a reference to a collection of permissions.
@@ -25,7 +25,7 @@ interface PermissionReference<TReference> {
      * defines a specific action or access level that can be granted or denied. This collection
      * can be queried or manipulated to manage the entity's permission states effectively.
      */
-    val permissions: SizedIterable<TReference>
+    val permissions: Query<TReference>
 
     /**
      * Sets the specified permission for the current entity.

@@ -4,11 +4,9 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.database.models.group
 
-import dev.gradienttim.gradeway.audit.Target
 import dev.gradienttim.gradeway.constants.TableConstants
-import dev.gradienttim.gradeway.database.models.permission.DatabasePermissionTemplateEntity
+import dev.gradienttim.gradeway.database.models.permission.PermissionTemplateRow
 import dev.gradienttim.gradeway.database.models.permission.PermissionTemplatesTable
-import dev.gradienttim.gradeway.entity.group.GroupPermissionTemplateEntity
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -42,16 +40,15 @@ object GroupPermissionTemplatesTable : CompositeIdTable(name = TableConstants.GR
     }
 }
 
-class DatabaseGroupPermissionTemplateEntity(id: EntityID<CompositeID>) : CompositeEntity(id),
-    GroupPermissionTemplateEntity {
-    companion object : CompositeEntityClass<DatabaseGroupPermissionTemplateEntity>(GroupPermissionTemplatesTable),
-        JsonSerializable<DatabaseGroupPermissionTemplateEntity> {
-        override fun serialize(data: DatabaseGroupPermissionTemplateEntity): JsonObject = buildJsonObject {
+class GroupPermissionTemplateRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
+    companion object : CompositeEntityClass<GroupPermissionTemplateRow>(GroupPermissionTemplatesTable),
+        JsonSerializable<GroupPermissionTemplateRow> {
+        override fun serialize(data: GroupPermissionTemplateRow): JsonObject = buildJsonObject {
             put("groupId", data.groupId.value.toString())
             put("permissionTemplateId", data.permissionTemplateId.value.toString())
         }
 
-        override fun deserialize(json: JsonObject): DatabaseGroupPermissionTemplateEntity = new {
+        override fun deserialize(json: JsonObject): GroupPermissionTemplateRow = new {
             groupId = EntityID(
                 id = UUID.fromString(json.getValue("groupId").jsonPrimitive.content),
                 table = GroupsTable
@@ -64,17 +61,10 @@ class DatabaseGroupPermissionTemplateEntity(id: EntityID<CompositeID>) : Composi
         }
     }
 
-    override val target by lazy { Target.groupPermissionTemplate(groupId.value, permissionTemplateId.value) }
+    var groupId by GroupPermissionTemplatesTable.groupId
+    var permissionTemplateId by GroupPermissionTemplatesTable.permissionTemplateId
 
-    override var groupId by GroupPermissionTemplatesTable.groupId
-    override var permissionTemplateId by GroupPermissionTemplatesTable.permissionTemplateId
-
-    override val group by DatabaseGroupEntity referencedOn GroupPermissionTemplatesTable.groupId
-    override val permissionTemplate by DatabasePermissionTemplateEntity referencedOn
+    val group by GroupRow referencedOn GroupPermissionTemplatesTable.groupId
+    val permissionTemplate by PermissionTemplateRow referencedOn
             GroupPermissionTemplatesTable.permissionTemplateId
-
-    override fun snapshot(): JsonObject = buildJsonObject {
-        put("groupId", groupId.value.toString())
-        put("permissionTemplateId", permissionTemplateId.value.toString())
-    }
 }

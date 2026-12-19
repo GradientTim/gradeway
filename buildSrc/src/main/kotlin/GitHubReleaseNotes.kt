@@ -25,7 +25,7 @@ abstract class GitHubReleaseNotes : ValueSource<String, GitHubReleaseNotes.Param
         try {
             check(connection.responseCode == HttpURLConnection.HTTP_OK) {
                 "Could not fetch GitHub release '$tag' of $repository (HTTP ${connection.responseCode}) - " +
-                    "has the release workflow finished?"
+                        "has the release workflow finished?"
             }
 
             val release = connection.inputStream.use { JsonSlurper().parse(it) } as Map<*, *>

@@ -6,9 +6,9 @@ package dev.gradienttim.gradeway.reference
 
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
+import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.services.PermissionService
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.util.*
 
 /**
@@ -29,7 +29,7 @@ interface PermissionTemplateReference<TReference> {
      * be used to manage permissions effectively. This property provides support
      * for lazy iteration and efficient querying of the contained templates.
      */
-    val permissionTemplates: SizedIterable<TReference>
+    val permissionTemplates: Query<TReference>
 
     /**
      * Links a permission template, identified by the specified unique identifier, to the current entity.

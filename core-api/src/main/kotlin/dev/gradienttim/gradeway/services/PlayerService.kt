@@ -10,6 +10,7 @@ import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.player.PlayerPermissionEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
+import dev.gradienttim.gradeway.query.Repository
 import dev.gradienttim.gradeway.services.player.RolePlayerService
 import dev.gradienttim.gradeway.services.shared.SharedAttributeService
 import dev.gradienttim.gradeway.services.shared.SharedPermissionService
@@ -22,7 +23,7 @@ import java.util.*
  * retrieving, and deleting players, along with checks for their existence.
  */
 interface PlayerService : RolePlayerService, SharedAttributeService<PlayerEntity, PlayerAttributeEntity>,
-    SharedPermissionService<PlayerEntity, PlayerPermissionEntity> {
+    SharedPermissionService<PlayerEntity, PlayerPermissionEntity>, Repository<PlayerEntity> {
     /**
      * Creates a new player with the specified unique identifier and name.
      *
