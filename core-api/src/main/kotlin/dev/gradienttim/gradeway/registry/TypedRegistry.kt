@@ -7,12 +7,14 @@ package dev.gradienttim.gradeway.registry
 import dev.gradienttim.gradeway.utilities.Typed
 
 abstract class TypedRegistry<TItem> where TItem : Any, TItem : Typed {
-    val items: Set<TItem>
-        field = mutableSetOf<TItem>()
+  val items: Set<TItem>
+    field = mutableSetOf<TItem>()
 
-    fun register(item: TItem) = items.add(item)
-    fun unregister(type: String) = items.removeIf { it.type == type }
+  fun register(item: TItem) = items.add(item)
 
-    fun find(type: String) = items.find { it.type == type }
-    fun findOrElse(type: String, fallback: TItem) = find(type) ?: fallback
+  fun unregister(type: String) = items.removeIf { it.type == type }
+
+  fun find(type: String) = items.find { it.type == type }
+
+  fun findOrElse(type: String, fallback: TItem) = find(type) ?: fallback
 }

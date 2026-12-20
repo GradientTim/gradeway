@@ -28,87 +28,99 @@ import net.kyori.adventure.key.Key
 import org.bukkit.plugin.java.JavaPlugin
 
 class GradewayPlugin : JavaPlugin() {
-    val gradeway: CommonGradeway<BukkitPlatformConfig> = CommonGradeway(
-        logger = CommonLogger.fromSlf4jLogger(slF4JLogger),
-        stores = BukkitStores(
-            persistentNotifications = { gradeway.configs.platformEntry.config.notification.persistent },
+  val gradeway: CommonGradeway<BukkitPlatformConfig> =
+    CommonGradeway(
+      logger = CommonLogger.fromSlf4jLogger(slF4JLogger),
+      stores =
+        BukkitStores(
+          persistentNotifications = {
+            gradeway.configs.platformEntry.config.notification.persistent
+          },
         ),
-        scheduler = if (isFolia()) FoliaScheduler(this) else BukkitScheduler(this),
-        directory = dataFolder.toPath(),
-        defaultPlatformConfig = BukkitPlatformConfig(),
-        platformConfigSerializer = BukkitPlatformConfig.serializer(),
-        knownPermissionSource = PaperKnownPermissionSource(server),
+      scheduler = if (isFolia()) FoliaScheduler(this) else BukkitScheduler(this),
+      directory = dataFolder.toPath(),
+      defaultPlatformConfig = BukkitPlatformConfig(),
+      platformConfigSerializer = BukkitPlatformConfig.serializer(),
+      knownPermissionSource = PaperKnownPermissionSource(server),
     )
-    private val notificationPlatform by lazy { PaperIngameNotificationPlatform(server) }
+  private val notificationPlatform by lazy { PaperIngameNotificationPlatform(server) }
 
-    override fun onEnable() {
-        gradeway.load()
-            .onFailure { throwable ->
-                slF4JLogger.error("Failed to load Gradeway: ${throwable.cause().message}")
-            }
-            .onSuccess {
-                gradeway.drivers.registerDriver(
-                    id = "plugin-message",
-                    type = DriverType.MESSAGING,
-                    driver = PluginMessageDriver(this)
-                )
-
-                gradeway.drivers.registerDriver(
-                    id = IngameNotificationDriver.ID,
-                    type = DriverType.NOTIFICATION,
-                    driver = IngameNotificationDriver(notificationPlatform)
-                )
-
-                gradeway.enable()
-                    .onFailure { throwable ->
-                        slF4JLogger.error("Failed to enable Gradeway: ${throwable.cause().message}")
-                    }
-                    .onSuccess {
-                        registerEvents()
-                        registerCommands()
-                    }
-            }
-    }
-
-    override fun onDisable() {
-        gradeway.disable()
-            .onFailure { slF4JLogger.error("Failed to disable Gradeway: ${it.cause().message}") }
-            .onSuccess {
-                gradeway.unload()
-                    .onFailure { slF4JLogger.error("Failed to unload Gradeway: ${it.cause().message}") }
-            }
-    }
-
-    private fun registerEvents() {
-        server.pluginManager.registerEvents(ConnectionListener(server, gradeway, notificationPlatform), this)
-        server.pluginManager.registerEvents(PluginLifecycleListener(gradeway), this)
-    }
-
-    private fun registerCommands() {
-        val commandContext = PaperCommandContext(gradeway)
-
-        lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) {
-            val commands = it.registrar()
-
-            registerGradewayCommand(commands, commandContext)
-        }
-    }
-
-    private fun registerGradewayCommand(
-        commands: Commands,
-        commandContext: PaperCommandContext,
-    ) {
-        val gradewayCommand = createGradewayCommand(
-            literal = "gradeway",
-            gradeway = gradeway,
-            commandContext = commandContext,
+  override fun onEnable() {
+    gradeway
+      .load()
+      .onFailure { throwable ->
+        slF4JLogger.error("Failed to load Gradeway: ${throwable.cause().message}")
+      }
+      .onSuccess {
+        gradeway.drivers.registerDriver(
+          id = "plugin-message",
+          type = DriverType.MESSAGING,
+          driver = PluginMessageDriver(this),
         )
 
-        commands.register(gradewayCommand.build(), listOf("gw", "gradewayp", "gwpaper", "gwp"))
-    }
+        gradeway.drivers.registerDriver(
+          id = IngameNotificationDriver.ID,
+          type = DriverType.NOTIFICATION,
+          driver = IngameNotificationDriver(notificationPlatform),
+        )
 
-    // https://docs.papermc.io/paper/dev/folia-support/#checking-for-folia
-    private fun isFolia(): Boolean {
-        return ServerBuildInfo.buildInfo().isBrandCompatible(Key.key("papermc", "folia"))
+        gradeway
+          .enable()
+          .onFailure { throwable ->
+            slF4JLogger.error("Failed to enable Gradeway: ${throwable.cause().message}")
+          }
+          .onSuccess {
+            registerEvents()
+            registerCommands()
+          }
+      }
+  }
+
+  override fun onDisable() {
+    gradeway
+      .disable()
+      .onFailure { slF4JLogger.error("Failed to disable Gradeway: ${it.cause().message}") }
+      .onSuccess {
+        gradeway.unload().onFailure {
+          slF4JLogger.error("Failed to unload Gradeway: ${it.cause().message}")
+        }
+      }
+  }
+
+  private fun registerEvents() {
+    server.pluginManager.registerEvents(
+      ConnectionListener(server, gradeway, notificationPlatform),
+      this,
+    )
+    server.pluginManager.registerEvents(PluginLifecycleListener(gradeway), this)
+  }
+
+  private fun registerCommands() {
+    val commandContext = PaperCommandContext(gradeway)
+
+    lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) {
+      val commands = it.registrar()
+
+      registerGradewayCommand(commands, commandContext)
     }
+  }
+
+  private fun registerGradewayCommand(
+    commands: Commands,
+    commandContext: PaperCommandContext,
+  ) {
+    val gradewayCommand =
+      createGradewayCommand(
+        literal = "gradeway",
+        gradeway = gradeway,
+        commandContext = commandContext,
+      )
+
+    commands.register(gradewayCommand.build(), listOf("gw", "gradewayp", "gwpaper", "gwp"))
+  }
+
+  // https://docs.papermc.io/paper/dev/folia-support/#checking-for-folia
+  private fun isFolia(): Boolean {
+    return ServerBuildInfo.buildInfo().isBrandCompatible(Key.key("papermc", "folia"))
+  }
 }

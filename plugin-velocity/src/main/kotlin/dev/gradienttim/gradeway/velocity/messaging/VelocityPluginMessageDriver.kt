@@ -11,9 +11,9 @@ import dev.gradienttim.gradeway.messaging.MessagingBroker
 import dev.gradienttim.gradeway.platform.Environment
 
 class VelocityPluginMessageDriver(
-    private val server: ProxyServer,
-    private val plugin: Any,
+  private val server: ProxyServer,
+  private val plugin: Any,
 ) : Driver(), MessagingAdapter {
-    override fun createMessagingBroker(environment: Environment): MessagingBroker =
-        VelocityPluginMessageMessagingBroker(server, plugin)
+  override fun createMessagingBroker(environment: Environment): MessagingBroker =
+    VelocityPluginMessageMessagingBroker(server, plugin)
 }

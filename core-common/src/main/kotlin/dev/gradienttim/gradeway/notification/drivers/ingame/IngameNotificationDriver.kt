@@ -20,12 +20,12 @@ import dev.gradienttim.gradeway.platform.Environment
  * @param platform Provides access to the platform's online players.
  */
 class IngameNotificationDriver<TPlayer>(
-    private val platform: IngameNotificationPlatform<TPlayer>,
+  private val platform: IngameNotificationPlatform<TPlayer>,
 ) : Driver(), NotificationAdapter {
-    override fun createNotificationNotifier(environment: Environment): NotificationNotifier =
-        IngameNotificationNotifier(gradeway as CommonGradeway<*>, platform)
+  override fun createNotificationNotifier(environment: Environment): NotificationNotifier =
+    IngameNotificationNotifier(gradeway as CommonGradeway<*>, platform)
 
-    companion object {
-        const val ID: String = "ingame"
-    }
+  companion object {
+    const val ID: String = "ingame"
+  }
 }

@@ -10,16 +10,14 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.event.EventSubject
 import dev.gradienttim.gradeway.event.PostEvent
 import dev.gradienttim.gradeway.serialization.UUIDSerializer
+import java.util.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import java.util.*
 
-/**
- * Fired after the permissions of a template were removed from a role, group, or player.
- */
+/** Fired after the permissions of a template were removed from a role, group, or player. */
 @Serializable
 class TemplateRevokedEvent(
-    val actor: Actor,
-    val templateId: UUID,
-    val subject: EventSubject,
+  val actor: Actor,
+  val templateId: UUID,
+  val subject: EventSubject,
 ) : PostEvent()

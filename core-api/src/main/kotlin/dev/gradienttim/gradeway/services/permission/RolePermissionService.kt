@@ -11,7 +11,7 @@ import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 /**
  * Manages the permissions of roles.
  *
- * The effective permissions of a role are its own enabled permissions plus those of its templates, the groups it
- * belongs to, and its parent roles (recursively).
+ * The effective permissions of a role are its own enabled permissions plus those of its templates,
+ * the groups it belongs to, and its parent roles (recursively).
  */
 interface RolePermissionService : SharedPermissionService<RoleEntity, RolePermissionEntity>

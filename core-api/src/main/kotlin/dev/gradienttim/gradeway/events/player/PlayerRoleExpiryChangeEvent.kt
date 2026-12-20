@@ -10,12 +10,10 @@ import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.event.Event
 import java.time.Instant
 
-/**
- * Fired before the expiry of a player's role changes.
- */
+/** Fired before the expiry of a player's role changes. */
 class PlayerRoleExpiryChangeEvent(
-    val actor: Actor,
-    val player: PlayerEntity,
-    val role: RoleEntity,
-    val until: Instant,
+  val actor: Actor,
+  val player: PlayerEntity,
+  val role: RoleEntity,
+  val until: Instant,
 ) : Event<Event.CancelledResult>(CancelledResult.Allow)

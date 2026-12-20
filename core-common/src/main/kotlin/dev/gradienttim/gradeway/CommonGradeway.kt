@@ -31,193 +31,207 @@ import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
 import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResultScope
 import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import dev.gradienttim.gradeway.utilities.result.onFailure
-import kotlinx.serialization.KSerializer
-import net.kyori.adventure.text.minimessage.MiniMessage
-import org.jetbrains.exposed.v1.jdbc.Database
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.KSerializer
+import net.kyori.adventure.text.minimessage.MiniMessage
+import org.jetbrains.exposed.v1.jdbc.Database
 
 class CommonGradeway<TPlatformConfig : PlatformConfig>(
-    override val logger: Logger,
-    override val stores: Stores,
-    override val scheduler: Scheduler,
-    override val directory: Path,
-    override val defaultPlatformConfig: TPlatformConfig,
-    override val platformConfigSerializer: KSerializer<TPlatformConfig>,
-    private val knownPermissionSource: KnownPermissionSource,
+  override val logger: Logger,
+  override val stores: Stores,
+  override val scheduler: Scheduler,
+  override val directory: Path,
+  override val defaultPlatformConfig: TPlatformConfig,
+  override val platformConfigSerializer: KSerializer<TPlatformConfig>,
+  private val knownPermissionSource: KnownPermissionSource,
 ) : GradewayLifecycle<TPlatformConfig> {
-    override val now: () -> Instant = { Instant.now() }
-    override var state: GradewayState = GradewayState.UNLOADED
-    override val events: EventManager = CommonEventManager(logger)
-    override val caches: Caches by lazy { CommonCaches(this) }
-    override val environment by lazy { CommonEnvironment(this) }
+  override val now: () -> Instant = { Instant.now() }
+  override var state: GradewayState = GradewayState.UNLOADED
+  override val events: EventManager = CommonEventManager(logger)
+  override val caches: Caches by lazy { CommonCaches(this) }
+  override val environment by lazy { CommonEnvironment(this) }
 
-    override val permissions: PermissionService by lazy { CommonPermissionService(this) }
-    override val templates: PermissionTemplateService by lazy { CommonPermissionTemplateService(this) }
-    override val rolePermissions: RolePermissionService by lazy { CommonRolePermissionService(this) }
-    override val playerPermissions: PlayerPermissionService by lazy { CommonPlayerPermissionService(this) }
-    override val groupPermissions: GroupPermissionService by lazy { CommonGroupPermissionService(this) }
-    override val roleAttributes: RoleAttributeService by lazy { CommonRoleAttributeService(this) }
-    override val playerAttributes: PlayerAttributeService by lazy { CommonPlayerAttributeService(this) }
-    override val players: PlayerService by lazy { CommonPlayerService(this) }
-    override val groups: GroupService by lazy { CommonGroupService(this) }
-    override val tracks: TrackService by lazy { CommonTrackService(this) }
-    override val roles: RoleService by lazy { CommonRoleService(this) }
-    override val logs: LogService by lazy { CommonLogService(this) }
+  override val permissions: PermissionService by lazy { CommonPermissionService(this) }
+  override val templates: PermissionTemplateService by lazy {
+    CommonPermissionTemplateService(this)
+  }
+  override val rolePermissions: RolePermissionService by lazy { CommonRolePermissionService(this) }
+  override val playerPermissions: PlayerPermissionService by lazy {
+    CommonPlayerPermissionService(this)
+  }
+  override val groupPermissions: GroupPermissionService by lazy {
+    CommonGroupPermissionService(this)
+  }
+  override val roleAttributes: RoleAttributeService by lazy { CommonRoleAttributeService(this) }
+  override val playerAttributes: PlayerAttributeService by lazy {
+    CommonPlayerAttributeService(this)
+  }
+  override val players: PlayerService by lazy { CommonPlayerService(this) }
+  override val groups: GroupService by lazy { CommonGroupService(this) }
+  override val tracks: TrackService by lazy { CommonTrackService(this) }
+  override val roles: RoleService by lazy { CommonRoleService(this) }
+  override val logs: LogService by lazy { CommonLogService(this) }
 
-    override val knownPermissions: KnownPermissionsManager by lazy { CommonKnownPermissionManager() }
-    override val notifications: NotificationManager by lazy { CommonNotificationManager(this) }
-    override val confirmations: ConfirmationManager by lazy { CommonConfirmationManager(this) }
-    override val migrations: MigrationManager by lazy { CommonMigrationManager(this) }
-    override val messaging: MessagingManager by lazy {
-        CommonMessagingManager(this).apply { subscribe { payload -> handleRemoteEvent(payload) } }
-    }
-    override val databases: DatabaseManager by lazy { CommonDatabaseManager(this) }
-    override val languages: LanguageManager by lazy { CommonLanguageManager(this) }
-    override val drivers: DriverManager by lazy { CommonDriverManager(this) }
-    override val configs: ConfigManager<TPlatformConfig> by lazy { CommonConfigManager(this) }
-    override val backups: BackupManager by lazy { CommonBackupManager(this) }
-    override val updates: UpdateManager by lazy { CommonUpdateManager(this) }
+  override val knownPermissions: KnownPermissionsManager by lazy { CommonKnownPermissionManager() }
+  override val notifications: NotificationManager by lazy { CommonNotificationManager(this) }
+  override val confirmations: ConfirmationManager by lazy { CommonConfirmationManager(this) }
+  override val migrations: MigrationManager by lazy { CommonMigrationManager(this) }
+  override val messaging: MessagingManager by lazy {
+    CommonMessagingManager(this).apply { subscribe { payload -> handleRemoteEvent(payload) } }
+  }
+  override val databases: DatabaseManager by lazy { CommonDatabaseManager(this) }
+  override val languages: LanguageManager by lazy { CommonLanguageManager(this) }
+  override val drivers: DriverManager by lazy { CommonDriverManager(this) }
+  override val configs: ConfigManager<TPlatformConfig> by lazy { CommonConfigManager(this) }
+  override val backups: BackupManager by lazy { CommonBackupManager(this) }
+  override val updates: UpdateManager by lazy { CommonUpdateManager(this) }
 
-    internal lateinit var miniMessage: MiniMessage
-    internal lateinit var database: Database
+  internal lateinit var miniMessage: MiniMessage
+  internal lateinit var database: Database
 
-    private var expiredRoleSweepTask: Scheduler.Task? = null
+  private var expiredRoleSweepTask: Scheduler.Task? = null
 
-    @OptIn(InternalGradewayApi::class)
-    override fun load(): LifecycleResult = lifecycle {
-        if (!state.allowLoad) fail(LifecycleError.AlreadyLoaded)
-        state = GradewayState.PROCESSING
+  @OptIn(InternalGradewayApi::class)
+  override fun load(): LifecycleResult = lifecycle {
+    if (!state.allowLoad) fail(LifecycleError.AlreadyLoaded)
+    state = GradewayState.PROCESSING
 
-        if (!Files.exists(directory)) {
-            Files.createDirectory(directory)
-        }
-
-        GradewayProvider.register(this@CommonGradeway)
-
-        configs.load().bind()
-        drivers.load().bind()
-        languages.load().bind()
-        messaging.load().bind()
-
-        drivers.registerDriver("console", DriverType.NOTIFICATION, ConsoleNotificationDriver())
-        drivers.registerDriver("webhook", DriverType.NOTIFICATION, WebhookNotificationDriver())
-        drivers.registerDriver("discord", DriverType.NOTIFICATION, DiscordNotificationDriver())
-        drivers.registerDriver("slack", DriverType.NOTIFICATION, SlackNotificationDriver())
-
-        migrations.load().bind()
-
-        state = GradewayState.LOADED
-        events.fire(GradewayLoadedEvent())
-    }.onFailure { error ->
-        logger.panic(error.cause())
-        // A rejected second load() must leave the running instance untouched.
-        if (error != LifecycleError.AlreadyLoaded) {
-            unregisterFromProvider()
-            state = GradewayState.UNLOADED
-        }
+    if (!Files.exists(directory)) {
+      Files.createDirectory(directory)
     }
 
-    override fun unload(): LifecycleResult = lifecycle {
-        if (!state.allowUnload) fail(LifecycleError.AlreadyUnloaded)
-        state = GradewayState.PROCESSING
+    GradewayProvider.register(this@CommonGradeway)
 
-        stores.clearAll().onFailure { error ->
-            // use log warnings instead of panic/error as some stores
-            // like BukkitPersistentNotificationStore has a legitimate reason to fail
-            when (error) {
-                is Store.ClearError.Unexpected -> {
-                    logger.warn("Failed to clear stores: ${error.throwable.localizedMessage}")
-                }
-            }
-        }
+    configs.load().bind()
+    drivers.load().bind()
+    languages.load().bind()
+    messaging.load().bind()
 
-        caches.invalidateAll()
+    drivers.registerDriver("console", DriverType.NOTIFICATION, ConsoleNotificationDriver())
+    drivers.registerDriver("webhook", DriverType.NOTIFICATION, WebhookNotificationDriver())
+    drivers.registerDriver("discord", DriverType.NOTIFICATION, DiscordNotificationDriver())
+    drivers.registerDriver("slack", DriverType.NOTIFICATION, SlackNotificationDriver())
 
-        knownPermissions.unload().bind()
-        messaging.unload().bind()
-        languages.unload().bind()
-        drivers.unload().bind()
-        migrations.unload().bind()
+    migrations.load().bind()
 
+    state = GradewayState.LOADED
+    events.fire(GradewayLoadedEvent())
+  }
+    .onFailure { error ->
+      logger.panic(error.cause())
+      // A rejected second load() must leave the running instance untouched.
+      if (error != LifecycleError.AlreadyLoaded) {
         unregisterFromProvider()
-
         state = GradewayState.UNLOADED
-    }.onFailure { error ->
-        logger.panic(error.cause())
-        if (error != LifecycleError.AlreadyUnloaded) {
-            state = GradewayState.LOADED
+      }
+    }
+
+  override fun unload(): LifecycleResult = lifecycle {
+    if (!state.allowUnload) fail(LifecycleError.AlreadyUnloaded)
+    state = GradewayState.PROCESSING
+
+    stores.clearAll().onFailure { error ->
+      // use log warnings instead of panic/error as some stores
+      // like BukkitPersistentNotificationStore has a legitimate reason to fail
+      when (error) {
+        is Store.ClearError.Unexpected -> {
+          logger.warn("Failed to clear stores: ${error.throwable.localizedMessage}")
         }
+      }
     }
 
-    override fun reload(): LifecycleResult = lifecycle {
-        checkIsLoaded()
+    caches.invalidateAll()
 
-        configs.load().bind()
-        messaging.reload().bind()
-        languages.reload().bind()
-        notifications.reload().bind()
-        updates.reload().bind()
+    knownPermissions.unload().bind()
+    messaging.unload().bind()
+    languages.unload().bind()
+    drivers.unload().bind()
+    migrations.unload().bind()
 
-        events.fire(GradewayReloadedEvent())
-    }.onFailure { error ->
-        logger.panic(error.cause())
+    unregisterFromProvider()
+
+    state = GradewayState.UNLOADED
+  }
+    .onFailure { error ->
+      logger.panic(error.cause())
+      if (error != LifecycleError.AlreadyUnloaded) {
+        state = GradewayState.LOADED
+      }
     }
 
-    override fun enable(): LifecycleResult = lifecycle {
-        checkIsLoaded()
+  override fun reload(): LifecycleResult = lifecycle {
+    checkIsLoaded()
 
-        databases.enable().bind()
-        messaging.enable().bind()
-        notifications.enable().bind()
-        updates.enable().bind()
+    configs.load().bind()
+    messaging.reload().bind()
+    languages.reload().bind()
+    notifications.reload().bind()
+    updates.reload().bind()
 
-        caches.suggestions.initialize()
-        knownPermissions.seed(knownPermissionSource.collect())
+    events.fire(GradewayReloadedEvent())
+  }
+    .onFailure { error ->
+      logger.panic(error.cause())
+    }
 
-        expiredRoleSweepTask = scheduler.runTaskTimer(
-            interval = ScheduleConstants.EXPIRED_ROLE_SWEEP_INTERVAL_SECONDS,
-            intervalUnit = TimeUnit.SECONDS
-        ) {
-            players.removeExpiredRoles(Actor.System).onFailure {
-                logger.warn("Failed to sweep expired player roles: $it")
-            }
+  override fun enable(): LifecycleResult = lifecycle {
+    checkIsLoaded()
+
+    databases.enable().bind()
+    messaging.enable().bind()
+    notifications.enable().bind()
+    updates.enable().bind()
+
+    caches.suggestions.initialize()
+    knownPermissions.seed(knownPermissionSource.collect())
+
+    expiredRoleSweepTask =
+      scheduler.runTaskTimer(
+        interval = ScheduleConstants.EXPIRED_ROLE_SWEEP_INTERVAL_SECONDS,
+        intervalUnit = TimeUnit.SECONDS,
+      ) {
+        players.removeExpiredRoles(Actor.System).onFailure {
+          logger.warn("Failed to sweep expired player roles: $it")
         }
+      }
 
-        events.fire(GradewayEnabledEvent())
-    }.onFailure { error ->
-        logger.panic(error.cause())
+    events.fire(GradewayEnabledEvent())
+  }
+    .onFailure { error ->
+      logger.panic(error.cause())
     }
 
-    override fun disable(): LifecycleResult = lifecycle {
-        checkIsLoaded()
+  override fun disable(): LifecycleResult = lifecycle {
+    checkIsLoaded()
 
-        expiredRoleSweepTask?.cancel()
-        expiredRoleSweepTask = null
+    expiredRoleSweepTask?.cancel()
+    expiredRoleSweepTask = null
 
-        databases.disable().bind()
-        messaging.disable().bind()
-        confirmations.disable().bind()
-        notifications.disable().bind()
-        updates.disable().bind()
+    databases.disable().bind()
+    messaging.disable().bind()
+    confirmations.disable().bind()
+    notifications.disable().bind()
+    updates.disable().bind()
 
-        events.fire(GradewayDisabledEvent())
-    }.onFailure { error ->
-        logger.panic(error.cause())
+    events.fire(GradewayDisabledEvent())
+  }
+    .onFailure { error ->
+      logger.panic(error.cause())
     }
 
-    private fun LifecycleResultScope.checkIsLoaded() {
-        if (state != GradewayState.LOADED) {
-            fail(LifecycleError.NotLoaded)
-        }
+  private fun LifecycleResultScope.checkIsLoaded() {
+    if (state != GradewayState.LOADED) {
+      fail(LifecycleError.NotLoaded)
     }
+  }
 
-    @OptIn(InternalGradewayApi::class)
-    private fun unregisterFromProvider() {
-        if (GradewayProvider.getOrNull() === this) {
-            GradewayProvider.unregister()
-        }
+  @OptIn(InternalGradewayApi::class)
+  private fun unregisterFromProvider() {
+    if (GradewayProvider.getOrNull() === this) {
+      GradewayProvider.unregister()
     }
+  }
 }

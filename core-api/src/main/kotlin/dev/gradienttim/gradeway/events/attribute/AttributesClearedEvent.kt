@@ -14,12 +14,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import net.kyori.adventure.key.Key
 
-/**
- * Fired after all attributes of a role or player were removed.
- */
+/** Fired after all attributes of a role or player were removed. */
 @Serializable
 class AttributesClearedEvent(
-    val actor: Actor,
-    val subject: EventSubject,
-    val keys: List<Key>,
+  val actor: Actor,
+  val subject: EventSubject,
+  val keys: List<Key>,
 ) : PostEvent()

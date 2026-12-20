@@ -16,48 +16,50 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ConsoleNotificationNotifierTest {
-    private class RecordingLogger : Logger {
-        val infos = mutableListOf<String>()
+  private class RecordingLogger : Logger {
+    val infos = mutableListOf<String>()
 
-        override fun info(message: String) {
-            infos += message
-        }
-
-        override fun warn(message: String) = Unit
-
-        override fun error(message: String) = Unit
-
-        override fun panic(throwable: Throwable) = Unit
+    override fun info(message: String) {
+      infos += message
     }
 
-    @Test
-    fun `audit notifications are logged as a one-line summary`() {
-        val logger = RecordingLogger()
-        val playerId = UUID.fromString("00000000-0000-0000-0000-000000000001")
-        val roleId = UUID.fromString("00000000-0000-0000-0000-000000000002")
-        val notification = AuditNotification(
-            actor = Actor.Player(playerId),
-            action = ActionConstants.UPDATE,
-            target = Target.role(roleId),
-            before = null,
-            after = null,
-            timestamp = Instant.EPOCH,
-        )
+    override fun warn(message: String) = Unit
 
-        ConsoleNotificationNotifier(logger).notify(notification)
+    override fun error(message: String) = Unit
 
-        assertEquals(listOf("[notification] player ($playerId) update role ($roleId)"), logger.infos)
-    }
+    override fun panic(throwable: Throwable) = Unit
+  }
 
-    @Test
-    fun `non-audit notifications are logged by type`() {
-        val logger = RecordingLogger()
-        val notification = object : Notification {
-            override val type: String = "custom"
-        }
+  @Test
+  fun `audit notifications are logged as a one-line summary`() {
+    val logger = RecordingLogger()
+    val playerId = UUID.fromString("00000000-0000-0000-0000-000000000001")
+    val roleId = UUID.fromString("00000000-0000-0000-0000-000000000002")
+    val notification =
+      AuditNotification(
+        actor = Actor.Player(playerId),
+        action = ActionConstants.UPDATE,
+        target = Target.role(roleId),
+        before = null,
+        after = null,
+        timestamp = Instant.EPOCH,
+      )
 
-        ConsoleNotificationNotifier(logger).notify(notification)
+    ConsoleNotificationNotifier(logger).notify(notification)
 
-        assertEquals(listOf("[notification] custom"), logger.infos)
-    }
+    assertEquals(listOf("[notification] player ($playerId) update role ($roleId)"), logger.infos)
+  }
+
+  @Test
+  fun `non-audit notifications are logged by type`() {
+    val logger = RecordingLogger()
+    val notification =
+      object : Notification {
+        override val type: String = "custom"
+      }
+
+    ConsoleNotificationNotifier(logger).notify(notification)
+
+    assertEquals(listOf("[notification] custom"), logger.infos)
+  }
 }

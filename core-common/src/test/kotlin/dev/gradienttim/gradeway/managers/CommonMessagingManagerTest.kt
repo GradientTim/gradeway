@@ -17,24 +17,24 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CommonMessagingManagerTest {
-    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway()
+  private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway()
 
-    @AfterTest
-    fun tearDown() {
-        gradeway.disposeTestGradeway()
-    }
+  @AfterTest
+  fun tearDown() {
+    gradeway.disposeTestGradeway()
+  }
 
-    @Test
-    fun `publish dispatches to local listeners synchronously without a connected broker`() {
-        val payload = RoleChangedPayload(UUID.randomUUID().toString(), MessagingAction.UPDATED)
-        val received = mutableListOf<MessagingPayload>()
+  @Test
+  fun `publish dispatches to local listeners synchronously without a connected broker`() {
+    val payload = RoleChangedPayload(UUID.randomUUID().toString(), MessagingAction.UPDATED)
+    val received = mutableListOf<MessagingPayload>()
 
-        gradeway.messaging.subscribe { received.add(it) }
-        val publishResult = gradeway.messaging.publish(payload)
+    gradeway.messaging.subscribe { received.add(it) }
+    val publishResult = gradeway.messaging.publish(payload)
 
-        // No broker is connected by default (messaging.enabled = false), so the network sent
-        // reports false, but the local listener must still have fired synchronously.
-        assertEquals(false, publishResult)
-        assertEquals(listOf<MessagingPayload>(payload), received)
-    }
+    // No broker is connected by default (messaging.enabled = false), so the network sent
+    // reports false, but the local listener must still have fired synchronously.
+    assertEquals(false, publishResult)
+    assertEquals(listOf<MessagingPayload>(payload), received)
+  }
 }

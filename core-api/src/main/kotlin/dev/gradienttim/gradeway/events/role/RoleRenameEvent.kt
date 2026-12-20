@@ -8,11 +8,9 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.event.Event
 
-/**
- * Fired before a role is renamed.
- */
+/** Fired before a role is renamed. */
 class RoleRenameEvent(
-    val actor: Actor,
-    val role: RoleEntity,
-    val name: String,
+  val actor: Actor,
+  val role: RoleEntity,
+  val name: String,
 ) : Event<Event.CancelledResult>(CancelledResult.Allow)

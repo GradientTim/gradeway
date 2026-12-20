@@ -1,13 +1,13 @@
 plugins {
-    id("gradeway-base")
-    id("gradeway-shadow")
-    id("com.google.devtools.ksp")
+  id("gradeway-base")
+  id("gradeway-shadow")
+  id("com.google.devtools.ksp")
 }
 
 @Suppress("DataClassEqualsAndHashCodeShareKey")
 dependencies {
-    ksp(project(":core-api"))
-    compileOnly(project(":core-api"))
+  ksp(project(":core-api"))
+  compileOnly(project(":core-api"))
 
-    implementation("redis.clients:jedis:8.1.0")
+  implementation("redis.clients:jedis:8.1.0")
 }

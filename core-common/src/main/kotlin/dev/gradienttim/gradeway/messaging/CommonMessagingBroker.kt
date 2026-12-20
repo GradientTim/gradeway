@@ -11,84 +11,91 @@ import dev.gradienttim.gradeway.utilities.Signer
 import dev.gradienttim.gradeway.utilities.lifecycle.error.LifecycleResult
 
 class CommonMessagingBroker(
-    val gradeway: CommonGradeway<*>,
-    val driverMessagingBroker: MessagingBroker
+  val gradeway: CommonGradeway<*>,
+  val driverMessagingBroker: MessagingBroker,
 ) : MessagingBroker {
-    private var crypto: Crypto? = null
-    private var signer: Signer? = null
+  private var crypto: Crypto? = null
+  private var signer: Signer? = null
 
-    override val warnNoEncryption: Boolean = driverMessagingBroker.warnNoEncryption
-    override val warnNoSigning: Boolean = driverMessagingBroker.warnNoSigning
+  override val warnNoEncryption: Boolean = driverMessagingBroker.warnNoEncryption
+  override val warnNoSigning: Boolean = driverMessagingBroker.warnNoSigning
 
-    override fun open(): LifecycleResult = driverMessagingBroker.open()
-    override fun close(): LifecycleResult = driverMessagingBroker.close()
+  override fun open(): LifecycleResult = driverMessagingBroker.open()
 
-    override fun publish(channel: String, payload: ByteArray): Boolean {
-        var tempPayload = payload
+  override fun close(): LifecycleResult = driverMessagingBroker.close()
 
-        crypto?.let { tempPayload = it.encrypt(tempPayload) }
-        signer?.let { tempPayload = it.sign(tempPayload) }
+  override fun publish(channel: String, payload: ByteArray): Boolean {
+    var tempPayload = payload
 
-        return driverMessagingBroker.publish(channel, tempPayload)
+    crypto?.let { tempPayload = it.encrypt(tempPayload) }
+    signer?.let { tempPayload = it.sign(tempPayload) }
+
+    return driverMessagingBroker.publish(channel, tempPayload)
+  }
+
+  override fun subscribe(channel: String, handler: MessagingBroker.Handler): Boolean {
+    val currentSigner = signer
+    val currentCrypto = crypto
+
+    if (currentSigner == null && currentCrypto == null) {
+      return driverMessagingBroker.subscribe(channel, handler)
     }
 
-    override fun subscribe(channel: String, handler: MessagingBroker.Handler): Boolean {
-        val currentSigner = signer
-        val currentCrypto = crypto
+    val wrappedHandler = MessagingBroker.Handler { incomingPayload ->
+      var tempPayload: ByteArray? = incomingPayload
 
-        if (currentSigner == null && currentCrypto == null) {
-            return driverMessagingBroker.subscribe(channel, handler)
-        }
+      if (currentSigner != null) {
+        tempPayload = tempPayload?.let { currentSigner.verify(it) }
+      }
+      if (currentCrypto != null) {
+        tempPayload = tempPayload?.let { currentCrypto.decrypt(it) }
+      }
 
-        val wrappedHandler = MessagingBroker.Handler { incomingPayload ->
-            var tempPayload: ByteArray? = incomingPayload
-
-            if (currentSigner != null) {
-                tempPayload = tempPayload?.let { currentSigner.verify(it) }
-            }
-            if (currentCrypto != null) {
-                tempPayload = tempPayload?.let { currentCrypto.decrypt(it) }
-            }
-
-            val payload = tempPayload ?: return@Handler false
-            handler.handle(payload)
-        }
-
-        return driverMessagingBroker.subscribe(channel, wrappedHandler)
+      val payload = tempPayload ?: return@Handler false
+      handler.handle(payload)
     }
 
-    init {
-        val messagingEncryptionEnabled = gradeway.environment.booleanDefault(
-            names = arrayOf(MessagingConstants.ENV_ENCRYPTION_ENABLED),
-            default = false
+    return driverMessagingBroker.subscribe(channel, wrappedHandler)
+  }
+
+  init {
+    val messagingEncryptionEnabled =
+      gradeway.environment.booleanDefault(
+        names = arrayOf(MessagingConstants.ENV_ENCRYPTION_ENABLED),
+        default = false,
+      )
+    val messagingSigningEnabled =
+      gradeway.environment.booleanDefault(
+        names = arrayOf(MessagingConstants.ENV_SIGNING_ENABLED),
+        default = false,
+      )
+
+    if (!messagingEncryptionEnabled && warnNoEncryption) {
+      gradeway.logger.warn(
+        "Encryption is not enabled for messaging. This may pose a security risk.",
+      )
+    }
+
+    // Encryption already authenticates its payloads (AES-GCM), so signing being off isn't a
+    // gap in authenticity coverage by itself - only warn when neither is enabled.
+    if (!messagingSigningEnabled && !messagingEncryptionEnabled && warnNoSigning) {
+      gradeway.logger.warn("Signing is not enabled for messaging. This may pose a security risk.")
+    }
+
+    if (messagingEncryptionEnabled) {
+      val messagingEncryptionKey =
+        gradeway.environment.stringRequired(
+          names = arrayOf(MessagingConstants.ENV_ENCRYPTION_KEY),
         )
-        val messagingSigningEnabled = gradeway.environment.booleanDefault(
-            names = arrayOf(MessagingConstants.ENV_SIGNING_ENABLED),
-            default = false
-        )
-
-        if (!messagingEncryptionEnabled && warnNoEncryption) {
-            gradeway.logger.warn("Encryption is not enabled for messaging. This may pose a security risk.")
-        }
-
-        // Encryption already authenticates its payloads (AES-GCM), so signing being off isn't a
-        // gap in authenticity coverage by itself - only warn when neither is enabled.
-        if (!messagingSigningEnabled && !messagingEncryptionEnabled && warnNoSigning) {
-            gradeway.logger.warn("Signing is not enabled for messaging. This may pose a security risk.")
-        }
-
-        if (messagingEncryptionEnabled) {
-            val messagingEncryptionKey = gradeway.environment.stringRequired(
-                names = arrayOf(MessagingConstants.ENV_ENCRYPTION_KEY)
-            )
-            crypto = Crypto(messagingEncryptionKey)
-        }
-
-        if (messagingSigningEnabled) {
-            val messagingSigningKey = gradeway.environment.stringRequired(
-                names = arrayOf(MessagingConstants.ENV_SIGNING_KEY)
-            )
-            signer = Signer(messagingSigningKey)
-        }
+      crypto = Crypto(messagingEncryptionKey)
     }
+
+    if (messagingSigningEnabled) {
+      val messagingSigningKey =
+        gradeway.environment.stringRequired(
+          names = arrayOf(MessagingConstants.ENV_SIGNING_KEY),
+        )
+      signer = Signer(messagingSigningKey)
+    }
+  }
 }

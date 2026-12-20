@@ -16,45 +16,50 @@ import org.bukkit.command.CommandSender
 import org.bukkit.command.TabCompleter
 
 class BukkitBrigadierCommand(
-    val dispatcher: CommandDispatcher<CommandSender>,
-    val context: CommandContext<CommandSender>,
-    builder: LiteralArgumentBuilder<CommandSender>,
+  val dispatcher: CommandDispatcher<CommandSender>,
+  val context: CommandContext<CommandSender>,
+  builder: LiteralArgumentBuilder<CommandSender>,
 ) : CommandExecutor, TabCompleter {
-    private val name = builder.literal
+  private val name = builder.literal
 
-    override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
-        val input = (listOf(name) + args).joinToString(" ")
+  override fun onCommand(
+    sender: CommandSender,
+    command: Command,
+    label: String,
+    args: Array<out String>,
+  ): Boolean {
+    val input = (listOf(name) + args).joinToString(" ")
 
-        try {
-            dispatcher.execute(input, sender)
-        } catch (exception: CommandSyntaxException) {
-            context.sendTranslatedMessage(
-                sender,
-                Component.translatable(
-                    "gradeway.command.syntax.error",
-                    Argument.string("error", exception.message ?: exception.javaClass.simpleName)
-                )
-            )
-        }
-
-        return true
+    try {
+      dispatcher.execute(input, sender)
+    } catch (exception: CommandSyntaxException) {
+      context.sendTranslatedMessage(
+        sender,
+        Component.translatable(
+          "gradeway.command.syntax.error",
+          Argument.string("error", exception.message ?: exception.javaClass.simpleName),
+        ),
+      )
     }
 
-    override fun onTabComplete(
-        sender: CommandSender,
-        command: Command,
-        alias: String,
-        args: Array<out String>,
-    ): List<String> {
-        val input = (listOf(name) + args).joinToString(" ")
+    return true
+  }
 
-        val parseResult = dispatcher.parse(input, sender)
-        val suggestions = dispatcher.getCompletionSuggestions(parseResult).resultNow()
+  override fun onTabComplete(
+    sender: CommandSender,
+    command: Command,
+    alias: String,
+    args: Array<out String>,
+  ): List<String> {
+    val input = (listOf(name) + args).joinToString(" ")
 
-        return suggestions.list.map { it.text }
-    }
+    val parseResult = dispatcher.parse(input, sender)
+    val suggestions = dispatcher.getCompletionSuggestions(parseResult).resultNow()
 
-    init {
-        dispatcher.register(builder)
-    }
+    return suggestions.list.map { it.text }
+  }
+
+  init {
+    dispatcher.register(builder)
+  }
 }

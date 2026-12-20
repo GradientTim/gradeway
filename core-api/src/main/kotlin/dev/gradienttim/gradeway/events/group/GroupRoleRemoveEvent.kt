@@ -9,11 +9,9 @@ import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.event.Event
 
-/**
- * Fired before a role is removed from a group.
- */
+/** Fired before a role is removed from a group. */
 class GroupRoleRemoveEvent(
-    val actor: Actor,
-    val group: GroupEntity,
-    val role: RoleEntity,
+  val actor: Actor,
+  val group: GroupEntity,
+  val role: RoleEntity,
 ) : Event<Event.CancelledResult>(CancelledResult.Allow)

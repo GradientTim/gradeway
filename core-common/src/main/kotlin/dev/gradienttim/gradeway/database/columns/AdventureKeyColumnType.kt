@@ -12,18 +12,23 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.VarCharColumnType
 
 class AdventureKeyColumnType : ColumnType<Key>() {
-    override fun sqlType(): String = VarCharColumnType(TableConstants.ATTRIBUTES_TABLE_MAX_KEY_LENGTH).sqlType()
+  override fun sqlType(): String =
+    VarCharColumnType(TableConstants.ATTRIBUTES_TABLE_MAX_KEY_LENGTH).sqlType()
 
-    override fun valueToDB(value: Key?): Any? {
-        if (value == null) return null
-        return value.asString()
-    }
+  override fun valueToDB(value: Key?): Any? {
+    if (value == null) return null
+    return value.asString()
+  }
 
-    /** Exposed also passes already converted values when it reads the same row again within a transaction. */
-    override fun valueFromDB(value: Any): Key? = when (value) {
-        is Key -> value
-        is String -> Key.key(value)
-        else -> null
+  /**
+   * Exposed also passes already converted values when it reads the same row again within a
+   * transaction.
+   */
+  override fun valueFromDB(value: Any): Key? =
+    when (value) {
+      is Key -> value
+      is String -> Key.key(value)
+      else -> null
     }
 }
 

@@ -17,10 +17,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A [MessagingBroker] backed by vanilla Minecraft plugin messaging channels, acting as the relay
- * hub for backend servers running [dev.gradienttim.gradeway.bukkit.messaging.
- * BukkitPluginMessageMessagingBroker] (which can never talk to each other directly). Every plugin
- * message received from a backend server is both dispatched locally (so this proxy's own caches
- * stay in sync) and rebroadcast to every backend server, including the origin - safe because
+ * hub for backend servers running
+ * [dev.gradienttim.gradeway.bukkit.messaging. BukkitPluginMessageMessagingBroker] (which can never
+ * talk to each other directly). Every plugin message received from a backend server is both
+ * dispatched locally (so this proxy's own caches stay in sync) and rebroadcast to every backend
+ * server, including the origin - safe because
  * [CommonMessagingManager][dev.gradienttim.gradeway.managers.CommonMessagingManager] already
  * filters out self-originated payloads by `serverId`.
  *
@@ -28,52 +29,52 @@ import java.util.concurrent.ConcurrentHashMap
  * @property plugin The plugin instance this broker's event listener is registered under.
  */
 class VelocityPluginMessageMessagingBroker(
-    private val server: ProxyServer,
-    private val plugin: Any
+  private val server: ProxyServer,
+  private val plugin: Any,
 ) : MessagingBroker {
-    private val listeners = ConcurrentHashMap<MinecraftChannelIdentifier, MessagingBroker.Handler>()
+  private val listeners = ConcurrentHashMap<MinecraftChannelIdentifier, MessagingBroker.Handler>()
 
-    override val warnNoEncryption: Boolean = true
-    override val warnNoSigning: Boolean = true
+  override val warnNoEncryption: Boolean = true
+  override val warnNoSigning: Boolean = true
 
-    private val syncIdentifier = MinecraftChannelIdentifier.from(MessagingConstants.SYNC_CHANNEL)
+  private val syncIdentifier = MinecraftChannelIdentifier.from(MessagingConstants.SYNC_CHANNEL)
 
-    override fun open(): LifecycleResult = lifecycle {
-        server.channelRegistrar.register(syncIdentifier)
-        server.eventManager.register(plugin, this)
+  override fun open(): LifecycleResult = lifecycle {
+    server.channelRegistrar.register(syncIdentifier)
+    server.eventManager.register(plugin, this)
+  }
+
+  override fun close(): LifecycleResult = lifecycle {
+    server.eventManager.unregisterListener(plugin, this)
+    server.channelRegistrar.unregister(syncIdentifier)
+  }
+
+  override fun publish(channel: String, payload: ByteArray): Boolean {
+    return server.allServers.any { registeredServer ->
+      registeredServer.sendPluginMessage(syncIdentifier, payload)
     }
+  }
 
-    override fun close(): LifecycleResult = lifecycle {
-        server.eventManager.unregisterListener(plugin, this)
-        server.channelRegistrar.unregister(syncIdentifier)
+  override fun subscribe(channel: String, handler: MessagingBroker.Handler): Boolean {
+    if (channel == syncIdentifier.id) {
+      listeners[syncIdentifier] = handler
     }
+    return true
+  }
 
-    override fun publish(channel: String, payload: ByteArray): Boolean {
-        return server.allServers.any { registeredServer ->
-            registeredServer.sendPluginMessage(syncIdentifier, payload)
-        }
+  @Subscribe
+  fun onPluginMessage(event: PluginMessageEvent) {
+    if (event.identifier != syncIdentifier) return
+
+    val source = event.source
+    if (source !is ServerConnection) return
+
+    event.result = PluginMessageEvent.ForwardResult.handled()
+
+    val payload = event.data
+    val isSuccess = listeners[event.identifier]?.handle(payload) ?: return
+    if (isSuccess) {
+      publish(MessagingConstants.SYNC_CHANNEL, payload)
     }
-
-    override fun subscribe(channel: String, handler: MessagingBroker.Handler): Boolean {
-        if (channel == syncIdentifier.id) {
-            listeners[syncIdentifier] = handler
-        }
-        return true
-    }
-
-    @Subscribe
-    fun onPluginMessage(event: PluginMessageEvent) {
-        if (event.identifier != syncIdentifier) return
-
-        val source = event.source
-        if (source !is ServerConnection) return
-
-        event.result = PluginMessageEvent.ForwardResult.handled()
-
-        val payload = event.data
-        val isSuccess = listeners[event.identifier]?.handle(payload) ?: return
-        if (isSuccess) {
-            publish(MessagingConstants.SYNC_CHANNEL, payload)
-        }
-    }
+  }
 }

@@ -9,11 +9,9 @@ import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.event.Event
 
-/**
- * Fired before a role is removed from a player.
- */
+/** Fired before a role is removed from a player. */
 class PlayerRoleRemoveEvent(
-    val actor: Actor,
-    val player: PlayerEntity,
-    val role: RoleEntity,
+  val actor: Actor,
+  val player: PlayerEntity,
+  val role: RoleEntity,
 ) : Event<Event.CancelledResult>(CancelledResult.Allow)

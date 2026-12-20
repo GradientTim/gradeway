@@ -10,17 +10,15 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.event.PostEvent
 import dev.gradienttim.gradeway.serialization.UUIDSerializer
+import java.util.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import java.util.*
 
-/**
- * Fired after the match type of a permission node changed.
- */
+/** Fired after the match type of a permission node changed. */
 @Serializable
 class PermissionNodeTypeChangedEvent(
-    val actor: Actor,
-    val permissionId: UUID,
-    val from: PermissionEntity.Type,
-    val to: PermissionEntity.Type,
+  val actor: Actor,
+  val permissionId: UUID,
+  val from: PermissionEntity.Type,
+  val to: PermissionEntity.Type,
 ) : PostEvent()

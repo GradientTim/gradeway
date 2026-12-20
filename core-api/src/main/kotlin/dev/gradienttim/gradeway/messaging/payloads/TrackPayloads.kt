@@ -16,8 +16,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 @SerialName("track_changed")
 data class TrackChangedPayload(
-    val trackId: String,
-    val action: MessagingAction
+  val trackId: String,
+  val action: MessagingAction,
 ) : MessagingPayload
 
 /**
@@ -30,7 +30,7 @@ data class TrackChangedPayload(
 @Serializable
 @SerialName("track_stage_changed")
 data class TrackStageChangedPayload(
-    val trackId: String,
-    val stageId: String,
-    val action: MessagingAction
+  val trackId: String,
+  val stageId: String,
+  val action: MessagingAction,
 ) : MessagingPayload

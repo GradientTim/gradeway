@@ -9,12 +9,10 @@ import dev.gradienttim.gradeway.event.EventSubject
 import dev.gradienttim.gradeway.event.PostEvent
 import kotlinx.serialization.Serializable
 
-/**
- * Fired after permissions were set on a role, group, or player.
- */
+/** Fired after permissions were set on a role, group, or player. */
 @Serializable
 class PermissionsAssignedEvent(
-    val actor: Actor,
-    val subject: EventSubject,
-    val permissions: Map<String, Boolean>,
+  val actor: Actor,
+  val subject: EventSubject,
+  val permissions: Map<String, Boolean>,
 ) : PostEvent()

@@ -5,21 +5,23 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.attribute.types
 
 import dev.gradienttim.gradeway.attribute.AttributeType
-import net.kyori.adventure.key.Key
 import java.util.*
 import kotlin.reflect.KClass
+import net.kyori.adventure.key.Key
 
 object UUIDAttributeType : AttributeType<UUID>() {
-    override val type: String = "uuid"
-    override val klass: KClass<UUID> = UUID::class
-    override val unsafe: Boolean = true
+  override val type: String = "uuid"
+  override val klass: KClass<UUID> = UUID::class
+  override val unsafe: Boolean = true
 
-    override fun serialize(value: UUID): String = value.toString()
-    override fun deserialize(value: String): UUID? = runCatching {
-        UUID.fromString(value)
-    }.getOrNull()
+  override fun serialize(value: UUID): String = value.toString()
 
-    override fun fallback(attributeKey: Key): UUID = EMPTY_UUID
+  override fun deserialize(value: String): UUID? = runCatching {
+    UUID.fromString(value)
+  }
+    .getOrNull()
 
-    val EMPTY_UUID = UUID(0, 0)
+  override fun fallback(attributeKey: Key): UUID = EMPTY_UUID
+
+  val EMPTY_UUID = UUID(0, 0)
 }

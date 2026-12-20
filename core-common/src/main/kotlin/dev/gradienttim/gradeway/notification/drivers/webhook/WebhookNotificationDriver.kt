@@ -11,9 +11,10 @@ import dev.gradienttim.gradeway.notification.NotificationNotifier
 import dev.gradienttim.gradeway.platform.Environment
 
 class WebhookNotificationDriver : Driver(), NotificationAdapter {
-    override fun createNotificationNotifier(environment: Environment): NotificationNotifier {
-        val url = environment.stringRequired("GRADEWAY_NOTIFICATION_WEBHOOK_URL")
-        val secret = environment.stringOrNull("GRADEWAY_NOTIFICATION_WEBHOOK_SECRET")?.takeIf { it.isNotBlank() }
-        return WebhookNotificationNotifier((gradeway as CommonGradeway<*>).logger, url, secret)
-    }
+  override fun createNotificationNotifier(environment: Environment): NotificationNotifier {
+    val url = environment.stringRequired("GRADEWAY_NOTIFICATION_WEBHOOK_URL")
+    val secret =
+      environment.stringOrNull("GRADEWAY_NOTIFICATION_WEBHOOK_SECRET")?.takeIf { it.isNotBlank() }
+    return WebhookNotificationNotifier((gradeway as CommonGradeway<*>).logger, url, secret)
+  }
 }

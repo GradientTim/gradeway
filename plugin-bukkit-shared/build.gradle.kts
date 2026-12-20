@@ -1,9 +1,9 @@
 plugins {
-    id("gradeway-base")
-    id("org.jetbrains.kotlin.plugin.serialization")
+  id("gradeway-base")
+  id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 dependencies {
-    compileOnly(project(":core-common"))
-    compileOnly("org.spigotmc:spigot-api:26.4-R0.1-SNAPSHOT")
+  compileOnly(project(":core-common"))
+  compileOnly("org.spigotmc:spigot-api:26.4-R0.1-SNAPSHOT")
 }

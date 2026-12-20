@@ -16,138 +16,138 @@ import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import dev.gradienttim.gradeway.utilities.result.resulted
-import net.kyori.adventure.key.Key
 import java.util.*
+import net.kyori.adventure.key.Key
 
 /**
- * Represents a collection of caches for various entity types and their associated permissions.
- * The `Caches` interface serves as a structure for caching entities and related permissions to improve
+ * Represents a collection of caches for various entity types and their associated permissions. The
+ * `Caches` interface serves as a structure for caching entities and related permissions to improve
  * performance by reducing repeated database queries or expensive computations.
  */
 interface Caches {
-    val roles: LoadingCache<UUID, RoleEntity>
-    val groups: LoadingCache<UUID, GroupEntity>
-    val players: LoadingCache<UUID, PlayerEntity>
-    val permissions: LoadingCache<UUID, PermissionEntity>
+  val roles: LoadingCache<UUID, RoleEntity>
+  val groups: LoadingCache<UUID, GroupEntity>
+  val players: LoadingCache<UUID, PlayerEntity>
+  val permissions: LoadingCache<UUID, PermissionEntity>
 
-    val rolePermissions: LoadingCache<UUID, Set<RolePermissionEntity>>
-    val groupPermissions: LoadingCache<UUID, Set<GroupPermissionEntity>>
-    val playerPermissions: LoadingCache<UUID, Set<PlayerPermissionEntity>>
+  val rolePermissions: LoadingCache<UUID, Set<RolePermissionEntity>>
+  val groupPermissions: LoadingCache<UUID, Set<GroupPermissionEntity>>
+  val playerPermissions: LoadingCache<UUID, Set<PlayerPermissionEntity>>
 
-    val roleEffectiveWeights: LoadingCache<UUID, Int>
-    val playerEffectiveWeights: LoadingCache<UUID, Int>
+  val roleEffectiveWeights: LoadingCache<UUID, Int>
+  val playerEffectiveWeights: LoadingCache<UUID, Int>
 
-    val roleEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
-    val groupEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
-    val playerEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
+  val roleEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
+  val groupEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
+  val playerEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
 
-    val roleEffectiveAttributes: LoadingCache<UUID, Map<Key, RoleAttributeEntity>>
-    val playerEffectiveAttributes: LoadingCache<UUID, Map<Key, SharedAttributeEntity>>
+  val roleEffectiveAttributes: LoadingCache<UUID, Map<Key, RoleAttributeEntity>>
+  val playerEffectiveAttributes: LoadingCache<UUID, Map<Key, SharedAttributeEntity>>
 
-    val suggestions: SuggestionIndex
+  val suggestions: SuggestionIndex
 
-    fun invalidateEntities() {
-        roles.invalidateAll()
-        groups.invalidateAll()
-        players.invalidateAll()
-        permissions.invalidateAll()
-    }
+  fun invalidateEntities() {
+    roles.invalidateAll()
+    groups.invalidateAll()
+    players.invalidateAll()
+    permissions.invalidateAll()
+  }
 
-    fun invalidateEntityPermissions() {
-        rolePermissions.invalidateAll()
-        groupPermissions.invalidateAll()
-        playerPermissions.invalidateAll()
-    }
+  fun invalidateEntityPermissions() {
+    rolePermissions.invalidateAll()
+    groupPermissions.invalidateAll()
+    playerPermissions.invalidateAll()
+  }
 
-    fun invalidateEntityEffectiveWeights() {
-        roleEffectiveWeights.invalidateAll()
-        playerEffectiveWeights.invalidateAll()
-    }
+  fun invalidateEntityEffectiveWeights() {
+    roleEffectiveWeights.invalidateAll()
+    playerEffectiveWeights.invalidateAll()
+  }
 
-    fun invalidateEntityEffectivePermissions() {
-        roleEffectivePermissions.invalidateAll()
-        groupEffectivePermissions.invalidateAll()
-        playerEffectivePermissions.invalidateAll()
-    }
+  fun invalidateEntityEffectivePermissions() {
+    roleEffectivePermissions.invalidateAll()
+    groupEffectivePermissions.invalidateAll()
+    playerEffectivePermissions.invalidateAll()
+  }
 
-    fun invalidateEntityEffectiveAttributes() {
-        roleEffectiveAttributes.invalidateAll()
-        playerEffectiveAttributes.invalidateAll()
-    }
+  fun invalidateEntityEffectiveAttributes() {
+    roleEffectiveAttributes.invalidateAll()
+    playerEffectiveAttributes.invalidateAll()
+  }
 
-    fun invalidateAll() {
-        invalidateEntities()
-        invalidateEntityPermissions()
-        invalidateEntityEffectiveWeights()
-        invalidateEntityEffectivePermissions()
-        invalidateEntityEffectiveAttributes()
-        suggestions.clear()
-    }
+  fun invalidateAll() {
+    invalidateEntities()
+    invalidateEntityPermissions()
+    invalidateEntityEffectiveWeights()
+    invalidateEntityEffectivePermissions()
+    invalidateEntityEffectiveAttributes()
+    suggestions.clear()
+  }
+
+  /**
+   * Invalidates all cache entries scoped to a single player, identified by their [UUID]. Intended
+   * to be called when a player disconnects from a server, so their cached entity, permissions,
+   * effective weight, effective permissions, and effective attributes are evicted instead of
+   * lingering until they expire on their own.
+   *
+   * @param playerId the unique identifier of the player whose cache entries should be evicted.
+   */
+  fun invalidatePlayer(playerId: UUID) {
+    players.invalidate(playerId)
+    playerPermissions.invalidate(playerId)
+    playerEffectiveWeights.invalidate(playerId)
+    playerEffectivePermissions.invalidate(playerId)
+    playerEffectiveAttributes.invalidate(playerId)
+  }
+
+  enum class Type {
+    ALL {
+      override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> =
+        resulted<_, Throwable>({ it }) {
+          caches.invalidateAll()
+        }
+    },
+    ENTITIES {
+      override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> =
+        resulted<_, Throwable>({ it }) {
+          caches.invalidateEntities()
+        }
+    },
+    ENTITY_PERMISSIONS {
+      override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> =
+        resulted<_, Throwable>({ it }) {
+          caches.invalidateEntityPermissions()
+        }
+    },
+    ENTITY_EFFECTIVE_WEIGHTS {
+      override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> =
+        resulted<_, Throwable>({ it }) {
+          caches.invalidateEntityEffectiveWeights()
+        }
+    },
+    ENTITY_EFFECTIVE_PERMISSIONS {
+      override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> =
+        resulted<_, Throwable>({ it }) {
+          caches.invalidateEntityEffectivePermissions()
+        }
+    },
+    ENTITY_EFFECTIVE_ATTRIBUTES {
+      override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> =
+        resulted<_, Throwable>({ it }) {
+          caches.invalidateEntityEffectiveAttributes()
+        }
+    };
 
     /**
-     * Invalidates all cache entries scoped to a single player, identified by their [UUID].
-     * Intended to be called when a player disconnects from a server, so their cached entity,
-     * permissions, effective weight, effective permissions, and effective attributes are evicted
-     * instead of lingering until they expire on their own.
+     * Executes a cache invalidation process based on the specific cache scope associated with the
+     * subclass.
      *
-     * @param playerId the unique identifier of the player whose cache entries should be evicted.
+     * @param caches The caches' registry.
+     * @return A `GradewayResult` containing a `Throwable` if an error occurs during the
+     *   invalidation process, or `Unit` if the operation completes successfully.
      */
-    fun invalidatePlayer(playerId: UUID) {
-        players.invalidate(playerId)
-        playerPermissions.invalidate(playerId)
-        playerEffectiveWeights.invalidate(playerId)
-        playerEffectivePermissions.invalidate(playerId)
-        playerEffectiveAttributes.invalidate(playerId)
-    }
-
-    enum class Type {
-        ALL {
-            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
-                caches.invalidateAll()
-            }
-        },
-
-        ENTITIES {
-            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
-                caches.invalidateEntities()
-            }
-        },
-
-        ENTITY_PERMISSIONS {
-            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
-                caches.invalidateEntityPermissions()
-            }
-        },
-
-        ENTITY_EFFECTIVE_WEIGHTS {
-            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
-                caches.invalidateEntityEffectiveWeights()
-            }
-        },
-
-        ENTITY_EFFECTIVE_PERMISSIONS {
-            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
-                caches.invalidateEntityEffectivePermissions()
-            }
-        },
-
-        ENTITY_EFFECTIVE_ATTRIBUTES {
-            override fun invalidate(caches: Caches): GradewayResult<Unit, Throwable> = resulted<_, Throwable>({ it }) {
-                caches.invalidateEntityEffectiveAttributes()
-            }
-        },
-
-        ;
-
-        /**
-         * Executes a cache invalidation process based on the specific cache scope associated with the subclass.
-         *
-         * @param caches The caches' registry.
-         * @return A `GradewayResult` containing a `Throwable` if an error occurs during the invalidation process,
-         *         or `Unit` if the operation completes successfully.
-         */
-        abstract fun invalidate(caches: Caches): GradewayResult<Unit, Throwable>
-    }
+    abstract fun invalidate(caches: Caches): GradewayResult<Unit, Throwable>
+  }
 }
 
 /**
@@ -155,31 +155,28 @@ interface Caches {
  * tab-completion instantly from memory instead of querying the database on every keystroke.
  *
  * Unlike [Caches]'s other members, this index is not a lazy, pull-on-miss cache: nothing here is
- * loaded on demand. It is fully populated by [initialize] and kept correct afterward purely by
- * push updates reacting to messaging payloads (both locally-originated and synced from other
- * servers), so every entity that exists is always present - the property suggestions actually
- * need, unlike a lazily populated cache that only contains whatever has incidentally been looked
- * up by id.
+ * loaded on demand. It is fully populated by [initialize] and kept correct afterward purely by push
+ * updates reacting to messaging payloads (both locally-originated and synced from other servers),
+ * so every entity that exists is always present - the property suggestions actually need, unlike a
+ * lazily populated cache that only contains whatever has incidentally been looked up by id.
  */
 interface SuggestionIndex {
-    val players: Map<UUID, String>
-    val roles: Map<UUID, String>
-    val groups: Map<UUID, String>
-    val permissions: Map<UUID, String>
-    val permissionTemplates: Map<UUID, String>
-    val tracks: Map<UUID, String>
-    val trackStages: Map<UUID, String>
+  val players: Map<UUID, String>
+  val roles: Map<UUID, String>
+  val groups: Map<UUID, String>
+  val permissions: Map<UUID, String>
+  val permissionTemplates: Map<UUID, String>
+  val tracks: Map<UUID, String>
+  val trackStages: Map<UUID, String>
 
-    /**
-     * Fully (re)populates every map from the database. Must only be called once the database
-     * connection is established, and is also used to rebuild the index in response to a
-     * [dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload], since bulk operations like
-     * a LuckPerms migration or backup import don't describe which specific entities changed.
-     */
-    fun initialize()
+  /**
+   * Fully (re)populates every map from the database. Must only be called once the database
+   * connection is established, and is also used to rebuild the index in response to a
+   * [dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload], since bulk operations like a
+   * LuckPerms migration or backup import don't describe which specific entities changed.
+   */
+  fun initialize()
 
-    /**
-     * Empties every map, e.g., as part of [Caches.invalidateAll] on plugin unload.
-     */
-    fun clear()
+  /** Empties every map, e.g., as part of [Caches.invalidateAll] on plugin unload. */
+  fun clear()
 }

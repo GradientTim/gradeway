@@ -11,6 +11,6 @@ package dev.gradienttim.gradeway.spec
  * changed by listeners of [dev.gradienttim.gradeway.events.role.RoleCreateEvent] before the insert.
  */
 class RoleCreateSpec(var name: String) {
-    var weight: Int = -1
-    var isDefault: Boolean = false
+  var weight: Int = -1
+  var isDefault: Boolean = false
 }

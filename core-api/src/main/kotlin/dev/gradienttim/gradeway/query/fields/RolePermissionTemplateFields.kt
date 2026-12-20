@@ -9,15 +9,13 @@ import dev.gradienttim.gradeway.query.field.Field
 import dev.gradienttim.gradeway.query.field.Fields
 import java.util.*
 
-/**
- * The queryable fields of a [RolePermissionTemplateEntity].
- */
+/** The queryable fields of a [RolePermissionTemplateEntity]. */
 object RolePermissionTemplateFields : Fields<RolePermissionTemplateEntity>() {
-    /** The identifier of the role. */
-    @JvmField
-    val roleId: Field.Value<RolePermissionTemplateEntity, UUID> = field("roleId")
+  /** The identifier of the role. */
+  @JvmField val roleId: Field.Value<RolePermissionTemplateEntity, UUID> = field("roleId")
 
-    /** The identifier of the permission template. */
-    @JvmField
-    val permissionTemplateId: Field.Value<RolePermissionTemplateEntity, UUID> = field("permissionTemplateId")
+  /** The identifier of the permission template. */
+  @JvmField
+  val permissionTemplateId: Field.Value<RolePermissionTemplateEntity, UUID> =
+    field("permissionTemplateId")
 }

@@ -21,8 +21,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 @SerialName("permission_template_changed")
 data class PermissionTemplateChangedPayload(
-    val templateId: String,
-    val action: MessagingAction
+  val templateId: String,
+  val action: MessagingAction,
 ) : MessagingPayload
 
 /**
@@ -31,30 +31,30 @@ data class PermissionTemplateChangedPayload(
  * @property templateId The unique identifier of the affected permission template.
  * @property permissionId The unique identifier of the affected permission.
  * @property action Whether the permission was added ([MessagingAction.CREATED]) or removed
- * ([MessagingAction.DELETED]) from the template.
+ *   ([MessagingAction.DELETED]) from the template.
  */
 @Serializable
 @SerialName("permission_template_permission_changed")
 data class PermissionTemplatePermissionChangedPayload(
-    val templateId: String,
-    val permissionId: String,
-    val action: MessagingAction
+  val templateId: String,
+  val permissionId: String,
+  val action: MessagingAction,
 ) : MessagingPayload
 
 /**
  * Signals that every permission on a permission template was cleared at once.
  *
- * Published instead of one [PermissionTemplatePermissionChangedPayload] per removed permission
- * when a bulk clear removes all of a template's permissions in a single operation, since
- * receivers are expected to treat this as an invalidation signal and re-read current state
- * rather than apply per-entry deltas anyway (see [MessagingPayload]).
+ * Published instead of one [PermissionTemplatePermissionChangedPayload] per removed permission when
+ * a bulk clear removes all of a template's permissions in a single operation, since receivers are
+ * expected to treat this as an invalidation signal and re-read current state rather than apply
+ * per-entry deltas anyway (see [MessagingPayload]).
  *
  * @property templateId The unique identifier of the affected permission template.
  */
 @Serializable
 @SerialName("permission_template_permissions_cleared")
 data class PermissionTemplatePermissionsClearedPayload(
-    val templateId: String
+  val templateId: String,
 ) : MessagingPayload
 
 /**
@@ -63,14 +63,14 @@ data class PermissionTemplatePermissionsClearedPayload(
  * @property templateId The unique identifier of the affected permission template.
  * @property roleId The unique identifier of the affected role.
  * @property action Whether the link was created ([MessagingAction.CREATED]) or removed
- * ([MessagingAction.DELETED]).
+ *   ([MessagingAction.DELETED]).
  */
 @Serializable
 @SerialName("permission_template_role_link_changed")
 data class PermissionTemplateRoleLinkChangedPayload(
-    val templateId: String,
-    val roleId: String,
-    val action: MessagingAction
+  val templateId: String,
+  val roleId: String,
+  val action: MessagingAction,
 ) : MessagingPayload
 
 /**
@@ -79,14 +79,14 @@ data class PermissionTemplateRoleLinkChangedPayload(
  * @property templateId The unique identifier of the affected permission template.
  * @property groupId The unique identifier of the affected group.
  * @property action Whether the link was created ([MessagingAction.CREATED]) or removed
- * ([MessagingAction.DELETED]).
+ *   ([MessagingAction.DELETED]).
  */
 @Serializable
 @SerialName("permission_template_group_link_changed")
 data class PermissionTemplateGroupLinkChangedPayload(
-    val templateId: String,
-    val groupId: String,
-    val action: MessagingAction
+  val templateId: String,
+  val groupId: String,
+  val action: MessagingAction,
 ) : MessagingPayload
 
 /**
@@ -95,12 +95,12 @@ data class PermissionTemplateGroupLinkChangedPayload(
  * @property templateId The unique identifier of the affected permission template.
  * @property playerId The unique identifier of the affected player.
  * @property action Whether the link was created ([MessagingAction.CREATED]) or removed
- * ([MessagingAction.DELETED]).
+ *   ([MessagingAction.DELETED]).
  */
 @Serializable
 @SerialName("permission_template_player_link_changed")
 data class PermissionTemplatePlayerLinkChangedPayload(
-    val templateId: String,
-    val playerId: String,
-    val action: MessagingAction
+  val templateId: String,
+  val playerId: String,
+  val action: MessagingAction,
 ) : MessagingPayload

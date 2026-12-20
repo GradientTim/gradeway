@@ -18,61 +18,65 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 
 internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.notificationCommand(
-    gradeway: CommonGradeway<*>,
-    commandContext: CommandContext<TCommandSource>,
+  gradeway: CommonGradeway<*>,
+  commandContext: CommandContext<TCommandSource>,
 ) {
-    fun handleReceiving(source: TCommandSource, state: Boolean? = null) {
-        // Notifications are delivered as chat messages to online players, so the console, RCON,
-        // command blocks and other non-player sources have nothing to receive them with.
-        val player = commandContext.sourceToActor(source) as? Actor.Player
-        if (player == null) {
+  fun handleReceiving(source: TCommandSource, state: Boolean? = null) {
+    // Notifications are delivered as chat messages to online players, so the console, RCON,
+    // command blocks and other non-player sources have nothing to receive them with.
+    val player = commandContext.sourceToActor(source) as? Actor.Player
+    if (player == null) {
+      commandContext.sendTranslatedMessage(
+        source,
+        Component.translatable("gradeway.command.notify.playersOnly"),
+      )
+      return
+    }
+
+    val result =
+      if (state == null) {
+        gradeway.notifications.toggleReceiving(player.uniqueId)
+      } else {
+        gradeway.notifications.setReceiving(player.uniqueId, state)
+      }
+
+    result
+      .onFailure { error ->
+        when (error) {
+          is Store.SetError.Unexpected -> {
             commandContext.sendTranslatedMessage(
-                source,
-                Component.translatable("gradeway.command.notify.playersOnly"),
+              source,
+              Component.translatable(
+                "gradeway.command.notify.toggle.unexpectedError",
+                Argument.string("error", error.throwable.message ?: "Unknown"),
+              ),
             )
-            return
+          }
         }
+      }
+      .onSuccess { receiving ->
+        val key =
+          if (receiving) {
+            "gradeway.command.notify.toggle.enabled"
+          } else {
+            "gradeway.command.notify.toggle.disabled"
+          }
 
-        val result = if (state == null) {
-            gradeway.notifications.toggleReceiving(player.uniqueId)
-        } else {
-            gradeway.notifications.setReceiving(player.uniqueId, state)
-        }
+        commandContext.sendTranslatedMessage(source, Component.translatable(key))
+      }
+  }
 
-        result.onFailure { error ->
-            when (error) {
-                is Store.SetError.Unexpected -> {
-                    commandContext.sendTranslatedMessage(
-                        source,
-                        Component.translatable(
-                            "gradeway.command.notify.toggle.unexpectedError",
-                            Argument.string("error", error.throwable.message ?: "Unknown")
-                        )
-                    )
-                }
-            }
-        }.onSuccess { receiving ->
-            val key = if (receiving) {
-                "gradeway.command.notify.toggle.enabled"
-            } else {
-                "gradeway.command.notify.toggle.disabled"
-            }
+  literal("notify") {
+    requires { commandContext.hasPermission(it, IngameNotificationNotifier.PERMISSION) }
 
-            commandContext.sendTranslatedMessage(source, Component.translatable(key))
-        }
+    literal("on") {
+      execute { handleReceiving(source, true) }
     }
 
-    literal("notify") {
-        requires { commandContext.hasPermission(it, IngameNotificationNotifier.PERMISSION) }
-
-        literal("on") {
-            execute { handleReceiving(source, true) }
-        }
-
-        literal("off") {
-            execute { handleReceiving(source, false) }
-        }
-
-        execute { handleReceiving(source) }
+    literal("off") {
+      execute { handleReceiving(source, false) }
     }
+
+    execute { handleReceiving(source) }
+  }
 }

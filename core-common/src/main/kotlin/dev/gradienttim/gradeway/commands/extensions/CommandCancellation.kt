@@ -14,12 +14,12 @@ import net.kyori.adventure.text.Component
  * @return Whether [error] was a cancellation and a message was sent.
  */
 internal fun <TCommandSource> CommandContext<TCommandSource>.sendIfCancelled(
-    source: TCommandSource,
-    error: Any,
+  source: TCommandSource,
+  error: Any,
 ): Boolean {
-    if (error !is EventCancelledError) {
-        return false
-    }
-    sendTranslatedMessage(source, Component.translatable("gradeway.command.cancelled"))
-    return true
+  if (error !is EventCancelledError) {
+    return false
+  }
+  sendTranslatedMessage(source, Component.translatable("gradeway.command.cancelled"))
+  return true
 }

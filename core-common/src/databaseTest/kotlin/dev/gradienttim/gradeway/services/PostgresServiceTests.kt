@@ -8,10 +8,12 @@ import dev.gradienttim.gradeway.containers.PostgresDatabase
 import dev.gradienttim.gradeway.containers.RequiresDocker
 
 @RequiresDocker
-class PostgresAttributeServiceTest : CommonAttributeServiceContract(PostgresDatabase::createDatabaseDriver)
+class PostgresAttributeServiceTest :
+  CommonAttributeServiceContract(PostgresDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class PostgresEffectiveAttributeTest : CommonEffectiveAttributeContract(PostgresDatabase::createDatabaseDriver)
+class PostgresEffectiveAttributeTest :
+  CommonEffectiveAttributeContract(PostgresDatabase::createDatabaseDriver)
 
 @RequiresDocker
 class PostgresGroupServiceTest : CommonGroupServiceContract(PostgresDatabase::createDatabaseDriver)
@@ -20,16 +22,20 @@ class PostgresGroupServiceTest : CommonGroupServiceContract(PostgresDatabase::cr
 class PostgresLogServiceTest : CommonLogServiceContract(PostgresDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class PostgresPermissionInspectorTest : CommonPermissionInspectorContract(PostgresDatabase::createDatabaseDriver)
+class PostgresPermissionInspectorTest :
+  CommonPermissionInspectorContract(PostgresDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class PostgresPermissionServiceCacheTest : CommonPermissionServiceCacheContract(PostgresDatabase::createDatabaseDriver)
+class PostgresPermissionServiceCacheTest :
+  CommonPermissionServiceCacheContract(PostgresDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class PostgresPermissionServiceTest : CommonPermissionServiceContract(PostgresDatabase::createDatabaseDriver)
+class PostgresPermissionServiceTest :
+  CommonPermissionServiceContract(PostgresDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class PostgresPlayerServiceTest : CommonPlayerServiceContract(PostgresDatabase::createDatabaseDriver)
+class PostgresPlayerServiceTest :
+  CommonPlayerServiceContract(PostgresDatabase::createDatabaseDriver)
 
 @RequiresDocker
 class PostgresRoleServiceTest : CommonRoleServiceContract(PostgresDatabase::createDatabaseDriver)

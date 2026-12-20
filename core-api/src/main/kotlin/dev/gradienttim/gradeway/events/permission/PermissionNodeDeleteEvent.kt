@@ -8,10 +8,8 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.event.Event
 
-/**
- * Fired before a permission node is deleted.
- */
+/** Fired before a permission node is deleted. */
 class PermissionNodeDeleteEvent(
-    val actor: Actor,
-    val permission: PermissionEntity,
+  val actor: Actor,
+  val permission: PermissionEntity,
 ) : Event<Event.CancelledResult>(CancelledResult.Allow)

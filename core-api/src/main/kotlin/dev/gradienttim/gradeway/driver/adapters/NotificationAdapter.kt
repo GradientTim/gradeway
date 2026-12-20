@@ -8,5 +8,5 @@ import dev.gradienttim.gradeway.notification.NotificationNotifier
 import dev.gradienttim.gradeway.platform.Environment
 
 interface NotificationAdapter {
-    fun createNotificationNotifier(environment: Environment): NotificationNotifier
+  fun createNotificationNotifier(environment: Environment): NotificationNotifier
 }

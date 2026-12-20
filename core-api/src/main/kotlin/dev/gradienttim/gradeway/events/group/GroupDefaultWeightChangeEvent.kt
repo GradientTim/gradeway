@@ -8,11 +8,9 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.event.Event
 
-/**
- * Fired before the default weight of a group changes.
- */
+/** Fired before the default weight of a group changes. */
 class GroupDefaultWeightChangeEvent(
-    val actor: Actor,
-    val group: GroupEntity,
-    val defaultWeight: Int,
+  val actor: Actor,
+  val group: GroupEntity,
+  val defaultWeight: Int,
 ) : Event<Event.CancelledResult>(CancelledResult.Allow)

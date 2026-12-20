@@ -19,6 +19,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 @SerialName("event")
 data class EventPayload(
-    val serverId: String,
-    val event: String,
+  val serverId: String,
+  val event: String,
 ) : MessagingPayload

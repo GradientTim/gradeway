@@ -8,10 +8,12 @@ import dev.gradienttim.gradeway.containers.MySqlDatabase
 import dev.gradienttim.gradeway.containers.RequiresDocker
 
 @RequiresDocker
-class MySqlAttributeServiceTest : CommonAttributeServiceContract(MySqlDatabase::createDatabaseDriver)
+class MySqlAttributeServiceTest :
+  CommonAttributeServiceContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class MySqlEffectiveAttributeTest : CommonEffectiveAttributeContract(MySqlDatabase::createDatabaseDriver)
+class MySqlEffectiveAttributeTest :
+  CommonEffectiveAttributeContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker
 class MySqlGroupServiceTest : CommonGroupServiceContract(MySqlDatabase::createDatabaseDriver)
@@ -20,13 +22,16 @@ class MySqlGroupServiceTest : CommonGroupServiceContract(MySqlDatabase::createDa
 class MySqlLogServiceTest : CommonLogServiceContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class MySqlPermissionInspectorTest : CommonPermissionInspectorContract(MySqlDatabase::createDatabaseDriver)
+class MySqlPermissionInspectorTest :
+  CommonPermissionInspectorContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class MySqlPermissionServiceCacheTest : CommonPermissionServiceCacheContract(MySqlDatabase::createDatabaseDriver)
+class MySqlPermissionServiceCacheTest :
+  CommonPermissionServiceCacheContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class MySqlPermissionServiceTest : CommonPermissionServiceContract(MySqlDatabase::createDatabaseDriver)
+class MySqlPermissionServiceTest :
+  CommonPermissionServiceContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker
 class MySqlPlayerServiceTest : CommonPlayerServiceContract(MySqlDatabase::createDatabaseDriver)
@@ -43,5 +48,4 @@ class MySqlIdOrNameLookupTest : IdOrNameLookupContract(MySqlDatabase::createData
 @RequiresDocker
 class MySqlExposedQueryTest : ExposedQueryContract(MySqlDatabase::createDatabaseDriver)
 
-@RequiresDocker
-class MySqlEntityTest : CommonEntityContract(MySqlDatabase::createDatabaseDriver)
+@RequiresDocker class MySqlEntityTest : CommonEntityContract(MySqlDatabase::createDatabaseDriver)

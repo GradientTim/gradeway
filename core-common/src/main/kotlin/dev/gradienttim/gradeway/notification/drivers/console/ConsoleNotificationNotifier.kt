@@ -10,18 +10,19 @@ import dev.gradienttim.gradeway.notification.NotificationNotifier
 import dev.gradienttim.gradeway.platform.Logger
 
 /**
- * Writes every notification to the plugin logger, without contacting any external service.
- * Useful for checking the `targets`/`actions` notification filters.
+ * Writes every notification to the plugin logger, without contacting any external service. Useful
+ * for checking the `targets`/`actions` notification filters.
  */
 class ConsoleNotificationNotifier(
-    private val logger: Logger,
+  private val logger: Logger,
 ) : NotificationNotifier {
-    override fun notify(notification: Notification) {
-        logger.info(format(notification))
-    }
+  override fun notify(notification: Notification) {
+    logger.info(format(notification))
+  }
 
-    private fun format(notification: Notification): String = when (notification) {
-        is AuditNotification -> "[notification] ${notification.summary}"
-        else -> "[notification] ${notification.type}"
+  private fun format(notification: Notification): String =
+    when (notification) {
+      is AuditNotification -> "[notification] ${notification.summary}"
+      else -> "[notification] ${notification.type}"
     }
 }

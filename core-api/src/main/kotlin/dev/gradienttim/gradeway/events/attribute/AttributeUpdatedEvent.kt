@@ -19,9 +19,9 @@ import net.kyori.adventure.key.Key
  */
 @Serializable
 class AttributeUpdatedEvent(
-    val actor: Actor,
-    val subject: EventSubject,
-    val key: Key,
-    val from: String,
-    val to: String,
+  val actor: Actor,
+  val subject: EventSubject,
+  val key: Key,
+  val from: String,
+  val to: String,
 ) : PostEvent()

@@ -6,6 +6,8 @@ package dev.gradienttim.gradeway.database.models.track
 
 import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
+import java.time.Instant
+import java.util.*
 import kotlinx.serialization.json.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.java.UUIDTable
@@ -13,44 +15,41 @@ import org.jetbrains.exposed.v1.dao.EntityBatchUpdate
 import org.jetbrains.exposed.v1.dao.java.UUIDEntity
 import org.jetbrains.exposed.v1.dao.java.UUIDEntityClass
 import org.jetbrains.exposed.v1.javatime.timestamp
-import java.time.Instant
-import java.util.*
 
 object TracksTable : UUIDTable(name = TableConstants.TRACKS_TABLE_NAME) {
-    val slug = varchar("slug", TableConstants.TRACKS_TABLE_MAX_SLUG_LENGTH).uniqueIndex()
+  val slug = varchar("slug", TableConstants.TRACKS_TABLE_MAX_SLUG_LENGTH).uniqueIndex()
 
-    val createdAt = timestamp("created_at").clientDefault { Instant.now() }
-    val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }
+  val createdAt = timestamp("created_at").clientDefault { Instant.now() }
+  val updatedAt = timestamp("updated_at").clientDefault { Instant.now() }
 }
 
 class TrackRow(id: EntityID<UUID>) : UUIDEntity(id) {
-    companion object : UUIDEntityClass<TrackRow>(TracksTable), JsonSerializable<TrackRow> {
-        override fun serialize(data: TrackRow): JsonObject = buildJsonObject {
-            put("id", data.id.value.toString())
-            put("slug", data.slug)
-            put("createdAt", data.createdAt.toEpochMilli())
-            put("updatedAt", data.updatedAt.toEpochMilli())
-        }
-
-        override fun deserialize(json: JsonObject): TrackRow {
-            val id = UUID.fromString(json.getValue("id").jsonPrimitive.content)
-
-            return new(id) {
-                slug = json.getValue("slug").jsonPrimitive.content
-                createdAt = Instant.ofEpochMilli(json.getValue("createdAt").jsonPrimitive.long)
-                updatedAt = Instant.ofEpochMilli(json.getValue("updatedAt").jsonPrimitive.long)
-            }
-        }
+  companion object : UUIDEntityClass<TrackRow>(TracksTable), JsonSerializable<TrackRow> {
+    override fun serialize(data: TrackRow): JsonObject = buildJsonObject {
+      put("id", data.id.value.toString())
+      put("slug", data.slug)
+      put("createdAt", data.createdAt.toEpochMilli())
+      put("updatedAt", data.updatedAt.toEpochMilli())
     }
 
-    var slug by TracksTable.slug
+    override fun deserialize(json: JsonObject): TrackRow {
+      val id = UUID.fromString(json.getValue("id").jsonPrimitive.content)
 
-    var createdAt by TracksTable.createdAt
-    var updatedAt by TracksTable.updatedAt
-
-
-    override fun flush(batch: EntityBatchUpdate?): Boolean {
-        updatedAt = Instant.now()
-        return super.flush(batch)
+      return new(id) {
+        slug = json.getValue("slug").jsonPrimitive.content
+        createdAt = Instant.ofEpochMilli(json.getValue("createdAt").jsonPrimitive.long)
+        updatedAt = Instant.ofEpochMilli(json.getValue("updatedAt").jsonPrimitive.long)
+      }
     }
+  }
+
+  var slug by TracksTable.slug
+
+  var createdAt by TracksTable.createdAt
+  var updatedAt by TracksTable.updatedAt
+
+  override fun flush(batch: EntityBatchUpdate?): Boolean {
+    updatedAt = Instant.now()
+    return super.flush(batch)
+  }
 }

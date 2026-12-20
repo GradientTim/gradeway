@@ -10,7 +10,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 interface Notification : Typed {
-    fun toJson(): JsonObject = buildJsonObject {
-        put("type", this@Notification.type)
-    }
+  fun toJson(): JsonObject = buildJsonObject {
+    put("type", this@Notification.type)
+  }
 }

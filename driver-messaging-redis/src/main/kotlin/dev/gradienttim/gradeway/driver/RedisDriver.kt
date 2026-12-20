@@ -14,44 +14,49 @@ import redis.clients.jedis.DefaultJedisClientConfig
 import redis.clients.jedis.RedisClient
 
 @CreateDriver(
-    id = "redis",
-    type = DriverType.MESSAGING
+  id = "redis",
+  type = DriverType.MESSAGING,
 )
 class RedisDriver : Driver(), MessagingAdapter {
-    override fun createMessagingBroker(environment: Environment): MessagingBroker {
-        val messagingServerHost = environment.stringDefault(
-            names = arrayOf("GRADEWAY_MESSAGING_HOST", "GRADEWAY_REDIS_HOST"),
-            default = "localhost"
-        )
+  override fun createMessagingBroker(environment: Environment): MessagingBroker {
+    val messagingServerHost =
+      environment.stringDefault(
+        names = arrayOf("GRADEWAY_MESSAGING_HOST", "GRADEWAY_REDIS_HOST"),
+        default = "localhost",
+      )
 
-        val messagingServerPort = environment.intDefault(
-            names = arrayOf("GRADEWAY_MESSAGING_PORT", "GRADEWAY_REDIS_PORT"),
-            default = 6379
-        )
+    val messagingServerPort =
+      environment.intDefault(
+        names = arrayOf("GRADEWAY_MESSAGING_PORT", "GRADEWAY_REDIS_PORT"),
+        default = 6379,
+      )
 
-        val messagingUserName = environment.stringOrNull(
-            names = arrayOf("GRADEWAY_MESSAGING_USER", "GRADEWAY_REDIS_USER")
-        )
+    val messagingUserName =
+      environment.stringOrNull(
+        names = arrayOf("GRADEWAY_MESSAGING_USER", "GRADEWAY_REDIS_USER"),
+      )
 
-        val messagingUserPassword = environment.stringOrNull(
-            names = arrayOf("GRADEWAY_MESSAGING_PASSWORD", "GRADEWAY_REDIS_PASSWORD")
-        )
+    val messagingUserPassword =
+      environment.stringOrNull(
+        names = arrayOf("GRADEWAY_MESSAGING_PASSWORD", "GRADEWAY_REDIS_PASSWORD"),
+      )
 
-        val redisDatabase = environment.intDefault(
-            names = arrayOf("GRADEWAY_REDIS_DATABASE"),
-            default = 0
-        )
+    val redisDatabase =
+      environment.intDefault(
+        names = arrayOf("GRADEWAY_REDIS_DATABASE"),
+        default = 0,
+      )
 
-        val redisConfigBuilder = DefaultJedisClientConfig.builder()
-            .database(redisDatabase)
+    val redisConfigBuilder = DefaultJedisClientConfig.builder().database(redisDatabase)
 
-        messagingUserName?.let { redisConfigBuilder.user(it) }
-        messagingUserPassword?.let { redisConfigBuilder.password(it) }
+    messagingUserName?.let { redisConfigBuilder.user(it) }
+    messagingUserPassword?.let { redisConfigBuilder.password(it) }
 
-        val redisClientBuilder = RedisClient.builder()
-            .hostAndPort(messagingServerHost, messagingServerPort)
-            .clientConfig(redisConfigBuilder.build())
+    val redisClientBuilder =
+      RedisClient.builder()
+        .hostAndPort(messagingServerHost, messagingServerPort)
+        .clientConfig(redisConfigBuilder.build())
 
-        return RedisMessagingBroker(redisClientBuilder)
-    }
+    return RedisMessagingBroker(redisClientBuilder)
+  }
 }

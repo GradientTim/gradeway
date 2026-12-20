@@ -21,70 +21,73 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 
 internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.migrationCommand(
-    rootLiteral: String,
-    gradeway: CommonGradeway<*>,
-    commandContext: CommandContext<TCommandSource>,
+  rootLiteral: String,
+  gradeway: CommonGradeway<*>,
+  commandContext: CommandContext<TCommandSource>,
 ) {
-    literal("migrate") {
-        requires { commandContext.hasPermission(it, "gradeway.migrate") }
+  literal("migrate") {
+    requires { commandContext.hasPermission(it, "gradeway.migrate") }
 
-        string("type") {
-            suggestStrings { MigrationStrategyRegistry.items.map { migrationStrategy -> migrationStrategy.type } }
+    string("type") {
+      suggestStrings {
+        MigrationStrategyRegistry.items.map { migrationStrategy -> migrationStrategy.type }
+      }
 
-            string("file") {
-                execute {
-                    val type = stringParam("type")
-                    val file = stringParam("file")
+      string("file") {
+        execute {
+          val type = stringParam("type")
+          val file = stringParam("file")
 
-                    val strategy = MigrationStrategyRegistry.find(type)
-                    if (strategy == null) {
-                        commandContext.sendTranslatedMessage(
-                            source,
-                            Component.translatable(
-                                "gradeway.command.migrate.strategyNotRegistered",
-                                Argument.string("strategy", type)
-                            )
-                        )
-                        return@execute
-                    }
+          val strategy = MigrationStrategyRegistry.find(type)
+          if (strategy == null) {
+            commandContext.sendTranslatedMessage(
+              source,
+              Component.translatable(
+                "gradeway.command.migrate.strategyNotRegistered",
+                Argument.string("strategy", type),
+              ),
+            )
+            return@execute
+          }
 
-                    requestConfirmation(source, commandContext, gradeway, rootLiteral) {
-                        gradeway.migrations.migrate(strategy, file)
-                            .onFailure { error ->
-                                if (error is MigrationManager.MigrateError.FileNotFound) {
-                                    commandContext.sendTranslatedMessage(
-                                        source,
-                                        Component.translatable(
-                                            "gradeway.command.migrate.fileNotFound",
-                                            Argument.string("file", file)
-                                        )
-                                    )
-                                    return@requestConfirmation
-                                }
-                                if (error is MigrationManager.MigrateError.Unexpected) {
-                                    commandContext.sendTranslatedMessage(
-                                        source,
-                                        Component.translatable(
-                                            "gradeway.command.migrate.unexpectedError",
-                                            Argument.string("error", error.throwable.message ?: "Unknown")
-                                        )
-                                    )
-                                    return@requestConfirmation
-                                }
-                            }
-                            .onSuccess {
-                                commandContext.sendTranslatedMessage(
-                                    source,
-                                    Component.translatable(
-                                        "gradeway.command.migrate.success",
-                                        Argument.string("strategy", type),
-                                        Argument.string("file", file)
-                                    )
-                                )
-                            }
-                    }
+          requestConfirmation(source, commandContext, gradeway, rootLiteral) {
+            gradeway.migrations
+              .migrate(strategy, file)
+              .onFailure { error ->
+                if (error is MigrationManager.MigrateError.FileNotFound) {
+                  commandContext.sendTranslatedMessage(
+                    source,
+                    Component.translatable(
+                      "gradeway.command.migrate.fileNotFound",
+                      Argument.string("file", file),
+                    ),
+                  )
+                  return@requestConfirmation
                 }
-            }
+                if (error is MigrationManager.MigrateError.Unexpected) {
+                  commandContext.sendTranslatedMessage(
+                    source,
+                    Component.translatable(
+                      "gradeway.command.migrate.unexpectedError",
+                      Argument.string("error", error.throwable.message ?: "Unknown"),
+                    ),
+                  )
+                  return@requestConfirmation
+                }
+              }
+              .onSuccess {
+                commandContext.sendTranslatedMessage(
+                  source,
+                  Component.translatable(
+                    "gradeway.command.migrate.success",
+                    Argument.string("strategy", type),
+                    Argument.string("file", file),
+                  ),
+                )
+              }
+          }
         }
+      }
     }
+  }
 }

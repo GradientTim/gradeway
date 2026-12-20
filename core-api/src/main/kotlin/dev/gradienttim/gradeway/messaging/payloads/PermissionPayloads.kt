@@ -19,8 +19,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 @SerialName("permission_changed")
 data class PermissionChangedPayload(
-    val permissionId: String,
-    val action: MessagingAction
+  val permissionId: String,
+  val action: MessagingAction,
 ) : MessagingPayload
 
 /**
@@ -31,7 +31,7 @@ data class PermissionChangedPayload(
 @Serializable
 @SerialName("permission_value_changed")
 data class PermissionValueChangedPayload(
-    val permissionId: String
+  val permissionId: String,
 ) : MessagingPayload
 
 /**
@@ -42,5 +42,5 @@ data class PermissionValueChangedPayload(
 @Serializable
 @SerialName("permission_type_changed")
 data class PermissionTypeChangedPayload(
-    val permissionId: String
+  val permissionId: String,
 ) : MessagingPayload

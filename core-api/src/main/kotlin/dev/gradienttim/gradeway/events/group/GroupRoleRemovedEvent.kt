@@ -9,16 +9,14 @@ package dev.gradienttim.gradeway.events.group
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.event.PostEvent
 import dev.gradienttim.gradeway.serialization.UUIDSerializer
+import java.util.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import java.util.*
 
-/**
- * Fired after a role was removed from a group.
- */
+/** Fired after a role was removed from a group. */
 @Serializable
 class GroupRoleRemovedEvent(
-    val actor: Actor,
-    val groupId: UUID,
-    val roleId: UUID,
+  val actor: Actor,
+  val groupId: UUID,
+  val roleId: UUID,
 ) : PostEvent()

@@ -11,6 +11,6 @@ import dev.gradienttim.gradeway.notification.NotificationNotifier
 import dev.gradienttim.gradeway.platform.Environment
 
 class ConsoleNotificationDriver : Driver(), NotificationAdapter {
-    override fun createNotificationNotifier(environment: Environment): NotificationNotifier =
-        ConsoleNotificationNotifier((gradeway as CommonGradeway<*>).logger)
+  override fun createNotificationNotifier(environment: Environment): NotificationNotifier =
+    ConsoleNotificationNotifier((gradeway as CommonGradeway<*>).logger)
 }

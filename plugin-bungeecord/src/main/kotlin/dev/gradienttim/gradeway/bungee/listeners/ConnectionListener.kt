@@ -13,23 +13,21 @@ import net.md_5.bungee.api.plugin.Listener
 import net.md_5.bungee.event.EventHandler
 
 class ConnectionListener(val gradeway: GradewayLifecycle<*>) : Listener {
-    @EventHandler(priority = Byte.MAX_VALUE)
-    fun onPostLogin(event: PostLoginEvent) {
-        val player = event.player
+  @EventHandler(priority = Byte.MAX_VALUE)
+  fun onPostLogin(event: PostLoginEvent) {
+    val player = event.player
 
-        val firstJoin = gradeway.players.create(Actor.System, player.uniqueId, player.name).isSuccess
-        gradeway.players.removeExpiredRoles(Actor.System, player.uniqueId)
-            .onFailure { error ->
-                gradeway.logger.error("Failed to remove expired roles for ${player.name}: $error")
-            }
-        gradeway.players.applyDefaultRole(Actor.System, player.uniqueId, firstJoin)
-            .onFailure { error ->
-                gradeway.logger.error("Failed to apply the default role for ${player.name}: $error")
-            }
+    val firstJoin = gradeway.players.create(Actor.System, player.uniqueId, player.name).isSuccess
+    gradeway.players.removeExpiredRoles(Actor.System, player.uniqueId).onFailure { error ->
+      gradeway.logger.error("Failed to remove expired roles for ${player.name}: $error")
     }
+    gradeway.players.applyDefaultRole(Actor.System, player.uniqueId, firstJoin).onFailure { error ->
+      gradeway.logger.error("Failed to apply the default role for ${player.name}: $error")
+    }
+  }
 
-    @EventHandler(priority = Byte.MAX_VALUE)
-    fun onPlayerDisconnect(event: PlayerDisconnectEvent) {
-        gradeway.caches.invalidatePlayer(event.player.uniqueId)
-    }
+  @EventHandler(priority = Byte.MAX_VALUE)
+  fun onPlayerDisconnect(event: PlayerDisconnectEvent) {
+    gradeway.caches.invalidatePlayer(event.player.uniqueId)
+  }
 }

@@ -8,12 +8,14 @@ import net.kyori.adventure.key.Key
 import net.kyori.adventure.key.Keyed
 
 abstract class KeyedRegistry<TItem> where TItem : Any, TItem : Keyed {
-    val items: Set<TItem>
-        field = mutableSetOf<TItem>()
+  val items: Set<TItem>
+    field = mutableSetOf<TItem>()
 
-    fun register(item: TItem) = items.add(item)
-    fun unregister(key: Key) = items.removeIf { it.key() == key }
+  fun register(item: TItem) = items.add(item)
 
-    fun find(key: Key) = items.find { it.key() == key }
-    fun findOrElse(key: Key, fallback: TItem) = find(key) ?: fallback
+  fun unregister(key: Key) = items.removeIf { it.key() == key }
+
+  fun find(key: Key) = items.find { it.key() == key }
+
+  fun findOrElse(key: Key, fallback: TItem) = find(key) ?: fallback
 }

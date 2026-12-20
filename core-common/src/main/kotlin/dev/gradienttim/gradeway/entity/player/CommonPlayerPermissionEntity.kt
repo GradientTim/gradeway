@@ -10,24 +10,32 @@ import dev.gradienttim.gradeway.database.models.player.PlayerPermissionRow
 import dev.gradienttim.gradeway.entity.CommonEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.permission.toApi
-import kotlinx.serialization.json.JsonObject
 import java.util.*
+import kotlinx.serialization.json.JsonObject
 
 class CommonPlayerPermissionEntity(
-    gradeway: CommonGradeway<*>,
-    row: PlayerPermissionRow,
+  gradeway: CommonGradeway<*>,
+  row: PlayerPermissionRow,
 ) : CommonEntity<PlayerPermissionRow>(gradeway, row), PlayerPermissionEntity {
-    override val target: Target get() = Target.playerPermission(playerId, permissionId)
+  override val target: Target
+    get() = Target.playerPermission(playerId, permissionId)
 
-    override val playerId: UUID get() = row.playerId.value
-    override val permissionId: UUID get() = row.permissionId.value
-    override var isEnabled: Boolean by row::isEnabled
+  override val playerId: UUID
+    get() = row.playerId.value
 
-    override val player: PlayerEntity get() = load { player.toApi(gradeway) }
-    override val permission: PermissionEntity get() = load { permission.toApi(gradeway) }
+  override val permissionId: UUID
+    get() = row.permissionId.value
 
-    override fun snapshot(): JsonObject = PlayerPermissionRow.serialize(row)
+  override var isEnabled: Boolean by row::isEnabled
+
+  override val player: PlayerEntity
+    get() = load { player.toApi(gradeway) }
+
+  override val permission: PermissionEntity
+    get() = load { permission.toApi(gradeway) }
+
+  override fun snapshot(): JsonObject = PlayerPermissionRow.serialize(row)
 }
 
 fun PlayerPermissionRow.toApi(gradeway: CommonGradeway<*>): CommonPlayerPermissionEntity =
-    CommonPlayerPermissionEntity(gradeway, this)
+  CommonPlayerPermissionEntity(gradeway, this)

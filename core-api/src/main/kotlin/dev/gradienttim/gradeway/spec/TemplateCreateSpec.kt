@@ -14,5 +14,5 @@ import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
  * before the insert.
  */
 class TemplateCreateSpec(var name: String) {
-    var assignedTo: PermissionTemplateEntity.AssignedTo = PermissionTemplateEntity.AssignedTo.ALL
+  var assignedTo: PermissionTemplateEntity.AssignedTo = PermissionTemplateEntity.AssignedTo.ALL
 }

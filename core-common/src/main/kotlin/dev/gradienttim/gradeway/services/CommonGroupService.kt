@@ -35,352 +35,385 @@ import dev.gradienttim.gradeway.spec.GroupCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import dev.gradienttim.gradeway.utilities.result.onSuccess
 import dev.gradienttim.gradeway.utilities.result.resulted
+import java.util.*
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
-import java.util.*
 
 class CommonGroupService(
-    val gradeway: CommonGradeway<*>
+  val gradeway: CommonGradeway<*>,
 ) : GroupService {
-    override fun create(
-        actor: Actor,
-        name: String,
-        builder: GroupCreateSpec.() -> Unit,
-    ): GradewayResult<GroupEntity, CreateGroupError> =
-        gradeway.audited<_, CreateGroupError>(actor, CreateGroupError::Unexpected) { audit ->
-            val spec = GroupCreateSpec(name).apply(builder)
-            fireCancellable(gradeway, GroupCreateEvent(actor, spec), CreateGroupError.Cancelled)
-            if (!spec.name.isNameValid(TableConstants.GROUPS_TABLE_MAX_NAME_LENGTH)) {
-                fail(CreateGroupError.InvalidName)
+  override fun create(
+    actor: Actor,
+    name: String,
+    builder: GroupCreateSpec.() -> Unit,
+  ): GradewayResult<GroupEntity, CreateGroupError> =
+    gradeway.audited<_, CreateGroupError>(actor, CreateGroupError::Unexpected) { audit ->
+      val spec = GroupCreateSpec(name).apply(builder)
+      fireCancellable(gradeway, GroupCreateEvent(actor, spec), CreateGroupError.Cancelled)
+      if (!spec.name.isNameValid(TableConstants.GROUPS_TABLE_MAX_NAME_LENGTH)) {
+        fail(CreateGroupError.InvalidName)
+      }
+
+      transaction(gradeway.database) {
+        try {
+          GroupRow.new {
+              this.name = spec.name
+              this.defaultWeight = spec.defaultWeight
             }
-
-            transaction(gradeway.database) {
-                try {
-                    GroupRow.new {
-                        this.name = spec.name
-                        this.defaultWeight = spec.defaultWeight
-                    }.toApi(gradeway).also {
-                        audit.created(it)
-                        audit.emit(GroupCreatedEvent(actor, it.id, it.name, it.defaultWeight))
-                    }
-                } catch (throwable: Throwable) {
-                    fail(CreateGroupError.Unexpected(throwable))
-                }
-            }
-        }
-
-    override fun delete(
-        actor: Actor,
-        id: UUID,
-    ): GradewayResult<Unit, DeleteGroupError> = resulted<_, DeleteGroupError>(DeleteGroupError::Unexpected) {
-        val entity = findById(id) ?: fail(DeleteGroupError.EntityNotFound)
-        delete(actor, entity).bind()
-    }
-
-    override fun delete(
-        actor: Actor,
-        entity: GroupEntity,
-    ): GradewayResult<Unit, DeleteGroupError> =
-        gradeway.audited<_, DeleteGroupError>(actor, DeleteGroupError::Unexpected) { audit ->
-            if (entity !is CommonGroupEntity) {
-                val throwable = Throwable("Entity is not a type of CommonGroupEntity")
-                fail(DeleteGroupError.Unexpected(throwable))
-            }
-            fireCancellable(gradeway, GroupDeleteEvent(actor, entity), DeleteGroupError.Cancelled)
-
-            transaction(gradeway.database) {
-                audit.deleted(entity)
-                audit.emit(GroupDeletedEvent(actor, entity.id, entity.name))
-                entity.row.delete()
-            }
-        }
-
-    override fun delete(
-        actor: Actor,
-        idOrName: String,
-    ): GradewayResult<Unit, DeleteGroupError> = resulted<_, DeleteGroupError>(DeleteGroupError::Unexpected) {
-        val entity = findByIdOrName(idOrName) ?: fail(DeleteGroupError.EntityNotFound)
-        delete(actor, entity).bind()
-    }
-
-    override fun setName(
-        actor: Actor,
-        id: UUID,
-        name: String,
-    ): GradewayResult<Unit, SetNameError> = resulted<_, SetNameError>(SetNameError::Unexpected) {
-        val entity = findById(id) ?: fail(SetNameError.EntityNotFound)
-        setName(actor, entity, name).bind()
-    }
-
-    override fun setName(
-        actor: Actor,
-        entity: GroupEntity,
-        name: String,
-    ): GradewayResult<Unit, SetNameError> =
-        gradeway.audited<_, SetNameError>(actor, SetNameError::Unexpected) { audit ->
-            if (!name.isNameValid(TableConstants.GROUPS_TABLE_MAX_NAME_LENGTH)) {
-                fail(SetNameError.InvalidName)
-            }
-
-            if (entity.name == name) {
-                fail(SetNameError.NameAlreadySet)
-            }
-
-            if (entity !is CommonGroupEntity) {
-                val throwable = Throwable("Entity is not a type of CommonGroupEntity")
-                fail(SetNameError.Unexpected(throwable))
-            }
-            fireCancellable(gradeway, GroupRenameEvent(actor, entity, name), SetNameError.Cancelled)
-
-            transaction(gradeway.database) {
-                val before = entity.snapshot()
-                audit.emit(GroupRenamedEvent(actor, entity.id, entity.name, name))
-                entity.row.name = name
-                entity.row.flush()
-                audit.updated(entity, before)
-            }
-        }
-
-    override fun setName(
-        actor: Actor,
-        idOrName: String,
-        name: String,
-    ): GradewayResult<Unit, SetNameError> = resulted<_, SetNameError>(SetNameError::Unexpected) {
-        val entity = findByIdOrName(idOrName) ?: fail(SetNameError.EntityNotFound)
-        setName(actor, entity, name).bind()
-    }
-
-    override fun setDefaultWeight(
-        actor: Actor,
-        id: UUID,
-        defaultWeight: Int,
-    ): GradewayResult<Unit, SetDefaultWeightError> =
-        resulted<_, SetDefaultWeightError>(SetDefaultWeightError::Unexpected) {
-            val entity = findById(id) ?: fail(SetDefaultWeightError.EntityNotFound)
-            setDefaultWeight(actor, entity, defaultWeight).bind()
-        }
-
-    override fun setDefaultWeight(
-        actor: Actor,
-        entity: GroupEntity,
-        defaultWeight: Int,
-    ): GradewayResult<Unit, SetDefaultWeightError> =
-        gradeway.audited<_, SetDefaultWeightError>(actor, SetDefaultWeightError::Unexpected) { audit ->
-            if (entity.defaultWeight == defaultWeight) {
-                fail(SetDefaultWeightError.WeightAlreadySet)
-            }
-
-            if (entity !is CommonGroupEntity) {
-                val throwable = Throwable("Entity is not a type of CommonGroupEntity")
-                fail(SetDefaultWeightError.Unexpected(throwable))
-            }
-            fireCancellable(
-                gradeway,
-                GroupDefaultWeightChangeEvent(actor, entity, defaultWeight),
-                SetDefaultWeightError.Cancelled,
-            )
-
-            transaction(gradeway.database) {
-                val before = entity.snapshot()
-                audit.emit(GroupDefaultWeightChangedEvent(actor, entity.id, entity.defaultWeight, defaultWeight))
-                entity.row.defaultWeight = defaultWeight
-                entity.row.flush()
-                audit.updated(entity, before)
-            }
-        }
-
-    override fun setDefaultWeight(
-        actor: Actor,
-        idOrName: String,
-        defaultWeight: Int,
-    ): GradewayResult<Unit, SetDefaultWeightError> =
-        resulted<_, SetDefaultWeightError>(SetDefaultWeightError::Unexpected) {
-            val entity = findByIdOrName(idOrName) ?: fail(SetDefaultWeightError.EntityNotFound)
-            setDefaultWeight(actor, entity, defaultWeight).bind()
-        }
-
-    override fun findById(id: UUID): GroupEntity? {
-        return try {
-            transaction(gradeway.database) {
-                GroupRow.findById(id)?.toApi(gradeway)
+            .toApi(gradeway)
+            .also {
+              audit.created(it)
+              audit.emit(GroupCreatedEvent(actor, it.id, it.name, it.defaultWeight))
             }
         } catch (throwable: Throwable) {
-            gradeway.logger.error("Failed to find group by id '$id': ${throwable.localizedMessage}")
-            null
+          fail(CreateGroupError.Unexpected(throwable))
         }
+      }
     }
 
-    override fun findByIdOrName(value: String): GroupEntity? {
-        if (!value.isUuid() && !value.isNameValid(TableConstants.GROUPS_TABLE_MAX_NAME_LENGTH)) {
-            return null
-        }
-        return try {
-            transaction(gradeway.database) {
-                GroupRow.find {
-                    (GroupsTable.id eqUuidStr value) or (GroupsTable.name eq value)
-                }.limit(1).firstOrNull()?.toApi(gradeway)
+  override fun delete(
+    actor: Actor,
+    id: UUID,
+  ): GradewayResult<Unit, DeleteGroupError> =
+    resulted<_, DeleteGroupError>(DeleteGroupError::Unexpected) {
+      val entity = findById(id) ?: fail(DeleteGroupError.EntityNotFound)
+      delete(actor, entity).bind()
+    }
+
+  override fun delete(
+    actor: Actor,
+    entity: GroupEntity,
+  ): GradewayResult<Unit, DeleteGroupError> =
+    gradeway.audited<_, DeleteGroupError>(actor, DeleteGroupError::Unexpected) { audit ->
+      if (entity !is CommonGroupEntity) {
+        val throwable = Throwable("Entity is not a type of CommonGroupEntity")
+        fail(DeleteGroupError.Unexpected(throwable))
+      }
+      fireCancellable(gradeway, GroupDeleteEvent(actor, entity), DeleteGroupError.Cancelled)
+
+      transaction(gradeway.database) {
+        audit.deleted(entity)
+        audit.emit(GroupDeletedEvent(actor, entity.id, entity.name))
+        entity.row.delete()
+      }
+    }
+
+  override fun delete(
+    actor: Actor,
+    idOrName: String,
+  ): GradewayResult<Unit, DeleteGroupError> =
+    resulted<_, DeleteGroupError>(DeleteGroupError::Unexpected) {
+      val entity = findByIdOrName(idOrName) ?: fail(DeleteGroupError.EntityNotFound)
+      delete(actor, entity).bind()
+    }
+
+  override fun setName(
+    actor: Actor,
+    id: UUID,
+    name: String,
+  ): GradewayResult<Unit, SetNameError> =
+    resulted<_, SetNameError>(SetNameError::Unexpected) {
+      val entity = findById(id) ?: fail(SetNameError.EntityNotFound)
+      setName(actor, entity, name).bind()
+    }
+
+  override fun setName(
+    actor: Actor,
+    entity: GroupEntity,
+    name: String,
+  ): GradewayResult<Unit, SetNameError> =
+    gradeway.audited<_, SetNameError>(actor, SetNameError::Unexpected) { audit ->
+      if (!name.isNameValid(TableConstants.GROUPS_TABLE_MAX_NAME_LENGTH)) {
+        fail(SetNameError.InvalidName)
+      }
+
+      if (entity.name == name) {
+        fail(SetNameError.NameAlreadySet)
+      }
+
+      if (entity !is CommonGroupEntity) {
+        val throwable = Throwable("Entity is not a type of CommonGroupEntity")
+        fail(SetNameError.Unexpected(throwable))
+      }
+      fireCancellable(gradeway, GroupRenameEvent(actor, entity, name), SetNameError.Cancelled)
+
+      transaction(gradeway.database) {
+        val before = entity.snapshot()
+        audit.emit(GroupRenamedEvent(actor, entity.id, entity.name, name))
+        entity.row.name = name
+        entity.row.flush()
+        audit.updated(entity, before)
+      }
+    }
+
+  override fun setName(
+    actor: Actor,
+    idOrName: String,
+    name: String,
+  ): GradewayResult<Unit, SetNameError> =
+    resulted<_, SetNameError>(SetNameError::Unexpected) {
+      val entity = findByIdOrName(idOrName) ?: fail(SetNameError.EntityNotFound)
+      setName(actor, entity, name).bind()
+    }
+
+  override fun setDefaultWeight(
+    actor: Actor,
+    id: UUID,
+    defaultWeight: Int,
+  ): GradewayResult<Unit, SetDefaultWeightError> =
+    resulted<_, SetDefaultWeightError>(SetDefaultWeightError::Unexpected) {
+      val entity = findById(id) ?: fail(SetDefaultWeightError.EntityNotFound)
+      setDefaultWeight(actor, entity, defaultWeight).bind()
+    }
+
+  override fun setDefaultWeight(
+    actor: Actor,
+    entity: GroupEntity,
+    defaultWeight: Int,
+  ): GradewayResult<Unit, SetDefaultWeightError> =
+    gradeway.audited<_, SetDefaultWeightError>(actor, SetDefaultWeightError::Unexpected) { audit ->
+      if (entity.defaultWeight == defaultWeight) {
+        fail(SetDefaultWeightError.WeightAlreadySet)
+      }
+
+      if (entity !is CommonGroupEntity) {
+        val throwable = Throwable("Entity is not a type of CommonGroupEntity")
+        fail(SetDefaultWeightError.Unexpected(throwable))
+      }
+      fireCancellable(
+        gradeway,
+        GroupDefaultWeightChangeEvent(actor, entity, defaultWeight),
+        SetDefaultWeightError.Cancelled,
+      )
+
+      transaction(gradeway.database) {
+        val before = entity.snapshot()
+        audit.emit(
+          GroupDefaultWeightChangedEvent(actor, entity.id, entity.defaultWeight, defaultWeight),
+        )
+        entity.row.defaultWeight = defaultWeight
+        entity.row.flush()
+        audit.updated(entity, before)
+      }
+    }
+
+  override fun setDefaultWeight(
+    actor: Actor,
+    idOrName: String,
+    defaultWeight: Int,
+  ): GradewayResult<Unit, SetDefaultWeightError> =
+    resulted<_, SetDefaultWeightError>(SetDefaultWeightError::Unexpected) {
+      val entity = findByIdOrName(idOrName) ?: fail(SetDefaultWeightError.EntityNotFound)
+      setDefaultWeight(actor, entity, defaultWeight).bind()
+    }
+
+  override fun findById(id: UUID): GroupEntity? {
+    return try {
+      transaction(gradeway.database) {
+        GroupRow.findById(id)?.toApi(gradeway)
+      }
+    } catch (throwable: Throwable) {
+      gradeway.logger.error("Failed to find group by id '$id': ${throwable.localizedMessage}")
+      null
+    }
+  }
+
+  override fun findByIdOrName(value: String): GroupEntity? {
+    if (!value.isUuid() && !value.isNameValid(TableConstants.GROUPS_TABLE_MAX_NAME_LENGTH)) {
+      return null
+    }
+    return try {
+      transaction(gradeway.database) {
+        GroupRow.find {
+            (GroupsTable.id eqUuidStr value) or (GroupsTable.name eq value)
+          }
+          .limit(1)
+          .firstOrNull()
+          ?.toApi(gradeway)
+      }
+    } catch (throwable: Throwable) {
+      gradeway.logger.error(
+        "Failed to find group by id or name '$value': ${throwable.localizedMessage}",
+      )
+      null
+    }
+  }
+
+  override fun query(): Query<GroupEntity> = gradeway.groupQuery()
+
+  override fun addRoleToGroup(
+    actor: Actor,
+    groupId: UUID,
+    roleId: UUID,
+  ): GradewayResult<RoleGroupEntity, AddTargetError> =
+    resulted<_, AddTargetError>(AddTargetError::Unexpected) {
+      val group = findById(groupId) ?: fail(AddTargetError.EntityNotFound)
+      val role = gradeway.roles.findById(roleId) ?: fail(AddTargetError.TargetNotFound)
+      addRoleToGroup(actor, group, role).bind()
+    }
+
+  override fun addRoleToGroup(
+    actor: Actor,
+    groupId: UUID,
+    role: RoleEntity,
+  ): GradewayResult<RoleGroupEntity, AddTargetError> =
+    resulted<_, AddTargetError>(AddTargetError::Unexpected) {
+      val group = findById(groupId) ?: fail(AddTargetError.EntityNotFound)
+      addRoleToGroup(actor, group, role).bind()
+    }
+
+  override fun addRoleToGroup(
+    actor: Actor,
+    groupIdOrName: String,
+    roleId: UUID,
+  ): GradewayResult<RoleGroupEntity, AddTargetError> =
+    resulted<_, AddTargetError>(AddTargetError::Unexpected) {
+      val group = findByIdOrName(groupIdOrName) ?: fail(AddTargetError.EntityNotFound)
+      addRoleToGroup(actor, group, roleId).bind()
+    }
+
+  override fun addRoleToGroup(
+    actor: Actor,
+    groupIdOrName: String,
+    role: RoleEntity,
+  ): GradewayResult<RoleGroupEntity, AddTargetError> =
+    resulted<_, AddTargetError>(AddTargetError::Unexpected) {
+      val group = findByIdOrName(groupIdOrName) ?: fail(AddTargetError.EntityNotFound)
+      addRoleToGroup(actor, group, role).bind()
+    }
+
+  override fun addRoleToGroup(
+    actor: Actor,
+    group: GroupEntity,
+    roleId: UUID,
+  ): GradewayResult<RoleGroupEntity, AddTargetError> =
+    resulted<_, AddTargetError>(AddTargetError::Unexpected) {
+      val role = gradeway.roles.findById(roleId) ?: fail(AddTargetError.TargetNotFound)
+      addRoleToGroup(actor, group, role).bind()
+    }
+
+  override fun addRoleToGroup(
+    actor: Actor,
+    group: GroupEntity,
+    role: RoleEntity,
+  ): GradewayResult<RoleGroupEntity, AddTargetError> =
+    gradeway
+      .audited<_, AddTargetError>(
+        actor = actor,
+        onException = { throwable ->
+          if (throwable.isIntegrityConstraintViolation()) {
+            AddTargetError.AlreadyInGroup
+          } else {
+            AddTargetError.Unexpected(throwable)
+          }
+        },
+      ) { audit ->
+        fireCancellable(gradeway, GroupRoleAddEvent(actor, group, role), AddTargetError.Cancelled)
+        transaction(gradeway.database) {
+          RoleGroupRow.new {
+              this.roleId = EntityID(role.id, RolesTable)
+              this.groupId = EntityID(group.id, GroupsTable)
             }
-        } catch (throwable: Throwable) {
-            gradeway.logger.error("Failed to find group by id or name '$value': ${throwable.localizedMessage}")
-            null
-        }
-    }
-
-    override fun query(): Query<GroupEntity> = gradeway.groupQuery()
-
-    override fun addRoleToGroup(
-        actor: Actor,
-        groupId: UUID,
-        roleId: UUID,
-    ): GradewayResult<RoleGroupEntity, AddTargetError> = resulted<_, AddTargetError>(AddTargetError::Unexpected) {
-        val group = findById(groupId) ?: fail(AddTargetError.EntityNotFound)
-        val role = gradeway.roles.findById(roleId) ?: fail(AddTargetError.TargetNotFound)
-        addRoleToGroup(actor, group, role).bind()
-    }
-
-    override fun addRoleToGroup(
-        actor: Actor,
-        groupId: UUID,
-        role: RoleEntity,
-    ): GradewayResult<RoleGroupEntity, AddTargetError> = resulted<_, AddTargetError>(AddTargetError::Unexpected) {
-        val group = findById(groupId) ?: fail(AddTargetError.EntityNotFound)
-        addRoleToGroup(actor, group, role).bind()
-    }
-
-    override fun addRoleToGroup(
-        actor: Actor,
-        groupIdOrName: String,
-        roleId: UUID,
-    ): GradewayResult<RoleGroupEntity, AddTargetError> = resulted<_, AddTargetError>(AddTargetError::Unexpected) {
-        val group = findByIdOrName(groupIdOrName) ?: fail(AddTargetError.EntityNotFound)
-        addRoleToGroup(actor, group, roleId).bind()
-    }
-
-    override fun addRoleToGroup(
-        actor: Actor,
-        groupIdOrName: String,
-        role: RoleEntity,
-    ): GradewayResult<RoleGroupEntity, AddTargetError> = resulted<_, AddTargetError>(AddTargetError::Unexpected) {
-        val group = findByIdOrName(groupIdOrName) ?: fail(AddTargetError.EntityNotFound)
-        addRoleToGroup(actor, group, role).bind()
-    }
-
-    override fun addRoleToGroup(
-        actor: Actor,
-        group: GroupEntity,
-        roleId: UUID,
-    ): GradewayResult<RoleGroupEntity, AddTargetError> = resulted<_, AddTargetError>(AddTargetError::Unexpected) {
-        val role = gradeway.roles.findById(roleId) ?: fail(AddTargetError.TargetNotFound)
-        addRoleToGroup(actor, group, role).bind()
-    }
-
-    override fun addRoleToGroup(
-        actor: Actor,
-        group: GroupEntity,
-        role: RoleEntity,
-    ): GradewayResult<RoleGroupEntity, AddTargetError> =
-        gradeway.audited<_, AddTargetError>(
-            actor = actor,
-            onException = { throwable ->
-                if (throwable.isIntegrityConstraintViolation()) {
-                    AddTargetError.AlreadyInGroup
-                } else {
-                    AddTargetError.Unexpected(throwable)
-                }
-            },
-        ) { audit ->
-            fireCancellable(gradeway, GroupRoleAddEvent(actor, group, role), AddTargetError.Cancelled)
-            transaction(gradeway.database) {
-                RoleGroupRow.new {
-                    this.roleId = EntityID(role.id, RolesTable)
-                    this.groupId = EntityID(group.id, GroupsTable)
-                }.toApi(gradeway).also {
-                    audit.created(it)
-                    audit.emit(GroupRoleAddedEvent(actor, group.id, role.id))
-                }
+            .toApi(gradeway)
+            .also {
+              audit.created(it)
+              audit.emit(GroupRoleAddedEvent(actor, group.id, role.id))
             }
-        }.onSuccess {
-            gradeway.messaging.publish(
-                GroupRoleChangedPayload(group.id.toString(), role.id.toString(), MessagingAction.CREATED)
-            )
         }
+      }
+      .onSuccess {
+        gradeway.messaging.publish(
+          GroupRoleChangedPayload(group.id.toString(), role.id.toString(), MessagingAction.CREATED),
+        )
+      }
 
-    override fun removeRoleFromGroup(
-        actor: Actor,
-        groupId: UUID,
-        roleId: UUID,
-    ): GradewayResult<Unit, RemoveTargetError> = resulted<_, RemoveTargetError>(RemoveTargetError::Unexpected) {
-        val group = findById(groupId) ?: fail(RemoveTargetError.EntityNotFound)
-        val role = gradeway.roles.findById(roleId) ?: fail(RemoveTargetError.TargetNotFound)
-        removeRoleFromGroup(actor, group, role).bind()
+  override fun removeRoleFromGroup(
+    actor: Actor,
+    groupId: UUID,
+    roleId: UUID,
+  ): GradewayResult<Unit, RemoveTargetError> =
+    resulted<_, RemoveTargetError>(RemoveTargetError::Unexpected) {
+      val group = findById(groupId) ?: fail(RemoveTargetError.EntityNotFound)
+      val role = gradeway.roles.findById(roleId) ?: fail(RemoveTargetError.TargetNotFound)
+      removeRoleFromGroup(actor, group, role).bind()
     }
 
-    override fun removeRoleFromGroup(
-        actor: Actor,
-        groupId: UUID,
-        role: RoleEntity,
-    ): GradewayResult<Unit, RemoveTargetError> = resulted<_, RemoveTargetError>(RemoveTargetError::Unexpected) {
-        val group = findById(groupId) ?: fail(RemoveTargetError.EntityNotFound)
-        removeRoleFromGroup(actor, group, role).bind()
+  override fun removeRoleFromGroup(
+    actor: Actor,
+    groupId: UUID,
+    role: RoleEntity,
+  ): GradewayResult<Unit, RemoveTargetError> =
+    resulted<_, RemoveTargetError>(RemoveTargetError::Unexpected) {
+      val group = findById(groupId) ?: fail(RemoveTargetError.EntityNotFound)
+      removeRoleFromGroup(actor, group, role).bind()
     }
 
-    override fun removeRoleFromGroup(
-        actor: Actor,
-        groupIdOrName: String,
-        roleId: UUID,
-    ): GradewayResult<Unit, RemoveTargetError> = resulted<_, RemoveTargetError>(RemoveTargetError::Unexpected) {
-        val group = findByIdOrName(groupIdOrName) ?: fail(RemoveTargetError.EntityNotFound)
-        removeRoleFromGroup(actor, group, roleId).bind()
+  override fun removeRoleFromGroup(
+    actor: Actor,
+    groupIdOrName: String,
+    roleId: UUID,
+  ): GradewayResult<Unit, RemoveTargetError> =
+    resulted<_, RemoveTargetError>(RemoveTargetError::Unexpected) {
+      val group = findByIdOrName(groupIdOrName) ?: fail(RemoveTargetError.EntityNotFound)
+      removeRoleFromGroup(actor, group, roleId).bind()
     }
 
-    override fun removeRoleFromGroup(
-        actor: Actor,
-        groupIdOrName: String,
-        role: RoleEntity,
-    ): GradewayResult<Unit, RemoveTargetError> = resulted<_, RemoveTargetError>(RemoveTargetError::Unexpected) {
-        val group = findByIdOrName(groupIdOrName) ?: fail(RemoveTargetError.EntityNotFound)
-        removeRoleFromGroup(actor, group, role).bind()
+  override fun removeRoleFromGroup(
+    actor: Actor,
+    groupIdOrName: String,
+    role: RoleEntity,
+  ): GradewayResult<Unit, RemoveTargetError> =
+    resulted<_, RemoveTargetError>(RemoveTargetError::Unexpected) {
+      val group = findByIdOrName(groupIdOrName) ?: fail(RemoveTargetError.EntityNotFound)
+      removeRoleFromGroup(actor, group, role).bind()
     }
 
-    override fun removeRoleFromGroup(
-        actor: Actor,
-        group: GroupEntity,
-        roleId: UUID,
-    ): GradewayResult<Unit, RemoveTargetError> = resulted<_, RemoveTargetError>(RemoveTargetError::Unexpected) {
-        val role = gradeway.roles.findById(roleId) ?: fail(RemoveTargetError.TargetNotFound)
-        removeRoleFromGroup(actor, group, role).bind()
+  override fun removeRoleFromGroup(
+    actor: Actor,
+    group: GroupEntity,
+    roleId: UUID,
+  ): GradewayResult<Unit, RemoveTargetError> =
+    resulted<_, RemoveTargetError>(RemoveTargetError::Unexpected) {
+      val role = gradeway.roles.findById(roleId) ?: fail(RemoveTargetError.TargetNotFound)
+      removeRoleFromGroup(actor, group, role).bind()
     }
 
-    override fun removeRoleFromGroup(
-        actor: Actor,
-        group: GroupEntity,
-        role: RoleEntity,
-    ): GradewayResult<Unit, RemoveTargetError> =
-        gradeway.audited<_, RemoveTargetError>(actor, RemoveTargetError::Unexpected) { audit ->
-            transaction(gradeway.database) {
-                val roleGroupEntity = role.groups.loaded().find { it.groupId == group.id }
-                if (roleGroupEntity == null) {
-                    fail(RemoveTargetError.NotInGroup)
-                }
+  override fun removeRoleFromGroup(
+    actor: Actor,
+    group: GroupEntity,
+    role: RoleEntity,
+  ): GradewayResult<Unit, RemoveTargetError> =
+    gradeway
+      .audited<_, RemoveTargetError>(actor, RemoveTargetError::Unexpected) { audit ->
+        transaction(gradeway.database) {
+          val roleGroupEntity = role.groups.loaded().find { it.groupId == group.id }
+          if (roleGroupEntity == null) {
+            fail(RemoveTargetError.NotInGroup)
+          }
 
-                if (roleGroupEntity !is CommonRoleGroupEntity) {
-                    val throwable = Throwable("Entity is not a type of CommonRoleGroupEntity")
-                    fail(RemoveTargetError.Unexpected(throwable))
-                }
+          if (roleGroupEntity !is CommonRoleGroupEntity) {
+            val throwable = Throwable("Entity is not a type of CommonRoleGroupEntity")
+            fail(RemoveTargetError.Unexpected(throwable))
+          }
 
-                fireCancellable(gradeway, GroupRoleRemoveEvent(actor, group, role), RemoveTargetError.Cancelled)
-                try {
-                    audit.deleted(roleGroupEntity)
-                    audit.emit(GroupRoleRemovedEvent(actor, group.id, role.id))
-                    roleGroupEntity.row.delete()
-                } catch (throwable: Throwable) {
-                    fail(RemoveTargetError.Unexpected(throwable))
-                }
-            }
-        }.onSuccess {
-            gradeway.messaging.publish(
-                GroupRoleChangedPayload(group.id.toString(), role.id.toString(), MessagingAction.DELETED)
-            )
+          fireCancellable(
+            gradeway,
+            GroupRoleRemoveEvent(actor, group, role),
+            RemoveTargetError.Cancelled,
+          )
+          try {
+            audit.deleted(roleGroupEntity)
+            audit.emit(GroupRoleRemovedEvent(actor, group.id, role.id))
+            roleGroupEntity.row.delete()
+          } catch (throwable: Throwable) {
+            fail(RemoveTargetError.Unexpected(throwable))
+          }
         }
+      }
+      .onSuccess {
+        gradeway.messaging.publish(
+          GroupRoleChangedPayload(group.id.toString(), role.id.toString(), MessagingAction.DELETED),
+        )
+      }
 }

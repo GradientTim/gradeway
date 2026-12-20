@@ -18,58 +18,54 @@ import kotlinx.serialization.json.JsonObject
  * failed or rolled-back operation never shows up in the audit log or sends a notification.
  */
 internal class AuditRecorder {
-    private val entries = mutableListOf<Pair<String, Snapshot>>()
-    private val postEvents = mutableListOf<PostEvent>()
+  private val entries = mutableListOf<Pair<String, Snapshot>>()
+  private val postEvents = mutableListOf<PostEvent>()
 
-    /**
-     * Records the creation of [entity]. Call it after the entity has been created.
-     */
-    fun created(entity: Auditable) {
-        entries += ActionConstants.CREATE to Snapshot.created(entity)
-    }
+  /** Records the creation of [entity]. Call it after the entity has been created. */
+  fun created(entity: Auditable) {
+    entries += ActionConstants.CREATE to Snapshot.created(entity)
+  }
 
-    /**
-     * Records the deletion of [entity]. Call it before the entity is deleted.
-     */
-    fun deleted(entity: Auditable) {
-        entries += ActionConstants.DELETE to Snapshot.deleted(entity)
-    }
+  /** Records the deletion of [entity]. Call it before the entity is deleted. */
+  fun deleted(entity: Auditable) {
+    entries += ActionConstants.DELETE to Snapshot.deleted(entity)
+  }
 
-    /**
-     * Records an update of [entity], comparing its current state against [before].
-     * Call it after the update; nothing is recorded if the state did not change.
-     */
-    fun updated(entity: Auditable, before: JsonObject) {
-        val after = entity.snapshot()
-        if (before != after) {
-            entries += ActionConstants.UPDATE to Snapshot(entity.target, before, after)
-        }
+  /**
+   * Records an update of [entity], comparing its current state against [before]. Call it after the
+   * update; nothing is recorded if the state did not change.
+   */
+  fun updated(entity: Auditable, before: JsonObject) {
+    val after = entity.snapshot()
+    if (before != after) {
+      entries += ActionConstants.UPDATE to Snapshot(entity.target, before, after)
     }
+  }
 
-    /**
-     * Queues [event] to be fired once the operation succeeded. Discarded when the operation fails.
-     */
-    fun emit(event: PostEvent) {
-        postEvents += event
-    }
+  /**
+   * Queues [event] to be fired once the operation succeeded. Discarded when the operation fails.
+   */
+  fun emit(event: PostEvent) {
+    postEvents += event
+  }
 
-    fun dispatch(gradeway: CommonGradeway<*>) {
-        gradeway.dispatchPostEvents(postEvents.toList())
-    }
+  fun dispatch(gradeway: CommonGradeway<*>) {
+    gradeway.dispatchPostEvents(postEvents.toList())
+  }
 
-    fun write(gradeway: CommonGradeway<*>, actor: Actor) {
-        if (entries.isEmpty() || !gradeway.configs.gradewayEntry.config.auditLog.enabled) {
-            return
-        }
-        entries.forEach { (action, snapshot) ->
-            gradeway.logs.createAuditLog(actor, action, snapshot).onFailure { error ->
-                gradeway.logger.warn(
-                    "Failed to write audit log '$action' for ${snapshot.target.type} " +
-                            "'${snapshot.target.id}': $error",
-                )
-            }
-        }
+  fun write(gradeway: CommonGradeway<*>, actor: Actor) {
+    if (entries.isEmpty() || !gradeway.configs.gradewayEntry.config.auditLog.enabled) {
+      return
     }
+    entries.forEach { (action, snapshot) ->
+      gradeway.logs.createAuditLog(actor, action, snapshot).onFailure { error ->
+        gradeway.logger.warn(
+          "Failed to write audit log '$action' for ${snapshot.target.type} " +
+            "'${snapshot.target.id}': $error",
+        )
+      }
+    }
+  }
 }
 
 /**
@@ -84,13 +80,14 @@ internal class AuditRecorder {
  * @return The result of [block], unchanged.
  */
 internal fun <T, E> CommonGradeway<*>.audited(
-    actor: Actor,
-    onException: (Throwable) -> E,
-    block: ResultScope<E>.(audit: AuditRecorder) -> T,
+  actor: Actor,
+  onException: (Throwable) -> E,
+  block: ResultScope<E>.(audit: AuditRecorder) -> T,
 ): GradewayResult<T, E> {
-    val recorder = AuditRecorder()
-    return resulted(onException) { block(recorder) }.onSuccess {
-        recorder.write(this, actor)
-        recorder.dispatch(this)
+  val recorder = AuditRecorder()
+  return resulted(onException) { block(recorder) }
+    .onSuccess {
+      recorder.write(this, actor)
+      recorder.dispatch(this)
     }
 }

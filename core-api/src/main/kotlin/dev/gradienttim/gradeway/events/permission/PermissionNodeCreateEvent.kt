@@ -8,10 +8,8 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.event.Event
 import dev.gradienttim.gradeway.spec.PermissionCreateSpec
 
-/**
- * Fired before a permission node is created. Listeners may change the [spec].
- */
+/** Fired before a permission node is created. Listeners may change the [spec]. */
 class PermissionNodeCreateEvent(
-    val actor: Actor,
-    val spec: PermissionCreateSpec,
+  val actor: Actor,
+  val spec: PermissionCreateSpec,
 ) : Event<Event.CancelledResult>(CancelledResult.Allow)

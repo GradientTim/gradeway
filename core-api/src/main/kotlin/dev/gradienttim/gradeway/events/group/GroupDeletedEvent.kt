@@ -9,16 +9,14 @@ package dev.gradienttim.gradeway.events.group
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.event.PostEvent
 import dev.gradienttim.gradeway.serialization.UUIDSerializer
+import java.util.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import java.util.*
 
-/**
- * Fired after a group was deleted.
- */
+/** Fired after a group was deleted. */
 @Serializable
 class GroupDeletedEvent(
-    val actor: Actor,
-    val groupId: UUID,
-    val name: String,
+  val actor: Actor,
+  val groupId: UUID,
+  val name: String,
 ) : PostEvent()

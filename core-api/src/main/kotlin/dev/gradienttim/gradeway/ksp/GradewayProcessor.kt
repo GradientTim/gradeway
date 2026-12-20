@@ -11,12 +11,12 @@ import com.google.devtools.ksp.symbol.KSAnnotated
 import dev.gradienttim.gradeway.ksp.resolvers.DriverResolver
 
 class GradewayProcessor(
-    environment: SymbolProcessorEnvironment,
+  environment: SymbolProcessorEnvironment,
 ) : SymbolProcessor {
-    private val driverResolver = DriverResolver(environment)
+  private val driverResolver = DriverResolver(environment)
 
-    override fun process(resolver: Resolver): List<KSAnnotated> {
-        driverResolver.process(resolver)
-        return emptyList()
-    }
+  override fun process(resolver: Resolver): List<KSAnnotated> {
+    driverResolver.process(resolver)
+    return emptyList()
+  }
 }

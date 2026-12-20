@@ -10,18 +10,16 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.event.PostEvent
 import dev.gradienttim.gradeway.serialization.InstantSerializer
 import dev.gradienttim.gradeway.serialization.UUIDSerializer
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.UseSerializers
 import java.time.Instant
 import java.util.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 
-/**
- * Fired after a paused role of a player was resumed.
- */
+/** Fired after a paused role of a player was resumed. */
 @Serializable
 class PlayerRoleResumedEvent(
-    val actor: Actor,
-    val playerId: UUID,
-    val roleId: UUID,
-    val until: Instant?,
+  val actor: Actor,
+  val playerId: UUID,
+  val roleId: UUID,
+  val until: Instant?,
 ) : PostEvent()

@@ -7,25 +7,25 @@ package dev.gradienttim.gradeway.command
 import com.mojang.brigadier.context.CommandContext
 
 fun <TCommandSource> CommandContext<TCommandSource>.stringParam(
-    name: String,
+  name: String,
 ) = param(name, String::class)
 
 fun <TCommandSource> CommandContext<TCommandSource>.intParam(
-    name: String,
+  name: String,
 ) = param(name, Int::class)
 
 fun <TCommandSource> CommandContext<TCommandSource>.floatParam(
-    name: String,
+  name: String,
 ) = param(name, Float::class)
 
 fun <TCommandSource> CommandContext<TCommandSource>.longParam(
-    name: String,
+  name: String,
 ) = param(name, Long::class)
 
 fun <TCommandSource> CommandContext<TCommandSource>.doubleParam(
-    name: String,
+  name: String,
 ) = param(name, Double::class)
 
 fun <TCommandSource> CommandContext<TCommandSource>.booleanParam(
-    name: String,
+  name: String,
 ) = param(name, Boolean::class)

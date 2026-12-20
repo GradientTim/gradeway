@@ -8,10 +8,8 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.event.Event
 
-/**
- * Fired before a group is deleted.
- */
+/** Fired before a group is deleted. */
 class GroupDeleteEvent(
-    val actor: Actor,
-    val group: GroupEntity,
+  val actor: Actor,
+  val group: GroupEntity,
 ) : Event<Event.CancelledResult>(CancelledResult.Allow)

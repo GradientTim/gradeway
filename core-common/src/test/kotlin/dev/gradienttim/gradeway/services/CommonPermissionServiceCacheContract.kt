@@ -18,168 +18,185 @@ import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.messaging.payloads.RolePermissionsClearedPayload
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.utilities.result.getOrElse
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.util.*
 import kotlin.test.*
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 abstract class CommonPermissionServiceCacheContract(databaseDriver: () -> Driver) {
-    private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
+  private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
 
-    @AfterTest
-    fun tearDown() {
-        gradeway.disposeTestGradeway()
+  @AfterTest
+  fun tearDown() {
+    gradeway.disposeTestGradeway()
+  }
+
+  private fun createRoleWithPermission(permission: String): RoleEntity {
+    val roleName = "role-${UUID.randomUUID().toString().take(8)}"
+    val role = gradeway.roles.create(Actor.System, roleName).getOrElse { error(it.toString()) }
+    gradeway.rolePermissions.setPermission(Actor.System, role, permission).getOrElse {
+      error(it.toString())
     }
+    return role
+  }
 
-    private fun createRoleWithPermission(permission: String): RoleEntity {
-        val roleName = "role-${UUID.randomUUID().toString().take(8)}"
-        val role = gradeway.roles.create(Actor.System, roleName).getOrElse { error(it.toString()) }
-        gradeway.rolePermissions.setPermission(Actor.System, role, permission).getOrElse { error(it.toString()) }
-        return role
-    }
-
-    private fun createPlayerWithRole(role: RoleEntity): PlayerEntity {
-        val playerName = "player-${UUID.randomUUID().toString().take(8)}"
-        val player = gradeway.players.create(
-            Actor.System,
-            UUID.randomUUID(),
-            playerName,
-        ).getOrElse { error(it.toString()) }
-        gradeway.players.addRole(Actor.System, player, role).getOrElse { error(it.toString()) }
-        return player
-    }
-
-    @Test
-    fun `effective player permissions are cached across calls`() {
-        val permission = "gradeway.test.cache"
-        val role = createRoleWithPermission(permission)
-        val player = createPlayerWithRole(role)
-
-        assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
-
-        // Bypasses CommonRolePermissionService.setPermission entirely, so no invalidation is published -
-        // if the cache is actually being consulted, this change must not be visible yet.
-        transaction(gradeway.database) {
-            role.permissions.loaded().first().isEnabled = false
-        }
-
-        assertTrue(
-            gradeway.playerPermissions.hasEffectivePermission(player, permission),
-            "expected the cached (stale) result, proving the cache is actually being consulted",
+  private fun createPlayerWithRole(role: RoleEntity): PlayerEntity {
+    val playerName = "player-${UUID.randomUUID().toString().take(8)}"
+    val player =
+      gradeway.players
+        .create(
+          Actor.System,
+          UUID.randomUUID(),
+          playerName,
         )
+        .getOrElse { error(it.toString()) }
+    gradeway.players.addRole(Actor.System, player, role).getOrElse { error(it.toString()) }
+    return player
+  }
+
+  @Test
+  fun `effective player permissions are cached across calls`() {
+    val permission = "gradeway.test.cache"
+    val role = createRoleWithPermission(permission)
+    val player = createPlayerWithRole(role)
+
+    assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
+
+    // Bypasses CommonRolePermissionService.setPermission entirely, so no invalidation is published
+    // -
+    // if the cache is actually being consulted, this change must not be visible yet.
+    transaction(gradeway.database) {
+      role.permissions.loaded().first().isEnabled = false
     }
 
-    @Test
-    fun `explicit publish on role permission change invalidates the player cache`() {
-        val permission = "gradeway.test.publish"
-        val role = createRoleWithPermission(permission)
-        val player = createPlayerWithRole(role)
+    assertTrue(
+      gradeway.playerPermissions.hasEffectivePermission(player, permission),
+      "expected the cached (stale) result, proving the cache is actually being consulted",
+    )
+  }
 
-        assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
+  @Test
+  fun `explicit publish on role permission change invalidates the player cache`() {
+    val permission = "gradeway.test.publish"
+    val role = createRoleWithPermission(permission)
+    val player = createPlayerWithRole(role)
 
-        gradeway.rolePermissions.setPermission(Actor.System, role, permission, enabled = false)
-            .getOrElse { error(it.toString()) }
+    assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
 
-        assertFalse(
-            gradeway.playerPermissions.hasEffectivePermission(player, permission),
-            "expected the cache to be invalidated by the RolePermissionChangedPayload published from setPermission",
+    gradeway.rolePermissions
+      .setPermission(Actor.System, role, permission, enabled = false)
+      .getOrElse { error(it.toString()) }
+
+    assertFalse(
+      gradeway.playerPermissions.hasEffectivePermission(player, permission),
+      "expected the cache to be invalidated by the RolePermissionChangedPayload published from setPermission",
+    )
+  }
+
+  @Test
+  fun `clearing a player's permissions invalidates that player's effective permission cache`() {
+    val permission = "gradeway.test.clear"
+    val player =
+      gradeway.players
+        .create(
+          Actor.System,
+          UUID.randomUUID(),
+          "player-${UUID.randomUUID().toString().take(8)}",
         )
+        .getOrElse { error(it.toString()) }
+    gradeway.playerPermissions
+      .setPermission(
+        Actor.System,
+        player,
+        permission,
+        true,
+      )
+      .getOrElse { error(it.toString()) }
+
+    assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
+
+    gradeway.playerPermissions.clearPermissions(Actor.System, player).getOrElse {
+      error(it.toString())
     }
 
-    @Test
-    fun `clearing a player's permissions invalidates that player's effective permission cache`() {
-        val permission = "gradeway.test.clear"
-        val player = gradeway.players.create(
-            Actor.System,
-            UUID.randomUUID(),
-            "player-${UUID.randomUUID().toString().take(8)}",
-        )
-            .getOrElse { error(it.toString()) }
-        gradeway.playerPermissions.setPermission(
-            Actor.System,
-            player,
-            permission,
-            true,
-        ).getOrElse { error(it.toString()) }
+    assertFalse(
+      gradeway.playerPermissions.hasEffectivePermission(player, permission),
+      "expected the PlayerPermissionsClearedPayload published from clearPermissions to invalidate the cache",
+    )
+  }
 
-        assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
+  @Test
+  fun `clearing a role's permissions publishes a single general cleared payload`() {
+    val role = createRoleWithPermission("gradeway.test.clear-role")
+    gradeway.rolePermissions
+      .setPermission(
+        Actor.System,
+        role,
+        "gradeway.test.clear-role.other",
+      )
+      .getOrElse { error(it.toString()) }
 
-        gradeway.playerPermissions.clearPermissions(Actor.System, player).getOrElse { error(it.toString()) }
+    val received = mutableListOf<MessagingPayload>()
+    gradeway.messaging.subscribe { if (it !is EventPayload) received.add(it) }
 
-        assertFalse(
-            gradeway.playerPermissions.hasEffectivePermission(player, permission),
-            "expected the PlayerPermissionsClearedPayload published from clearPermissions to invalidate the cache"
-        )
+    gradeway.rolePermissions.clearPermissions(Actor.System, role).getOrElse { error(it.toString()) }
+
+    assertEquals(
+      listOf<MessagingPayload>(RolePermissionsClearedPayload(role.id.toString())),
+      received,
+      "expected exactly one general cleared payload instead of one per removed permission",
+    )
+  }
+
+  @Test
+  fun `publishing a cache flush invalidates the player cache`() {
+    val permission = "gradeway.test.cacheflush"
+    val role = createRoleWithPermission(permission)
+    val player = createPlayerWithRole(role)
+
+    assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
+
+    // Simulates the bulk-write path (migration/backup import) that bypasses the services and
+    // their per-mutation payloads entirely, so it can only rely on an explicit full flush.
+    transaction(gradeway.database) {
+      role.permissions.loaded().first().isEnabled = false
     }
+    gradeway.messaging.publish(CacheFlushPayload)
 
-    @Test
-    fun `clearing a role's permissions publishes a single general cleared payload`() {
-        val role = createRoleWithPermission("gradeway.test.clear-role")
-        gradeway.rolePermissions.setPermission(
-            Actor.System,
-            role,
-            "gradeway.test.clear-role.other",
-        ).getOrElse { error(it.toString()) }
+    assertFalse(
+      gradeway.playerPermissions.hasEffectivePermission(player, permission),
+      "expected CacheFlushPayload to invalidate the cache with no broker connected",
+    )
+  }
 
-        val received = mutableListOf<MessagingPayload>()
-        gradeway.messaging.subscribe { if (it !is EventPayload) received.add(it) }
+  @Test
+  fun `deleting a role through EntityHook invalidates the player cache`() {
+    val permission = "gradeway.test.entityhook"
+    val role = createRoleWithPermission(permission)
+    val player = createPlayerWithRole(role)
+    val roleId = role.id
 
-        gradeway.rolePermissions.clearPermissions(Actor.System, role).getOrElse { error(it.toString()) }
+    assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
 
-        assertEquals(
-            listOf<MessagingPayload>(RolePermissionsClearedPayload(role.id.toString())),
-            received,
-            "expected exactly one general cleared payload instead of one per removed permission",
-        )
-    }
+    gradeway.roles.delete(Actor.System, roleId).getOrElse { error(it.toString()) }
 
-    @Test
-    fun `publishing a cache flush invalidates the player cache`() {
-        val permission = "gradeway.test.cacheflush"
-        val role = createRoleWithPermission(permission)
-        val player = createPlayerWithRole(role)
+    assertFalse(
+      gradeway.playerPermissions.hasEffectivePermission(player, permission),
+      "expected EntityHook's RoleChangedPayload(DELETED) to invalidate the cache with no broker connected",
+    )
+  }
 
-        assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
+  @Test
+  fun `a cache filled without its service is still invalidated`() {
+    val permission = "gradeway.test.direct-cache"
+    val role = createRoleWithPermission(permission)
+    val player = createPlayerWithRole(role)
 
-        // Simulates the bulk-write path (migration/backup import) that bypasses the services and
-        // their per-mutation payloads entirely, so it can only rely on an explicit full flush.
-        transaction(gradeway.database) {
-            role.permissions.loaded().first().isEnabled = false
-        }
-        gradeway.messaging.publish(CacheFlushPayload)
+    assertTrue(
+      gradeway.caches.playerEffectivePermissions.get(player.id).any { it.value == permission },
+    )
 
-        assertFalse(
-            gradeway.playerPermissions.hasEffectivePermission(player, permission),
-            "expected CacheFlushPayload to invalidate the cache with no broker connected",
-        )
-    }
+    gradeway.rolePermissions.clearPermissions(Actor.System, role).getOrElse { error(it.toString()) }
 
-    @Test
-    fun `deleting a role through EntityHook invalidates the player cache`() {
-        val permission = "gradeway.test.entityhook"
-        val role = createRoleWithPermission(permission)
-        val player = createPlayerWithRole(role)
-        val roleId = role.id
-
-        assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
-
-        gradeway.roles.delete(Actor.System, roleId).getOrElse { error(it.toString()) }
-
-        assertFalse(
-            gradeway.playerPermissions.hasEffectivePermission(player, permission),
-            "expected EntityHook's RoleChangedPayload(DELETED) to invalidate the cache with no broker connected",
-        )
-    }
-
-    @Test
-    fun `a cache filled without its service is still invalidated`() {
-        val permission = "gradeway.test.direct-cache"
-        val role = createRoleWithPermission(permission)
-        val player = createPlayerWithRole(role)
-
-        assertTrue(gradeway.caches.playerEffectivePermissions.get(player.id).any { it.value == permission })
-
-        gradeway.rolePermissions.clearPermissions(Actor.System, role).getOrElse { error(it.toString()) }
-
-        assertTrue(gradeway.caches.playerEffectivePermissions.get(player.id).isEmpty())
-    }
+    assertTrue(gradeway.caches.playerEffectivePermissions.get(player.id).isEmpty())
+  }
 }

@@ -13,33 +13,46 @@ import dev.gradienttim.gradeway.entity.CommonEntity
 import dev.gradienttim.gradeway.extensions.eqId
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.permissionTemplatePermissionQuery
-import kotlinx.serialization.json.JsonObject
 import java.time.Instant
 import java.util.*
+import kotlinx.serialization.json.JsonObject
 
 class CommonPermissionTemplateEntity(
-    gradeway: CommonGradeway<*>,
-    row: PermissionTemplateRow,
+  gradeway: CommonGradeway<*>,
+  row: PermissionTemplateRow,
 ) : CommonEntity<PermissionTemplateRow>(gradeway, row), PermissionTemplateEntity {
-    override val target: Target get() = Target.permissionTemplate(id)
+  override val target: Target
+    get() = Target.permissionTemplate(id)
 
-    override val id: UUID get() = row.id.value
-    override val name: String get() = row.name
-    override val assignedTo: PermissionTemplateEntity.AssignedTo get() = row.assignedTo
-    override val createdAt: Instant get() = row.createdAt
-    override val updatedAt: Instant get() = row.updatedAt
+  override val id: UUID
+    get() = row.id.value
 
-    override val permissions: Query<PermissionTemplatePermissionEntity>
-        get() = gradeway.permissionTemplatePermissionQuery(PermissionTemplatePermissionsTable.templateId eqId id)
+  override val name: String
+    get() = row.name
 
-    override fun snapshot(): JsonObject = PermissionTemplateRow.serialize(row)
+  override val assignedTo: PermissionTemplateEntity.AssignedTo
+    get() = row.assignedTo
 
-    override fun setName(actor: Actor, name: String) =
-        gradeway.templates.setTemplateName(actor, this, name)
+  override val createdAt: Instant
+    get() = row.createdAt
 
-    override fun setAssignedTo(actor: Actor, assignedTo: PermissionTemplateEntity.AssignedTo) =
-        gradeway.templates.setTemplateAssignedTo(actor, this, assignedTo)
+  override val updatedAt: Instant
+    get() = row.updatedAt
+
+  override val permissions: Query<PermissionTemplatePermissionEntity>
+    get() =
+      gradeway.permissionTemplatePermissionQuery(
+        PermissionTemplatePermissionsTable.templateId eqId id,
+      )
+
+  override fun snapshot(): JsonObject = PermissionTemplateRow.serialize(row)
+
+  override fun setName(actor: Actor, name: String) =
+    gradeway.templates.setTemplateName(actor, this, name)
+
+  override fun setAssignedTo(actor: Actor, assignedTo: PermissionTemplateEntity.AssignedTo) =
+    gradeway.templates.setTemplateAssignedTo(actor, this, assignedTo)
 }
 
 fun PermissionTemplateRow.toApi(gradeway: CommonGradeway<*>): CommonPermissionTemplateEntity =
-    CommonPermissionTemplateEntity(gradeway, this)
+  CommonPermissionTemplateEntity(gradeway, this)

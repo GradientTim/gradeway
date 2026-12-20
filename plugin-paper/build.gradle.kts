@@ -1,54 +1,55 @@
 import net.minecrell.pluginyml.bukkit.BukkitPluginDescription
 
 plugins {
-    id("gradeway-base")
-    id("gradeway-shadow")
-    id("gradeway-release")
-    id("gradeway-artifact-metadata")
-    id("org.jetbrains.kotlin.plugin.serialization")
-    id("de.eldoria.plugin-yml.paper") version "0.9.0"
+  id("gradeway-base")
+  id("gradeway-shadow")
+  id("gradeway-release")
+  id("gradeway-artifact-metadata")
+  id("org.jetbrains.kotlin.plugin.serialization")
+  id("de.eldoria.plugin-yml.paper") version "0.9.0"
 }
 
 kotlin {
-    jvmToolchain(25)
+  jvmToolchain(25)
 }
 
 dependencies {
-    api(project(":core-common"))
-    implementation(project(":plugin-bukkit-shared"))
+  api(project(":core-common"))
+  implementation(project(":plugin-bukkit-shared"))
 
-    compileOnly("io.papermc.paper:paper-api:26.4.build.57-alpha")
+  compileOnly("io.papermc.paper:paper-api:26.4.build.57-alpha")
 }
 
 tasks {
-    shadowJar {
-        // defining what to include is simpler than excluding every "dependency" from core-common/core-api
-        include(
-            "dev/gradienttim/gradeway/**",
-            "_GRADEWAY/**",
-            "languages/**",
-            "paper-plugin.yml"
-        )
-    }
+  shadowJar {
+    // defining what to include is simpler than excluding every "dependency" from
+    // core-common/core-api
+    include(
+      "dev/gradienttim/gradeway/**",
+      "_GRADEWAY/**",
+      "languages/**",
+      "paper-plugin.yml",
+    )
+  }
 }
 
 paper {
-    main = "dev.gradienttim.gradeway.paper.GradewayPlugin"
-    loader = "dev.gradienttim.gradeway.paper.GradewayPluginLoader"
+  main = "dev.gradienttim.gradeway.paper.GradewayPlugin"
+  loader = "dev.gradienttim.gradeway.paper.GradewayPluginLoader"
 
-    name = "gradeway"
-    prefix = "Gradeway"
-    description = "A Minecraft permission gateway."
+  name = "gradeway"
+  prefix = "Gradeway"
+  description = "A Minecraft permission gateway."
 
-    version = rootProject.version.toString()
-    apiVersion = "26.1"
+  version = rootProject.version.toString()
+  apiVersion = "26.1"
 
-    load = BukkitPluginDescription.PluginLoadOrder.STARTUP
-    website = "https://github.com/GradientTim/Gradeway"
+  load = BukkitPluginDescription.PluginLoadOrder.STARTUP
+  website = "https://github.com/GradientTim/Gradeway"
 
-    foliaSupported = true
-    hasOpenClassloader = false
-    generateLibrariesJson = false
+  foliaSupported = true
+  hasOpenClassloader = false
+  generateLibrariesJson = false
 
-    authors = listOf("GradientTim")
+  authors = listOf("GradientTim")
 }

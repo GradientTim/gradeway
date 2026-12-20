@@ -19,52 +19,53 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.translation.Argument
 
 internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.cacheCommand(
-    gradeway: CommonGradeway<*>,
-    commandContext: CommandContext<TCommandSource>,
+  gradeway: CommonGradeway<*>,
+  commandContext: CommandContext<TCommandSource>,
 ) {
-    fun flush(source: TCommandSource, type: Caches.Type) {
-        type.invalidate(gradeway.caches)
-            .onFailure { throwable ->
-                commandContext.sendTranslatedMessage(
-                    source,
-                    Component.translatable(
-                        "gradeway.cache.flush.failed",
-                        Argument.string("cache", type.name),
-                        Argument.string("error", throwable.message ?: throwable::class.java.simpleName)
-                    )
-                )
-            }
-            .onSuccess {
-                commandContext.sendTranslatedMessage(
-                    source,
-                    Component.translatable(
-                        "gradeway.cache.flush.success",
-                        Argument.string("cache", type.name)
-                    )
-                )
-            }
-    }
+  fun flush(source: TCommandSource, type: Caches.Type) {
+    type
+      .invalidate(gradeway.caches)
+      .onFailure { throwable ->
+        commandContext.sendTranslatedMessage(
+          source,
+          Component.translatable(
+            "gradeway.cache.flush.failed",
+            Argument.string("cache", type.name),
+            Argument.string("error", throwable.message ?: throwable::class.java.simpleName),
+          ),
+        )
+      }
+      .onSuccess {
+        commandContext.sendTranslatedMessage(
+          source,
+          Component.translatable(
+            "gradeway.cache.flush.success",
+            Argument.string("cache", type.name),
+          ),
+        )
+      }
+  }
 
-    literal("cache") {
-        requires { commandContext.hasPermission(it, "gradeway.cache") }
+  literal("cache") {
+    requires { commandContext.hasPermission(it, "gradeway.cache") }
 
-        literal("flush") {
-            requires { commandContext.hasPermission(it, "gradeway.cache.flush") }
+    literal("flush") {
+      requires { commandContext.hasPermission(it, "gradeway.cache.flush") }
 
-            execute {
-                flush(source, Caches.Type.ALL)
-            }
+      execute {
+        flush(source, Caches.Type.ALL)
+      }
 
-            string("type") {
-                suggestStrings { Caches.Type.entries.map { it.name } }
+      string("type") {
+        suggestStrings { Caches.Type.entries.map { it.name } }
 
-                execute {
-                    val rawType = param("type", String::class).uppercase()
-                    val type = Caches.Type.entries.find { it.name == rawType } ?: Caches.Type.ALL
+        execute {
+          val rawType = param("type", String::class).uppercase()
+          val type = Caches.Type.entries.find { it.name == rawType } ?: Caches.Type.ALL
 
-                    flush(source, type)
-                }
-            }
+          flush(source, type)
         }
+      }
     }
+  }
 }

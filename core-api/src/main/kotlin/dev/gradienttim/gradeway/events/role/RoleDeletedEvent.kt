@@ -9,16 +9,14 @@ package dev.gradienttim.gradeway.events.role
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.event.PostEvent
 import dev.gradienttim.gradeway.serialization.UUIDSerializer
+import java.util.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import java.util.*
 
-/**
- * Fired after a role was deleted.
- */
+/** Fired after a role was deleted. */
 @Serializable
 class RoleDeletedEvent(
-    val actor: Actor,
-    val roleId: UUID,
-    val name: String,
+  val actor: Actor,
+  val roleId: UUID,
+  val name: String,
 ) : PostEvent()

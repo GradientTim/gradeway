@@ -10,9 +10,9 @@ import org.bukkit.Server
 import org.bukkit.entity.Player
 
 class PaperIngameNotificationPlatform(
-    server: Server,
+  server: Server,
 ) : BukkitIngameNotificationPlatform(server) {
-    override fun sendTranslatedMessage(player: Player, component: TranslatableComponent) {
-        player.sendMessage(component)
-    }
+  override fun sendTranslatedMessage(player: Player, component: TranslatableComponent) {
+    player.sendMessage(component)
+  }
 }

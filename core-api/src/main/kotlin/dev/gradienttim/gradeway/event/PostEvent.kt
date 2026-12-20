@@ -11,8 +11,6 @@ package dev.gradienttim.gradeway.event
  * other servers of a network, where it is fired again with a [EventOrigin.Remote] [origin].
  */
 abstract class PostEvent : Event<Event.EmptyResult>(EmptyResult.None) {
-    /**
-     * Where the change described by this event was made.
-     */
-    var origin: EventOrigin = EventOrigin.Local
+  /** Where the change described by this event was made. */
+  var origin: EventOrigin = EventOrigin.Local
 }

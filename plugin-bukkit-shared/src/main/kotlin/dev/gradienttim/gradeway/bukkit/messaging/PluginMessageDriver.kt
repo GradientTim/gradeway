@@ -11,5 +11,6 @@ import dev.gradienttim.gradeway.platform.Environment
 import org.bukkit.plugin.java.JavaPlugin
 
 class PluginMessageDriver(private val plugin: JavaPlugin) : Driver(), MessagingAdapter {
-    override fun createMessagingBroker(environment: Environment): MessagingBroker = PluginMessageMessagingBroker(plugin)
+  override fun createMessagingBroker(environment: Environment): MessagingBroker =
+    PluginMessageMessagingBroker(plugin)
 }

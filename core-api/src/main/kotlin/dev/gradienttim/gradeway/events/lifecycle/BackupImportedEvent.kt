@@ -6,10 +6,8 @@ package dev.gradienttim.gradeway.events.lifecycle
 
 import dev.gradienttim.gradeway.event.Event
 
-/**
- * Fired on this server after the backup [fileName] was imported.
- */
+/** Fired on this server after the backup [fileName] was imported. */
 class BackupImportedEvent(
-    val fileName: String,
-    val wipe: Boolean,
+  val fileName: String,
+  val wipe: Boolean,
 ) : Event<Event.EmptyResult>(EmptyResult.None)

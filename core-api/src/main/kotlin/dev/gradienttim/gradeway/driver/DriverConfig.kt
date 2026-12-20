@@ -9,20 +9,20 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class DriverConfig(
-    val id: String,
-    val type: DriverType,
-    val entry: String,
+  val id: String,
+  val type: DriverType,
+  val entry: String,
 ) {
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is DriverConfig) return false
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is DriverConfig) return false
 
-        return id == other.id && type == other.type
-    }
+    return id == other.id && type == other.type
+  }
 
-    override fun hashCode(): Int {
-        var result = id.hashCode()
-        result = 31 * result + type.hashCode()
-        return result
-    }
+  override fun hashCode(): Int {
+    var result = id.hashCode()
+    result = 31 * result + type.hashCode()
+    return result
+  }
 }

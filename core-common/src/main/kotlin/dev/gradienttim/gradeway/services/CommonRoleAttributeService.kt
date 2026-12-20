@@ -19,37 +19,44 @@ import dev.gradienttim.gradeway.messaging.payloads.RoleAttributesClearedPayload
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.roleAttributeQuery
 import dev.gradienttim.gradeway.services.attribute.RoleAttributeService
+import java.util.*
 import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
-import java.util.*
 
 class CommonRoleAttributeService(
-    gradeway: CommonGradeway<*>,
-) : CommonAttributeService<RoleEntity, RoleAttributeEntity, RoleAttributeEntity>(gradeway), RoleAttributeService {
-    override val effectiveAttributes: LoadingCache<UUID, Map<Key, RoleAttributeEntity>>
-        get() = gradeway.caches.roleEffectiveAttributes
+  gradeway: CommonGradeway<*>,
+) :
+  CommonAttributeService<RoleEntity, RoleAttributeEntity, RoleAttributeEntity>(gradeway),
+  RoleAttributeService {
+  override val effectiveAttributes: LoadingCache<UUID, Map<Key, RoleAttributeEntity>>
+    get() = gradeway.caches.roleEffectiveAttributes
 
-    override fun query(): Query<RoleAttributeEntity> = gradeway.roleAttributeQuery()
+  override fun query(): Query<RoleAttributeEntity> = gradeway.roleAttributeQuery()
 
-    override fun findEntity(id: UUID): RoleEntity? = gradeway.roles.findById(id)
+  override fun findEntity(id: UUID): RoleEntity? = gradeway.roles.findById(id)
 
-    override fun findEntity(idOrName: String): RoleEntity? = gradeway.roles.findByIdOrName(idOrName)
+  override fun findEntity(idOrName: String): RoleEntity? = gradeway.roles.findByIdOrName(idOrName)
 
-    override fun idOf(entity: RoleEntity): UUID = entity.id
+  override fun idOf(entity: RoleEntity): UUID = entity.id
 
-    override fun <TValue : Any> createRow(
-        entity: RoleEntity,
-        attribute: Attribute<TValue>,
-    ): RoleAttributeEntity = RoleAttributeRow.new {
+  override fun <TValue : Any> createRow(
+    entity: RoleEntity,
+    attribute: Attribute<TValue>,
+  ): RoleAttributeEntity =
+    RoleAttributeRow.new {
         this.roleId = EntityID(entity.id, RolesTable)
         this.type = attribute.type.type
         this.key = attribute.key
         this.value = attribute.type.serialize(attribute.value)
-    }.toApi(gradeway)
+      }
+      .toApi(gradeway)
 
-    override fun changedPayload(entity: RoleEntity, key: Key, action: MessagingAction): MessagingPayload =
-        RoleAttributeChangedPayload(entity.id.toString(), key.asString(), action)
+  override fun changedPayload(
+    entity: RoleEntity,
+    key: Key,
+    action: MessagingAction,
+  ): MessagingPayload = RoleAttributeChangedPayload(entity.id.toString(), key.asString(), action)
 
-    override fun clearedPayload(entity: RoleEntity): MessagingPayload =
-        RoleAttributesClearedPayload(entity.id.toString())
+  override fun clearedPayload(entity: RoleEntity): MessagingPayload =
+    RoleAttributesClearedPayload(entity.id.toString())
 }

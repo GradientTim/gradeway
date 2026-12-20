@@ -14,14 +14,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import net.kyori.adventure.key.Key
 
-/**
- * Fired after an attribute was added to a role or player. [value] is the serialized value.
- */
+/** Fired after an attribute was added to a role or player. [value] is the serialized value. */
 @Serializable
 class AttributeAddedEvent(
-    val actor: Actor,
-    val subject: EventSubject,
-    val key: Key,
-    val type: String,
-    val value: String,
+  val actor: Actor,
+  val subject: EventSubject,
+  val key: Key,
+  val type: String,
+  val value: String,
 ) : PostEvent()

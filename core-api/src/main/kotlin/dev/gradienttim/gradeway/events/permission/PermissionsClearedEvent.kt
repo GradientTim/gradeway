@@ -9,12 +9,10 @@ import dev.gradienttim.gradeway.event.EventSubject
 import dev.gradienttim.gradeway.event.PostEvent
 import kotlinx.serialization.Serializable
 
-/**
- * Fired after all permissions of a role, group, or player were cleared.
- */
+/** Fired after all permissions of a role, group, or player were cleared. */
 @Serializable
 class PermissionsClearedEvent(
-    val actor: Actor,
-    val subject: EventSubject,
-    val permissions: List<String>,
+  val actor: Actor,
+  val subject: EventSubject,
+  val permissions: List<String>,
 ) : PostEvent()

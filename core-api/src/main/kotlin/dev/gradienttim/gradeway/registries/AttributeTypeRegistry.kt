@@ -10,17 +10,17 @@ import dev.gradienttim.gradeway.registry.TypedRegistry
 import kotlin.reflect.KClass
 
 object AttributeTypeRegistry : TypedRegistry<AttributeType<*>>() {
-    fun findByKlass(klass: KClass<*>) = items.find { it.klass == klass }
+  fun findByKlass(klass: KClass<*>) = items.find { it.klass == klass }
 
-    init {
-        register(StringAttributeType)
-        register(BooleanAttributeType)
-        register(IntegerAttributeType)
-        register(LongAttributeType)
-        register(DoubleAttributeType)
-        register(FloatAttributeType)
-        register(UUIDAttributeType)
-        register(InstantAttributeType)
-        register(DurationAttributeType)
-    }
+  init {
+    register(StringAttributeType)
+    register(BooleanAttributeType)
+    register(IntegerAttributeType)
+    register(LongAttributeType)
+    register(DoubleAttributeType)
+    register(FloatAttributeType)
+    register(UUIDAttributeType)
+    register(InstantAttributeType)
+    register(DurationAttributeType)
+  }
 }

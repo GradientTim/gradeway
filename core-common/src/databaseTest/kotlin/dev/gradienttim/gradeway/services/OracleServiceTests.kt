@@ -8,10 +8,12 @@ import dev.gradienttim.gradeway.containers.OracleDatabase
 import dev.gradienttim.gradeway.containers.RequiresDocker
 
 @RequiresDocker
-class OracleAttributeServiceTest : CommonAttributeServiceContract(OracleDatabase::createDatabaseDriver)
+class OracleAttributeServiceTest :
+  CommonAttributeServiceContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class OracleEffectiveAttributeTest : CommonEffectiveAttributeContract(OracleDatabase::createDatabaseDriver)
+class OracleEffectiveAttributeTest :
+  CommonEffectiveAttributeContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker
 class OracleGroupServiceTest : CommonGroupServiceContract(OracleDatabase::createDatabaseDriver)
@@ -20,13 +22,16 @@ class OracleGroupServiceTest : CommonGroupServiceContract(OracleDatabase::create
 class OracleLogServiceTest : CommonLogServiceContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class OraclePermissionInspectorTest : CommonPermissionInspectorContract(OracleDatabase::createDatabaseDriver)
+class OraclePermissionInspectorTest :
+  CommonPermissionInspectorContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class OraclePermissionServiceCacheTest : CommonPermissionServiceCacheContract(OracleDatabase::createDatabaseDriver)
+class OraclePermissionServiceCacheTest :
+  CommonPermissionServiceCacheContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class OraclePermissionServiceTest : CommonPermissionServiceContract(OracleDatabase::createDatabaseDriver)
+class OraclePermissionServiceTest :
+  CommonPermissionServiceContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker
 class OraclePlayerServiceTest : CommonPlayerServiceContract(OracleDatabase::createDatabaseDriver)
@@ -43,5 +48,4 @@ class OracleIdOrNameLookupTest : IdOrNameLookupContract(OracleDatabase::createDa
 @RequiresDocker
 class OracleExposedQueryTest : ExposedQueryContract(OracleDatabase::createDatabaseDriver)
 
-@RequiresDocker
-class OracleEntityTest : CommonEntityContract(OracleDatabase::createDatabaseDriver)
+@RequiresDocker class OracleEntityTest : CommonEntityContract(OracleDatabase::createDatabaseDriver)

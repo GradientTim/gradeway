@@ -10,12 +10,10 @@ import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.event.Event
 import java.time.Instant
 
-/**
- * Fired before a player's role is paused.
- */
+/** Fired before a player's role is paused. */
 class PlayerRolePauseEvent(
-    val actor: Actor,
-    val player: PlayerEntity,
-    val role: RoleEntity,
-    val pausedAt: Instant,
+  val actor: Actor,
+  val player: PlayerEntity,
+  val role: RoleEntity,
+  val pausedAt: Instant,
 ) : Event<Event.CancelledResult>(CancelledResult.Allow)

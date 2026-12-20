@@ -10,17 +10,15 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.event.PostEvent
 import dev.gradienttim.gradeway.serialization.UUIDSerializer
+import java.util.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
-import java.util.*
 
-/**
- * Fired after a permission node was created.
- */
+/** Fired after a permission node was created. */
 @Serializable
 class PermissionNodeCreatedEvent(
-    val actor: Actor,
-    val permissionId: UUID,
-    val value: String,
-    val type: PermissionEntity.Type,
+  val actor: Actor,
+  val permissionId: UUID,
+  val value: String,
+  val type: PermissionEntity.Type,
 ) : PostEvent()

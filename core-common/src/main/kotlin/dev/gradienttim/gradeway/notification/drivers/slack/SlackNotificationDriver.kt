@@ -11,8 +11,8 @@ import dev.gradienttim.gradeway.notification.NotificationNotifier
 import dev.gradienttim.gradeway.platform.Environment
 
 class SlackNotificationDriver : Driver(), NotificationAdapter {
-    override fun createNotificationNotifier(environment: Environment): NotificationNotifier {
-        val webhookUrl = environment.stringRequired("GRADEWAY_NOTIFICATION_SLACK_WEBHOOK_URL")
-        return SlackNotificationNotifier((gradeway as CommonGradeway<*>).logger, webhookUrl)
-    }
+  override fun createNotificationNotifier(environment: Environment): NotificationNotifier {
+    val webhookUrl = environment.stringRequired("GRADEWAY_NOTIFICATION_SLACK_WEBHOOK_URL")
+    return SlackNotificationNotifier((gradeway as CommonGradeway<*>).logger, webhookUrl)
+  }
 }

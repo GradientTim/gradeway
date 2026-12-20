@@ -8,10 +8,12 @@ import dev.gradienttim.gradeway.containers.MariaDbDatabase
 import dev.gradienttim.gradeway.containers.RequiresDocker
 
 @RequiresDocker
-class MariaDbAttributeServiceTest : CommonAttributeServiceContract(MariaDbDatabase::createDatabaseDriver)
+class MariaDbAttributeServiceTest :
+  CommonAttributeServiceContract(MariaDbDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class MariaDbEffectiveAttributeTest : CommonEffectiveAttributeContract(MariaDbDatabase::createDatabaseDriver)
+class MariaDbEffectiveAttributeTest :
+  CommonEffectiveAttributeContract(MariaDbDatabase::createDatabaseDriver)
 
 @RequiresDocker
 class MariaDbGroupServiceTest : CommonGroupServiceContract(MariaDbDatabase::createDatabaseDriver)
@@ -20,13 +22,16 @@ class MariaDbGroupServiceTest : CommonGroupServiceContract(MariaDbDatabase::crea
 class MariaDbLogServiceTest : CommonLogServiceContract(MariaDbDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class MariaDbPermissionInspectorTest : CommonPermissionInspectorContract(MariaDbDatabase::createDatabaseDriver)
+class MariaDbPermissionInspectorTest :
+  CommonPermissionInspectorContract(MariaDbDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class MariaDbPermissionServiceCacheTest : CommonPermissionServiceCacheContract(MariaDbDatabase::createDatabaseDriver)
+class MariaDbPermissionServiceCacheTest :
+  CommonPermissionServiceCacheContract(MariaDbDatabase::createDatabaseDriver)
 
 @RequiresDocker
-class MariaDbPermissionServiceTest : CommonPermissionServiceContract(MariaDbDatabase::createDatabaseDriver)
+class MariaDbPermissionServiceTest :
+  CommonPermissionServiceContract(MariaDbDatabase::createDatabaseDriver)
 
 @RequiresDocker
 class MariaDbPlayerServiceTest : CommonPlayerServiceContract(MariaDbDatabase::createDatabaseDriver)

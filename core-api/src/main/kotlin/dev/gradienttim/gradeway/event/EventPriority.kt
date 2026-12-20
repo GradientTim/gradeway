@@ -10,14 +10,12 @@ package dev.gradienttim.gradeway.event
  * Listeners with a later priority have the final say over an event's result.
  */
 enum class EventPriority {
-    LOWEST,
-    LOW,
-    NORMAL,
-    HIGH,
-    HIGHEST,
+  LOWEST,
+  LOW,
+  NORMAL,
+  HIGH,
+  HIGHEST,
 
-    /**
-     * Runs last and only observes the final state of an event. Must not change the result.
-     */
-    MONITOR,
+  /** Runs last and only observes the final state of an event. Must not change the result. */
+  MONITOR,
 }

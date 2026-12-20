@@ -10,12 +10,12 @@ import org.bukkit.Server
 import org.bukkit.entity.Player
 
 class SpigotIngameNotificationPlatform(
-    server: Server,
-    private val commandContext: BukkitCommandContext,
+  server: Server,
+  private val commandContext: BukkitCommandContext,
 ) : BukkitIngameNotificationPlatform(server) {
-    override val supportsClickEvents: Boolean = false
+  override val supportsClickEvents: Boolean = false
 
-    override fun sendTranslatedMessage(player: Player, component: TranslatableComponent) {
-        commandContext.sendTranslatedMessage(player, component)
-    }
+  override fun sendTranslatedMessage(player: Player, component: TranslatableComponent) {
+    commandContext.sendTranslatedMessage(player, component)
+  }
 }

@@ -11,8 +11,8 @@ import dev.gradienttim.gradeway.notification.NotificationNotifier
 import dev.gradienttim.gradeway.platform.Environment
 
 class DiscordNotificationDriver : Driver(), NotificationAdapter {
-    override fun createNotificationNotifier(environment: Environment): NotificationNotifier {
-        val webhookUrl = environment.stringRequired("GRADEWAY_NOTIFICATION_DISCORD_WEBHOOK_URL")
-        return DiscordNotificationNotifier((gradeway as CommonGradeway<*>).logger, webhookUrl)
-    }
+  override fun createNotificationNotifier(environment: Environment): NotificationNotifier {
+    val webhookUrl = environment.stringRequired("GRADEWAY_NOTIFICATION_DISCORD_WEBHOOK_URL")
+    return DiscordNotificationNotifier((gradeway as CommonGradeway<*>).logger, webhookUrl)
+  }
 }

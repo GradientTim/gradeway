@@ -11,10 +11,10 @@ import com.velocitypowered.api.proxy.Player
 import dev.gradienttim.gradeway.CommonGradeway
 
 class GradewayPermissionProvider(val gradeway: CommonGradeway<*>) : PermissionProvider {
-    override fun createFunction(subject: PermissionSubject): PermissionFunction {
-        if (subject is Player) {
-            return GradewayPermissionFunction(gradeway, subject.uniqueId)
-        }
-        return PermissionFunction.ALWAYS_UNDEFINED
+  override fun createFunction(subject: PermissionSubject): PermissionFunction {
+    if (subject is Player) {
+      return GradewayPermissionFunction(gradeway, subject.uniqueId)
     }
+    return PermissionFunction.ALWAYS_UNDEFINED
+  }
 }

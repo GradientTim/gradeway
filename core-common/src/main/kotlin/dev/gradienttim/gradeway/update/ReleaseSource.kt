@@ -15,10 +15,11 @@ import java.util.concurrent.CompletableFuture
  * either a failure or a resolved [UpdateManager.Release].
  */
 fun interface ReleaseSource {
-    /**
-     * Retrieves the latest available Gradeway release asynchronously.
-     *
-     * @return A future completing with the latest release, or the throwable that caused retrieval to fail.
-     */
-    fun fetchLatest(): CompletableFuture<GradewayResult<UpdateManager.Release, Throwable>>
+  /**
+   * Retrieves the latest available Gradeway release asynchronously.
+   *
+   * @return A future completing with the latest release, or the throwable that caused retrieval to
+   *   fail.
+   */
+  fun fetchLatest(): CompletableFuture<GradewayResult<UpdateManager.Release, Throwable>>
 }

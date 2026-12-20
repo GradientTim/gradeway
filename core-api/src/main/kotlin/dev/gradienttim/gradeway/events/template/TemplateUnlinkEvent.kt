@@ -9,11 +9,9 @@ import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
 import dev.gradienttim.gradeway.event.Event
 import dev.gradienttim.gradeway.event.EventSubject
 
-/**
- * Fired before a permission template is unlinked from a role, group, or player.
- */
+/** Fired before a permission template is unlinked from a role, group, or player. */
 class TemplateUnlinkEvent(
-    val actor: Actor,
-    val template: PermissionTemplateEntity,
-    val subject: EventSubject,
+  val actor: Actor,
+  val template: PermissionTemplateEntity,
+  val subject: EventSubject,
 ) : Event<Event.CancelledResult>(CancelledResult.Allow)

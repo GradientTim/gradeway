@@ -11,5 +11,6 @@ import dev.gradienttim.gradeway.messaging.MessagingBroker
 import dev.gradienttim.gradeway.platform.Environment
 
 class PluginMessageDriver(val plugin: GradewayPlugin) : Driver(), MessagingAdapter {
-    override fun createMessagingBroker(environment: Environment): MessagingBroker = PluginMessageMessagingBroker(plugin)
+  override fun createMessagingBroker(environment: Environment): MessagingBroker =
+    PluginMessageMessagingBroker(plugin)
 }

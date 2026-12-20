@@ -17,74 +17,77 @@ import dev.gradienttim.gradeway.utilities.result.onSuccess
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
-fun createTestGradeway(databaseDriver: Driver = TestDatabaseDriver()): CommonGradeway<TestPlatformConfig> {
-    val gradeway = CommonGradeway(
-        logger = CommonLogger(onInfo = {}, onWarn = {}, onError = {}, onPanic = {}),
-        scheduler = TestScheduler(),
-        directory = Files.createTempDirectory("gradeway-test"),
-        defaultPlatformConfig = TestPlatformConfig(),
-        platformConfigSerializer = TestPlatformConfig.serializer(),
-        stores = TestStores(),
-        knownPermissionSource = KnownPermissionSource.NONE,
+fun createTestGradeway(
+  databaseDriver: Driver = TestDatabaseDriver(),
+): CommonGradeway<TestPlatformConfig> {
+  val gradeway =
+    CommonGradeway(
+      logger = CommonLogger(onInfo = {}, onWarn = {}, onError = {}, onPanic = {}),
+      scheduler = TestScheduler(),
+      directory = Files.createTempDirectory("gradeway-test"),
+      defaultPlatformConfig = TestPlatformConfig(),
+      platformConfigSerializer = TestPlatformConfig.serializer(),
+      stores = TestStores(),
+      knownPermissionSource = KnownPermissionSource.NONE,
     )
 
-    gradeway.load()
-        .onFailure { error("Failed to load test Gradeway: $it") }
-        .onSuccess {
-            gradeway.drivers.registerDriver(
-                id = "test",
-                type = DriverType.DATABASE,
-                driver = databaseDriver
-            )
-            gradeway.configs.driversEntry.config.database.driver = "test"
-            gradeway.configs.gradewayEntry.config.updateChecker.enabled = false
+  gradeway
+    .load()
+    .onFailure { error("Failed to load test Gradeway: $it") }
+    .onSuccess {
+      gradeway.drivers.registerDriver(
+        id = "test",
+        type = DriverType.DATABASE,
+        driver = databaseDriver,
+      )
+      gradeway.configs.driversEntry.config.database.driver = "test"
+      gradeway.configs.gradewayEntry.config.updateChecker.enabled = false
 
-            gradeway.enable().onFailure {
-                gradeway.unload()
-                error("Failed to enable test Gradeway: $it")
-            }
-        }
+      gradeway.enable().onFailure {
+        gradeway.unload()
+        error("Failed to enable test Gradeway: $it")
+      }
+    }
 
-    return gradeway
+  return gradeway
 }
 
 fun CommonGradeway<TestPlatformConfig>.disposeTestGradeway() {
-    disable()
-        .onFailure {
-            error("Failed to disable test Gradeway: $it")
-        }
-        .onSuccess {
-            unload().getOrElse { error("Failed to unload test Gradeway: $it") }
-        }
+  disable()
+    .onFailure {
+      error("Failed to disable test Gradeway: $it")
+    }
+    .onSuccess {
+      unload().getOrElse { error("Failed to unload test Gradeway: $it") }
+    }
 }
 
 class TestScheduler : Scheduler {
-    override fun runTask(task: Runnable) {
-        task.run()
-    }
+  override fun runTask(task: Runnable) {
+    task.run()
+  }
 
-    override fun runTaskLater(delay: Long, unit: TimeUnit, task: Runnable): Scheduler.Task {
-        task.run()
-        return TestGradewayTask()
-    }
+  override fun runTaskLater(delay: Long, unit: TimeUnit, task: Runnable): Scheduler.Task {
+    task.run()
+    return TestGradewayTask()
+  }
 
-    override fun runTaskTimer(
-        delay: Long,
-        delayUnit: TimeUnit,
-        interval: Long,
-        intervalUnit: TimeUnit,
-        task: Runnable
-    ): Scheduler.Task {
-        task.run()
-        return TestGradewayTask()
-    }
+  override fun runTaskTimer(
+    delay: Long,
+    delayUnit: TimeUnit,
+    interval: Long,
+    intervalUnit: TimeUnit,
+    task: Runnable,
+  ): Scheduler.Task {
+    task.run()
+    return TestGradewayTask()
+  }
 
-    class TestGradewayTask : Scheduler.Task {
-        override fun cancel(): Boolean = true
-    }
+  class TestGradewayTask : Scheduler.Task {
+    override fun cancel(): Boolean = true
+  }
 }
 
 class TestStores : Stores {
-    override val notification = MemoryUuidBooleanStore()
+  override val notification = MemoryUuidBooleanStore()
 }
-

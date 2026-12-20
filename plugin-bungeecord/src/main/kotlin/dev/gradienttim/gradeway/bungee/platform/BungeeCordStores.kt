@@ -10,5 +10,5 @@ import dev.gradienttim.gradeway.utilities.Store
 import java.util.*
 
 class BungeeCordStores : Stores {
-    override val notification: Store<UUID, Boolean> = MemoryUuidBooleanStore()
+  override val notification: Store<UUID, Boolean> = MemoryUuidBooleanStore()
 }

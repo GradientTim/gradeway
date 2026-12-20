@@ -11,8 +11,8 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.velocity.permission.GradewayPermissionProvider
 
 class PermissionListener(val gradeway: CommonGradeway<*>) {
-    @Subscribe(order = PostOrder.EARLY, priority = Short.MAX_VALUE)
-    fun onPermissionSetup(event: PermissionsSetupEvent) {
-        event.provider = GradewayPermissionProvider(gradeway)
-    }
+  @Subscribe(order = PostOrder.EARLY, priority = Short.MAX_VALUE)
+  fun onPermissionSetup(event: PermissionsSetupEvent) {
+    event.provider = GradewayPermissionProvider(gradeway)
+  }
 }

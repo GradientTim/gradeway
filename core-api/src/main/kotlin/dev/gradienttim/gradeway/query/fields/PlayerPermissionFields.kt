@@ -9,19 +9,14 @@ import dev.gradienttim.gradeway.query.field.Field
 import dev.gradienttim.gradeway.query.field.Fields
 import java.util.*
 
-/**
- * The queryable fields of a [PlayerPermissionEntity].
- */
+/** The queryable fields of a [PlayerPermissionEntity]. */
 object PlayerPermissionFields : Fields<PlayerPermissionEntity>() {
-    /** The identifier of the player. */
-    @JvmField
-    val playerId: Field.Value<PlayerPermissionEntity, UUID> = field("playerId")
+  /** The identifier of the player. */
+  @JvmField val playerId: Field.Value<PlayerPermissionEntity, UUID> = field("playerId")
 
-    /** The identifier of the permission. */
-    @JvmField
-    val permissionId: Field.Value<PlayerPermissionEntity, UUID> = field("permissionId")
+  /** The identifier of the permission. */
+  @JvmField val permissionId: Field.Value<PlayerPermissionEntity, UUID> = field("permissionId")
 
-    /** Whether the permission is enabled. */
-    @JvmField
-    val isEnabled: Field.Value<PlayerPermissionEntity, Boolean> = field("isEnabled")
+  /** Whether the permission is enabled. */
+  @JvmField val isEnabled: Field.Value<PlayerPermissionEntity, Boolean> = field("isEnabled")
 }

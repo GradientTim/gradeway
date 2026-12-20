@@ -10,61 +10,62 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class CryptoTest {
-    @Test
-    fun `encrypted payload decrypts back to the original bytes`() {
-        val crypto = Crypto(key = "top-secret")
+  @Test
+  fun `encrypted payload decrypts back to the original bytes`() {
+    val crypto = Crypto(key = "top-secret")
 
-        val payload = "gradeway-payload".toByteArray()
-        val decryptedPayload = crypto.decrypt(crypto.encrypt(payload))
+    val payload = "gradeway-payload".toByteArray()
+    val decryptedPayload = crypto.decrypt(crypto.encrypt(payload))
 
-        assertContentEquals(payload, decryptedPayload)
-    }
+    assertContentEquals(payload, decryptedPayload)
+  }
 
-    @Test
-    fun `encrypted payload does not expose the plaintext`() {
-        val crypto = Crypto(key = "top-secret")
+  @Test
+  fun `encrypted payload does not expose the plaintext`() {
+    val crypto = Crypto(key = "top-secret")
 
-        val payload = "gradeway-payload".toByteArray()
-        val encryptedPayload = crypto.encrypt(payload)
+    val payload = "gradeway-payload".toByteArray()
+    val encryptedPayload = crypto.encrypt(payload)
 
-        assertNotEquals(payload.toList(), encryptedPayload.toList())
-        assertNull(String(encryptedPayload).takeIf { it.contains("gradeway-payload") })
-    }
+    assertNotEquals(payload.toList(), encryptedPayload.toList())
+    assertNull(String(encryptedPayload).takeIf { it.contains("gradeway-payload") })
+  }
 
-    @Test
-    fun `encrypting the same payload twice produces different ciphertext`() {
-        val crypto = Crypto(key = "top-secret")
+  @Test
+  fun `encrypting the same payload twice produces different ciphertext`() {
+    val crypto = Crypto(key = "top-secret")
 
-        val payload = "gradeway-payload".toByteArray()
+    val payload = "gradeway-payload".toByteArray()
 
-        assertNotEquals(crypto.encrypt(payload).toList(), crypto.encrypt(payload).toList())
-    }
+    assertNotEquals(crypto.encrypt(payload).toList(), crypto.encrypt(payload).toList())
+  }
 
-    @Test
-    fun `tampered payload fails decryption`() {
-        val crypto = Crypto(key = "top-secret")
+  @Test
+  fun `tampered payload fails decryption`() {
+    val crypto = Crypto(key = "top-secret")
 
-        val encryptedPayload = crypto.encrypt("gradeway-payload".toByteArray())
-        encryptedPayload[encryptedPayload.lastIndex] = encryptedPayload[encryptedPayload.lastIndex].inc()
+    val encryptedPayload = crypto.encrypt("gradeway-payload".toByteArray())
+    encryptedPayload[encryptedPayload.lastIndex] =
+      encryptedPayload[encryptedPayload.lastIndex].inc()
 
-        assertNull(crypto.decrypt(encryptedPayload))
-    }
+    assertNull(crypto.decrypt(encryptedPayload))
+  }
 
-    @Test
-    fun `payload encrypted with a different shared secret fails decryption`() {
-        val crypto1 = Crypto(key = "top-secret")
-        val crypto2 = Crypto(key = "bottom-secret")
+  @Test
+  fun `payload encrypted with a different shared secret fails decryption`() {
+    val crypto1 = Crypto(key = "top-secret")
+    val crypto2 = Crypto(key = "bottom-secret")
 
-        val encryptedPayload = crypto1.encrypt("gradeway-payload".toByteArray())
+    val encryptedPayload = crypto1.encrypt("gradeway-payload".toByteArray())
 
-        assertNull(crypto2.decrypt(encryptedPayload))
-    }
+    assertNull(crypto2.decrypt(encryptedPayload))
+  }
 
-    @Test
-    fun `input shorter than the iv length fails decryption without throwing`() {
-        val crypto = Crypto(key = "top-secret")
+  @Test
+  fun `input shorter than the iv length fails decryption without throwing`() {
+    val crypto = Crypto(key = "top-secret")
 
-        assertNull(crypto.decrypt(ByteArray(4)))
-        assertNull(crypto.decrypt(ByteArray(0)))
-    }
+    assertNull(crypto.decrypt(ByteArray(4)))
+    assertNull(crypto.decrypt(ByteArray(0)))
+  }
 }
