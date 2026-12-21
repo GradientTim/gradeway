@@ -40,7 +40,7 @@ testcontainers-mariadb = { module = "org.testcontainers:testcontainers-mariadb",
 testcontainers-mssqlserver = { module = "org.testcontainers:testcontainers-mssqlserver", version.ref = "testcontainers" }
 testcontainers-oracle-free = { module = "org.testcontainers:testcontainers-oracle-free", version.ref = "testcontainers" }
 
-gradle-plugin-detekt = { module = "dev.detekt:dev.detekt.gradle.plugin", version = "2.0.0-alpha.7" }
+gradle-plugin-detekt = { module = "dev.detekt:dev.detekt.gradle.plugin", version = "2.0.0-alpha.8" }
 gradle-plugin-shadow = { module = "com.gradleup.shadow:com.gradleup.shadow.gradle.plugin", version = "9.6.1" }
 gradle-plugin-spotless = { module = "com.diffplug.spotless:spotless-plugin-gradle", version = "8.12.0" }
 
