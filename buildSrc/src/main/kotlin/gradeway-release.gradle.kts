@@ -16,6 +16,7 @@ val supportedMinecraftVersions =
     "26.2",
     "26.3",
     "26.4",
+    "26.4.1",
   )
 
 val supportedVelocityVersions =
@@ -23,6 +24,7 @@ val supportedVelocityVersions =
     "4.3.0",
     "4.3.1",
     "4.4.0",
+    "4.4.1",
   )
 
 val releaseDebugMode = (findProperty("gradeway.release.debug") as? String)?.toBoolean() ?: false
