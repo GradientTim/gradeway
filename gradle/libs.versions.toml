@@ -19,7 +19,7 @@ kotlinx-serialization-protobuf = { module = "org.jetbrains.kotlinx:kotlinx-seria
 kyori-adventure = { module = "net.kyori:adventure-api", version.ref = "adventure" }
 kyori-adventure-minimessage = { module = "net.kyori:adventure-text-minimessage", version.ref = "adventure" }
 
-akuleshov7-ktoml-core = { module = "com.akuleshov7:ktoml-core", version = "0.7.1" }
+akuleshov7-ktoml-core = { module = "com.akuleshov7:ktoml-core", version = "0.8.0" }
 
 exposed-dao = { module = "org.jetbrains.exposed:exposed-dao", version.ref = "exposed" }
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
