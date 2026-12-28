@@ -355,6 +355,7 @@ private val PLAYER_PERMISSION_COLUMNS: Map<String, Column<*>> =
     PlayerPermissionFields.playerId.name to PlayerPermissionsTable.playerId,
     PlayerPermissionFields.permissionId.name to PlayerPermissionsTable.permissionId,
     PlayerPermissionFields.isEnabled.name to PlayerPermissionsTable.isEnabled,
+    PlayerPermissionFields.untilAt.name to PlayerPermissionsTable.untilAt,
   )
 
 private val PLAYER_PERMISSION_TEMPLATE_COLUMNS: Map<String, Column<*>> =

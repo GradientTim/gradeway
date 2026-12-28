@@ -8,6 +8,7 @@ import dev.gradienttim.gradeway.constants.TableConstants
 import dev.gradienttim.gradeway.database.models.permission.PermissionRow
 import dev.gradienttim.gradeway.database.models.permission.PermissionsTable
 import dev.gradienttim.gradeway.utilities.serialize.JsonSerializable
+import java.time.Instant
 import java.util.*
 import kotlinx.serialization.json.*
 import org.jetbrains.exposed.v1.core.ReferenceOption
@@ -16,6 +17,7 @@ import org.jetbrains.exposed.v1.core.dao.id.CompositeIdTable
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.dao.CompositeEntity
 import org.jetbrains.exposed.v1.dao.CompositeEntityClass
+import org.jetbrains.exposed.v1.javatime.timestamp
 
 object PlayerPermissionsTable :
   CompositeIdTable(name = TableConstants.PLAYER_PERMISSIONS_TABLE_NAME) {
@@ -34,6 +36,7 @@ object PlayerPermissionsTable :
     )
 
   val isEnabled = bool("is_enabled").default(true)
+  val untilAt = timestamp("until_at").nullable()
 
   init {
     addIdColumn(playerId)
@@ -49,6 +52,7 @@ class PlayerPermissionRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
       put("playerId", data.playerId.value.toString())
       put("permissionId", data.permissionId.value.toString())
       put("isEnabled", data.isEnabled)
+      put("untilAt", data.untilAt?.toEpochMilli())
     }
 
     override fun deserialize(json: JsonObject): PlayerPermissionRow = new {
@@ -65,6 +69,9 @@ class PlayerPermissionRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
         )
 
       isEnabled = json.getValue("isEnabled").jsonPrimitive.boolean
+
+      // Missing in backups from before permissions could be temporary.
+      untilAt = json["untilAt"]?.jsonPrimitive?.longOrNull?.let(Instant::ofEpochMilli)
     }
   }
 
@@ -72,6 +79,7 @@ class PlayerPermissionRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
   var permissionId by PlayerPermissionsTable.permissionId
 
   var isEnabled by PlayerPermissionsTable.isEnabled
+  var untilAt by PlayerPermissionsTable.untilAt
 
   val player by PlayerRow referencedOn PlayerPermissionsTable.playerId
   val permission by PermissionRow referencedOn PlayerPermissionsTable.permissionId

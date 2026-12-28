@@ -44,6 +44,7 @@ internal val postEventSerializersModule = SerializersModule {
     subclass(PlayerRolePausedEvent::class)
     subclass(PlayerRoleResumedEvent::class)
     subclass(PlayerPrimaryRoleChangedEvent::class)
+    subclass(PlayerPermissionExpiredEvent::class)
     subclass(PermissionNodeCreatedEvent::class)
     subclass(PermissionNodeDeletedEvent::class)
     subclass(PermissionNodeValueChangedEvent::class)

@@ -166,6 +166,19 @@ class JavaApiTest {
     }
 
     @Test
+    void setsTemporaryPermissions() {
+        var player = gradeway.getPlayers().create(ACTOR, UUID.randomUUID(), "Temporary").getOrNull();
+        var permissions = gradeway.getPlayerPermissions();
+        var until = Instant.now().plusSeconds(60);
+
+        assertTrue(permissions.setPermission(ACTOR, player, "java.permission", true, until).isSuccess());
+
+        assertTrue(permissions.hasEffectivePermission(player, "java.permission"));
+        assertNotNull(permissions.getPermissions(player).iterator().next().getUntilAt());
+        assertEquals(Map.of(), permissions.removeExpiredPermissions(ACTOR).getOrNull());
+    }
+
+    @Test
     void clonesAndComparesRoles() {
         var role = gradeway.getRoles().create(ACTOR, "role").getOrNull();
         assertNotNull(role);

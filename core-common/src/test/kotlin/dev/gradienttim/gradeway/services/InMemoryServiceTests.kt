@@ -56,3 +56,7 @@ class SqliteRoleCloneTest : RoleCloneContract(::TestSqliteDatabaseDriver)
 class H2RoleDiffTest : RoleDiffContract(::TestDatabaseDriver)
 
 class SqliteRoleDiffTest : RoleDiffContract(::TestSqliteDatabaseDriver)
+
+class H2TemporaryPermissionTest : TemporaryPermissionContract(::TestDatabaseDriver)
+
+class SqliteTemporaryPermissionTest : TemporaryPermissionContract(::TestSqliteDatabaseDriver)

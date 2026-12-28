@@ -69,3 +69,7 @@ class SqlServerRoleCloneTest : RoleCloneContract(SqlServerDatabase::createDataba
 
 @RequiresDocker
 class SqlServerRoleDiffTest : RoleDiffContract(SqlServerDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class SqlServerTemporaryPermissionTest :
+  TemporaryPermissionContract(SqlServerDatabase::createDatabaseDriver)

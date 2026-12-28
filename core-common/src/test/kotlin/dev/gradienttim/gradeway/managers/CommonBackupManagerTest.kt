@@ -8,12 +8,15 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.createTestGradeway
+import dev.gradienttim.gradeway.database.models.player.PlayerPermissionRow
 import dev.gradienttim.gradeway.disposeTestGradeway
+import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import java.nio.file.Path
+import java.time.temporal.ChronoUnit
 import java.util.*
 import kotlin.io.path.*
 import kotlin.test.*
@@ -23,6 +26,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 class CommonBackupManagerTest {
   private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway()
@@ -89,6 +93,47 @@ class CommonBackupManagerTest {
     assertEquals(track.id, restoredStage.trackId)
     assertEquals(parentRole.id, restoredStage.roleId)
     assertEquals(1, restoredStage.position)
+  }
+
+  @Test
+  fun `export then import keeps the expiry of a permission`() {
+    val player =
+      gradeway.players.create(Actor.System, UUID.randomUUID(), uniqueName("player")).getOrElse {
+        error(it.toString())
+      }
+    val until = gradeway.now().plusSeconds(3600).truncatedTo(ChronoUnit.MILLIS)
+    gradeway.playerPermissions
+      .setPermission(Actor.System, player, "essentials.fly", true, until)
+      .getOrElse { error(it.toString()) }
+
+    val file = gradeway.backups.export().getOrElse { error(it.toString()) }
+    gradeway.backups.importBackup(file.name, wipe = true).getOrElse { error(it.toString()) }
+
+    assertEquals(until, gradeway.playerPermissions.getPermissions(player.id).single().untilAt)
+  }
+
+  @Test
+  fun `permissions of older backups are permanent`() {
+    val player =
+      gradeway.players.create(Actor.System, UUID.randomUUID(), uniqueName("player")).getOrElse {
+        error(it.toString())
+      }
+    val permission =
+      gradeway.permissions
+        .createPermission(Actor.System, "essentials.fly", PermissionEntity.Type.EQUALS)
+        .getOrElse { error(it.toString()) }
+
+    transaction(gradeway.database) {
+      PlayerPermissionRow.deserialize(
+        buildJsonObject {
+          put("playerId", player.id.toString())
+          put("permissionId", permission.id.toString())
+          put("isEnabled", true)
+        },
+      )
+    }
+
+    assertNull(gradeway.playerPermissions.getPermissions(player.id).single().untilAt)
   }
 
   @Test

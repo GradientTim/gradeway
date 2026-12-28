@@ -33,7 +33,7 @@ Coming from LuckPerms? Import your existing data with one command.
 - **Your whole network, always in sync** – change a rank on one server and every connected server picks it up
   instantly, no restarts or manual reloads.
 - **Temporary and pausable ranks** – give someone `vip` for 30 days, or pause a staff role while they're on break
-  without losing it.
+  without losing it. Single permissions can be temporary too.
 - **Know exactly why someone has a permission** – `/gradeway why` shows the full chain (player → role → group →
   template), and `/gradeway whocan` lists everyone who has it.
 - **See who changed what** – `/gradeway log` shows the latest changes, for everything or just one player, role or
@@ -74,6 +74,7 @@ wonder *why* the answer is yes or no, `/gradeway why` shows you the path it took
 /gradeway role create vip
 /gradeway role modify vip permissions set essentials.fly
 /gradeway player modify Steve roles add vip 30D
+/gradeway player modify Steve permissions set essentials.heal true 7D
 /gradeway why Steve essentials.fly
 ```
 

@@ -14,12 +14,15 @@ import dev.gradienttim.gradeway.database.models.player.*
 import dev.gradienttim.gradeway.database.models.role.RolesTable
 import dev.gradienttim.gradeway.extensions.eqId
 import dev.gradienttim.gradeway.extensions.eqUuidStr
+import dev.gradienttim.gradeway.extensions.formatShort
 import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.PlayerService
+import dev.gradienttim.gradeway.services.shared.SharedPermissionService.SetPermissionError
 import dev.gradienttim.gradeway.utilities.TimeParser
 import dev.gradienttim.gradeway.utilities.result.onFailure
 import dev.gradienttim.gradeway.utilities.result.onSuccess
+import java.time.Duration
 import java.time.Instant
 import java.util.*
 import net.kyori.adventure.text.Component
@@ -234,8 +237,35 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                     }
                 val permissions =
                   PlayerPermissionsTable.selectAll()
-                    .where { PlayerPermissionsTable.playerId eqId playerId }
+                    .where {
+                      (PlayerPermissionsTable.playerId eqId playerId) and
+                        isPermissionActive(gradeway.now())
+                    }
                     .count()
+                val temporaryPermissions =
+                  PlayerPermissionsTable.innerJoin(PermissionsTable, { permissionId }, { id })
+                    .select(
+                      PermissionsTable.value,
+                      PlayerPermissionsTable.isEnabled,
+                      PlayerPermissionsTable.untilAt,
+                    )
+                    .where {
+                      (PlayerPermissionsTable.playerId eqId playerId) and
+                        (PlayerPermissionsTable.untilAt greater gradeway.now())
+                    }
+                    .orderBy(PlayerPermissionsTable.untilAt to SortOrder.ASC)
+                    .map { row ->
+                      Component.translatable(
+                        if (row[PlayerPermissionsTable.isEnabled])
+                          "gradeway.command.player.info.permissionTemporary"
+                        else "gradeway.command.player.info.deniedPermissionTemporary",
+                        Argument.string("permission", row[PermissionsTable.value]),
+                        Argument.string(
+                          "until",
+                          row[PlayerPermissionsTable.untilAt]?.formatUTC().orEmpty(),
+                        ),
+                      )
+                    }
                 val templates =
                   PlayerPermissionTemplatesTable.selectAll()
                     .where { PlayerPermissionTemplatesTable.playerId eqId playerId }
@@ -261,6 +291,10 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
               Argument.numeric("weight", player.weight),
               *infoListArguments("roles", details.roles),
               Argument.numeric("permissions", details.permissions),
+              Argument.component(
+                "temporary_permissions",
+                infoList(details.temporaryPermissions),
+              ),
               Argument.numeric("templates", details.templates),
               Argument.numeric("attributes", details.attributes),
               Argument.string("created", player.createdAt.formatUTC()),
@@ -386,6 +420,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
           handleSetPermission = { actor, idOrName, permission, status ->
             gradeway.playerPermissions.setPermission(actor, idOrName, permission, status)
           },
+          extendSetPermission = { temporaryPermissionArgument(gradeway, commandContext) },
           handleUnsetPermission = { actor, idOrName, permission ->
             gradeway.playerPermissions.unsetPermission(
               actor,
@@ -415,10 +450,12 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                 PermissionsTable.value,
                 PermissionsTable.type,
                 PlayerPermissionsTable.isEnabled,
+                PlayerPermissionsTable.untilAt,
               )
               .where {
-                (PlayersTable.id eqUuidStr scope) or
-                  (PlayersTable.name.lowerCase() eq scope.lowercase())
+                ((PlayersTable.id eqUuidStr scope) or
+                  (PlayersTable.name.lowerCase() eq scope.lowercase())) and
+                  isPermissionActive(gradeway.now())
               }
               .limit(limit)
               .offset((page - 1).toLong() * limit)
@@ -427,6 +464,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
                   val value = row[PermissionsTable.value]
                   val type = row[PermissionsTable.type]
                   val isEnabled = row[PlayerPermissionsTable.isEnabled]
+                  val untilAt = row[PlayerPermissionsTable.untilAt]
                 }
               }
           },
@@ -449,14 +487,32 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
             )
 
             result.forEach { permissionEntity ->
+              val permission = Argument.string("permission", permissionEntity.value)
+              val type = Argument.string("type", permissionEntity.type.name)
+              val enabled = Argument.bool("enabled", permissionEntity.isEnabled)
+              val untilAt = permissionEntity.untilAt
               commandContext.sendTranslatedMessage(
                 source,
-                Component.translatable(
-                  "gradeway.command.player.listPermissions.entry",
-                  Argument.string("permission", permissionEntity.value),
-                  Argument.string("type", permissionEntity.type.name),
-                  Argument.bool("enabled", permissionEntity.isEnabled),
-                ),
+                if (untilAt == null) {
+                  Component.translatable(
+                    "gradeway.command.player.listPermissions.entry",
+                    permission,
+                    type,
+                    enabled,
+                  )
+                } else {
+                  Component.translatable(
+                    "gradeway.command.player.listPermissions.temporaryEntry",
+                    permission,
+                    type,
+                    enabled,
+                    Argument.string("until", untilAt.formatUTC()),
+                    Argument.string(
+                      "remaining",
+                      Duration.between(gradeway.now(), untilAt).formatShort(),
+                    ),
+                  )
+                },
               )
             }
           },
@@ -1123,6 +1179,76 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
             )
           }
       }
+    }
+  }
+}
+
+private fun isPermissionActive(now: Instant): Op<Boolean> =
+  PlayerPermissionsTable.untilAt.isNull() or (PlayerPermissionsTable.untilAt greater now)
+
+private fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.temporaryPermissionArgument(
+  gradeway: CommonGradeway<*>,
+  context: CommandContext<TCommandSource>,
+) {
+  string("until") {
+    execute {
+      val idOrName = stringParam("idOrName")
+      val permission = stringParam("permission")
+      val status = param("status", Boolean::class)
+      val until = stringParam("until")
+
+      val untilInstant = TimeParser.parseToInstant(until, gradeway.now())
+      if (untilInstant == null) {
+        context.sendTranslatedMessage(
+          source,
+          Component.translatable(
+            "gradeway.command.player.setPermission.invalidTimeFormat",
+            Argument.string("until", until),
+          ),
+        )
+        return@execute
+      }
+
+      if (
+        !context.passesWeightLimit(source, gradeway) {
+          managePlayer(idOrName) ?: if (status) grantPermission(permission) else null
+        }
+      )
+        return@execute
+
+      gradeway.playerPermissions
+        .setPermission(
+          context.sourceToActor(source),
+          idOrName,
+          permission,
+          status,
+          untilInstant,
+        )
+        .onFailure { error ->
+          if (context.sendIfCancelled(source, error)) return@execute
+          if (error is SetPermissionError.UntilInPast) {
+            context.sendTranslatedMessage(
+              source,
+              Component.translatable(
+                "gradeway.command.player.setPermission.untilInPast",
+                Argument.string("permission", permission),
+              ),
+            )
+            return@execute
+          }
+          renderSetPermissionError(source, context, "player", idOrName, permission, error)
+        }
+        .onSuccess {
+          context.sendTranslatedMessage(
+            source,
+            Component.translatable(
+              "gradeway.command.player.setPermission.temporarySuccess",
+              Argument.string("entity", idOrName),
+              Argument.string("permission", permission),
+              Argument.string("until", untilInstant.formatUTC()),
+            ),
+          )
+        }
     }
   }
 }

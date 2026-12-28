@@ -485,6 +485,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
         Unit,
         SetPermissionError,
       >,
+  extendSetPermission: ArgumentBuilder<TCommandSource, *>.() -> Unit = {},
   handleUnsetPermission:
     (actor: Actor, idOrName: String, permission: String) -> GradewayResult<
         Unit,
@@ -558,6 +559,8 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
         }
 
         boolean("status") {
+          extendSetPermission()
+
           execute {
             val idOrName = stringParam("idOrName")
             val permission = stringParam("permission")
@@ -1022,7 +1025,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
   }
 }
 
-private fun <TCommandSource> renderSetPermissionError(
+internal fun <TCommandSource> renderSetPermissionError(
   source: TCommandSource,
   context: CommandContext<TCommandSource>,
   entityType: String,

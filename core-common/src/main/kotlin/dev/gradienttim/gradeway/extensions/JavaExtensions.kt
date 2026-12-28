@@ -10,6 +10,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -28,6 +29,15 @@ fun String.isPermissionValueValid(): Boolean =
 
 fun Instant.formatUTC(): String =
   DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'").withZone(ZoneOffset.UTC).format(this)
+
+/** Formats a duration with its two largest units, e.g. `6d 23h`, `45m 10s` or `0s`. */
+fun Duration.formatShort(): String =
+  listOf(toDays() to "d", toHoursPart() to "h", toMinutesPart() to "m", toSecondsPart() to "s")
+    .dropWhile { (value, _) -> value.toLong() == 0L }
+    .take(2)
+    .filter { (value, _) -> value.toLong() != 0L }
+    .joinToString(" ") { (value, unit) -> "$value$unit" }
+    .ifEmpty { "0s" }
 
 /**
  * Resolves [fileName] as a child of this directory, rejecting any result that would escape it.

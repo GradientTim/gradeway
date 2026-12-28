@@ -478,7 +478,9 @@ class CommonPermissionService(
     PlayerPermissionsTable.select(PlayerPermissionsTable.playerId)
       .where {
         (PlayerPermissionsTable.permissionId inList permissionIds) and
-          (PlayerPermissionsTable.isEnabled eq enabled)
+          (PlayerPermissionsTable.isEnabled eq enabled) and
+          (PlayerPermissionsTable.untilAt.isNull() or
+            (PlayerPermissionsTable.untilAt greater gradeway.now()))
       }
       .map { it[PlayerPermissionsTable.playerId].value }
       .toSet()

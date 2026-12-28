@@ -6,6 +6,7 @@ package dev.gradienttim.gradeway.entity.player
 
 import dev.gradienttim.gradeway.audit.Auditable
 import dev.gradienttim.gradeway.entity.SharedPermissionEntity
+import java.time.Instant
 import java.util.*
 
 /**
@@ -25,6 +26,13 @@ interface PlayerPermissionEntity : Auditable, SharedPermissionEntity {
    * attributes, and guarantees uniqueness across all instances.
    */
   val playerId: UUID
+
+  /**
+   * The time at which the permission expires, null if it is permanent.
+   *
+   * An expired permission has no effect anymore, but it can take a moment until it is removed.
+   */
+  val untilAt: Instant?
 
   /**
    * Represents the associated `PlayerEntity` for the current entity.
