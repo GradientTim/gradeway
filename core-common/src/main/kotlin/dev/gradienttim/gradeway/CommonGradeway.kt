@@ -93,7 +93,7 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
   internal lateinit var miniMessage: MiniMessage
   internal lateinit var database: Database
 
-  private var expiredRoleSweepTask: Scheduler.Task? = null
+  private var expirySweepTask: Scheduler.Task? = null
   private var auditLogCleanupTask: Scheduler.Task? = null
 
   @OptIn(InternalGradewayApi::class)
@@ -190,13 +190,16 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
     caches.suggestions.initialize()
     knownPermissions.seed(knownPermissionSource.collect())
 
-    expiredRoleSweepTask =
+    expirySweepTask =
       scheduler.runTaskTimer(
-        interval = ScheduleConstants.EXPIRED_ROLE_SWEEP_INTERVAL_SECONDS,
+        interval = ScheduleConstants.EXPIRY_SWEEP_INTERVAL_SECONDS,
         intervalUnit = TimeUnit.SECONDS,
       ) {
         players.removeExpiredRoles(Actor.System).onFailure {
           logger.warn("Failed to sweep expired player roles: $it")
+        }
+        playerPermissions.removeExpiredPermissions(Actor.System).onFailure {
+          logger.warn("Failed to sweep expired player permissions: $it")
         }
       }
 
@@ -220,8 +223,8 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
   override fun disable(): LifecycleResult = lifecycle {
     checkIsLoaded()
 
-    expiredRoleSweepTask?.cancel()
-    expiredRoleSweepTask = null
+    expirySweepTask?.cancel()
+    expirySweepTask = null
     auditLogCleanupTask?.cancel()
     auditLogCleanupTask = null
 

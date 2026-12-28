@@ -63,3 +63,7 @@ class OracleLogCommandTest : LogCommandContract(OracleDatabase::createDatabaseDr
 @RequiresDocker class OracleRoleCloneTest : RoleCloneContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker class OracleRoleDiffTest : RoleDiffContract(OracleDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class OracleTemporaryPermissionTest :
+  TemporaryPermissionContract(OracleDatabase::createDatabaseDriver)

@@ -20,6 +20,7 @@ import dev.gradienttim.gradeway.permission.EffectivePermissions
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.rolePermissionQuery
 import dev.gradienttim.gradeway.services.permission.RolePermissionService
+import java.time.Instant
 import java.util.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 
@@ -42,6 +43,7 @@ class CommonRolePermissionService(
     entity: RoleEntity,
     permission: PermissionEntity,
     enabled: Boolean,
+    untilAt: Instant?,
   ): RolePermissionEntity =
     RolePermissionRow.new {
         this.roleId = EntityID(entity.id, RolesTable)

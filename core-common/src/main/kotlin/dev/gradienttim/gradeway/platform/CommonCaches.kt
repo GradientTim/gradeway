@@ -5,6 +5,7 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.platform
 
 import com.github.benmanes.caffeine.cache.Caffeine
+import com.github.benmanes.caffeine.cache.Expiry
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.constants.CacheConstants
@@ -33,6 +34,7 @@ import dev.gradienttim.gradeway.permission.EffectivePermissions
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.reference.AttributeReference
 import dev.gradienttim.gradeway.utilities.result.onFailure
+import java.time.Duration
 import java.util.*
 import java.util.concurrent.TimeUnit
 import net.kyori.adventure.key.Key
@@ -156,9 +158,8 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
   override val playerEffectivePermissions =
     Caffeine.newBuilder()
       .maximumSize(CacheConstants.ENTITY_EFFECTIVE_PERMISSIONS_MAX_SIZE)
-      .expireAfterWrite(
-        CacheConstants.ENTITY_EFFECTIVE_PERMISSIONS_WRITE_DURATION,
-        TimeUnit.MINUTES,
+      .expireAfter(
+        Expiry.writing<UUID, EffectivePermissions> { _, permissions -> cacheDuration(permissions) },
       )
       .build<UUID, EffectivePermissions> { id ->
         transaction(gradeway.database) {
@@ -343,6 +344,13 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
       player.activeRoles(gradeway).maxOfOrNull { role -> resolveEffectiveRoleWeight(role) }
 
     return activeRoleWeight ?: DEFAULT_WEIGHT
+  }
+
+  /** Drops the entry once a temporary permission expires, so it stops working right away. */
+  private fun cacheDuration(permissions: EffectivePermissions): Duration {
+    val maximum = Duration.ofMinutes(CacheConstants.ENTITY_EFFECTIVE_PERMISSIONS_WRITE_DURATION)
+    val validUntil = permissions.validUntil ?: return maximum
+    return Duration.between(gradeway.now(), validUntil).coerceIn(Duration.ZERO, maximum)
   }
 
   private fun resolveEffectivePlayerPermissions(player: PlayerEntity): EffectivePermissions {

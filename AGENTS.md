@@ -121,7 +121,7 @@ use it in their constructor or property initializers.
 Lifecycle is explicit and ordered: `load()` registers the instance and loads configs → drivers → languages → messaging,
 then registers the built-in notification drivers and loads migrations (the migrate command reads
 `MigrationStrategyRegistry` directly, so the built-in strategies must be registered by then); `enable()`/`disable()`
-toggle databases, messaging, notifications and updates (plus the expired-role sweep and audit log cleanup tasks);
+toggle databases, messaging, notifications and updates (plus the expired role/permission sweep and audit log cleanup tasks);
 `reload()` re-reads configs and reloads messaging, languages, notifications and updates; `unload()` clears stores and caches, reverses `load()` and
 unregisters the instance. `GradewayState` gates re-entrant calls (`allowLoad`/`allowUnload`).
 

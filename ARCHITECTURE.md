@@ -27,7 +27,8 @@ assigned to players directly.
 
 A `PlayerEntity` represents a single Minecraft player (keyed by UUID). A player can have:
 
-- its own directly assigned permissions, permission templates, and attributes
+- its own directly assigned permissions, permission templates, and attributes - unlike those of roles and groups, a
+  permission of a player can be time-limited (`untilAt`)
 - an explicit `weight` (`-1` means "not set", see [Weight resolution](#weight-resolution))
 - any number of assigned **roles**, via `PlayerRoleEntity` - each assignment can be paused (`pausedAt`), time-limited
   (`untilAt`), and one of them can be flagged as the player's **primary role**
@@ -128,4 +129,6 @@ they are stored, so it can't tell that a regex in one role covers a normal permi
 Source: `core-common/.../internal/PermissionResolver.kt`, `RolePrecedence.kt`.
 
 Results are cached per entity (`gradeway.caches.*EffectivePermissions`) and invalidated on any change to a player, role,
-group, permission, or template - see `CommonCaches.invalidatePermissionsFor`.
+group, permission, or template - see `CommonCaches.invalidatePermissionsFor`. A player's entry is also dropped as soon as
+their next temporary permission expires, so it stops working right away. The expired permission itself is deleted by the
+same task that removes expired roles, which runs every minute.

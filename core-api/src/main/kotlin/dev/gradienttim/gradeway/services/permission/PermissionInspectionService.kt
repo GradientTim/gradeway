@@ -7,6 +7,7 @@ package dev.gradienttim.gradeway.services.permission
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
+import java.time.Instant
 import java.util.*
 
 /**
@@ -145,10 +146,12 @@ interface PermissionInspectionService {
    *   the matching permission node (last), e.g. `Steve -> VIP -> Member -> basic-cmds`.
    * @property permission The stored permission node that matched, which may differ from the checked
    *   permission for wildcard, prefix, suffix, or regex nodes.
+   * @property untilAt When the matching permission expires, null if it is permanent.
    */
   data class PermissionGrant(
     val path: List<GrantSource>,
     val permission: PermissionEntity,
+    val untilAt: Instant? = null,
   )
 
   /**

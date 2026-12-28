@@ -6,6 +6,7 @@ package dev.gradienttim.gradeway.extensions
 
 import java.io.IOException
 import java.nio.file.Files
+import java.time.Duration
 import java.time.Instant
 import java.util.*
 import kotlin.io.path.exists
@@ -143,5 +144,14 @@ class JavaExtensionsTest {
     val text = StringBuilder()
     ComponentFlattener.basic().flatten(translated) { text.append(it) }
     assertEquals("Cache ALL failed: <red>boom", text.toString())
+  }
+
+  @Test
+  fun `formatShort shows the two largest units`() {
+    assertEquals("6d 23h", Duration.ofDays(7).minusSeconds(1).formatShort())
+    assertEquals("7d", Duration.ofDays(7).plusMinutes(5).formatShort())
+    assertEquals("1h 30m", Duration.ofMinutes(90).formatShort())
+    assertEquals("45s", Duration.ofSeconds(45).formatShort())
+    assertEquals("0s", Duration.ZERO.formatShort())
   }
 }

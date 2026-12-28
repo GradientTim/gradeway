@@ -67,3 +67,7 @@ class PostgresRoleCloneTest : RoleCloneContract(PostgresDatabase::createDatabase
 
 @RequiresDocker
 class PostgresRoleDiffTest : RoleDiffContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresTemporaryPermissionTest :
+  TemporaryPermissionContract(PostgresDatabase::createDatabaseDriver)

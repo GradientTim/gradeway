@@ -19,6 +19,8 @@ import dev.gradienttim.gradeway.event.eventSubjectOf
 import dev.gradienttim.gradeway.event.fireCancellable
 import dev.gradienttim.gradeway.events.permission.*
 import dev.gradienttim.gradeway.extensions.isPermissionValueValid
+import dev.gradienttim.gradeway.internal.expiresAt
+import dev.gradienttim.gradeway.internal.isActive
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.permission.EffectivePermissions
 import dev.gradienttim.gradeway.permission.PermissionState
@@ -28,6 +30,7 @@ import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 import dev.gradienttim.gradeway.services.shared.SharedPermissionService.*
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import dev.gradienttim.gradeway.utilities.result.resulted
+import java.time.Instant
 import java.util.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
@@ -56,7 +59,19 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
     entity: TEntity,
     permission: PermissionEntity,
     enabled: Boolean,
+    untilAt: Instant?,
   ): TPermissionEntity
+
+  protected open fun updateRow(
+    permissionEntity: TPermissionEntity,
+    enabled: Boolean,
+    untilAt: Instant?,
+  ) {
+    permissionEntity.isEnabled = enabled
+  }
+
+  /** Called before permissions of [entity] change, so an expired one doesn't count as existing. */
+  protected open fun removeExpired(actor: Actor, entity: TEntity) = Unit
 
   protected abstract fun changedPayload(entity: TEntity, permission: String): MessagingPayload
 
@@ -94,6 +109,15 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
     permission: String,
     enabled: Boolean,
   ): GradewayResult<Unit, SetPermissionError> =
+    assignPermission(actor, entity, permission, enabled, null)
+
+  protected fun assignPermission(
+    actor: Actor,
+    entity: TEntity,
+    permission: String,
+    enabled: Boolean,
+    untilAt: Instant?,
+  ): GradewayResult<Unit, SetPermissionError> =
     gradeway.audited<_, SetPermissionError>(
       actor = actor,
       onException = SetPermissionError::Unexpected,
@@ -101,8 +125,20 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
       if (!permission.isPermissionValueValid()) {
         fail(SetPermissionError.InvalidValue)
       }
+      if (untilAt != null && untilAt <= gradeway.now()) {
+        fail(SetPermissionError.UntilInPast)
+      }
+      removeExpired(actor, entity)
+
       val assignEvent =
-        PermissionsAssignEvent(actor, eventSubjectOf(entity), mapOf(permission to enabled))
+        PermissionsAssignEvent(
+          actor,
+          eventSubjectOf(entity),
+          mapOf(permission to enabled),
+          untilAt,
+        )
+      val assignedEvent =
+        PermissionsAssignedEvent(actor, assignEvent.subject, assignEvent.permissions, untilAt)
       transaction(gradeway.database) {
         val existingPermission =
           entity.permissions.loaded().find { it.permission.value == permission }
@@ -112,23 +148,20 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
             fail(SetPermissionError.Unexpected(throwable))
           }
 
-          val isEnabled = existingPermission.isEnabled
-          if (enabled && isEnabled) {
-            fail(SetPermissionError.PermissionAlreadyEnabled)
-          }
-          if (!enabled && !isEnabled) {
-            fail(SetPermissionError.PermissionAlreadyDisabled)
+          if (existingPermission.isEnabled == enabled && existingPermission.expiresAt == untilAt) {
+            fail(
+              if (enabled) SetPermissionError.PermissionAlreadyEnabled
+              else SetPermissionError.PermissionAlreadyDisabled,
+            )
           }
           fireCancellable(gradeway, assignEvent, SetPermissionError.Cancelled)
 
           try {
             val before = existingPermission.snapshot()
-            existingPermission.isEnabled = enabled
+            updateRow(existingPermission, enabled, untilAt)
             existingPermission.row.flush()
             audit.updated(existingPermission, before)
-            audit.emit(
-              PermissionsAssignedEvent(actor, assignEvent.subject, assignEvent.permissions),
-            )
+            audit.emit(assignedEvent)
 
             gradeway.messaging.publish(changedPayload(entity, permission))
           } catch (throwable: Throwable) {
@@ -140,8 +173,8 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
         fireCancellable(gradeway, assignEvent, SetPermissionError.Cancelled)
         try {
           val permissionEntity = findOrCreatePermission(actor, audit, permission)
-          audit.created(createRow(entity, permissionEntity, enabled))
-          audit.emit(PermissionsAssignedEvent(actor, assignEvent.subject, assignEvent.permissions))
+          audit.created(createRow(entity, permissionEntity, enabled, untilAt))
+          audit.emit(assignedEvent)
 
           gradeway.messaging.publish(changedPayload(entity, permission))
         } catch (throwable: Throwable) {
@@ -182,6 +215,8 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
       if (!permissions.keys.all { it.isPermissionValueValid() }) {
         fail(BulkSetPermissionError.InvalidValue)
       }
+      removeExpired(actor, entity)
+
       val subject = eventSubjectOf(entity)
       fireCancellable(
         gradeway,
@@ -196,7 +231,7 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
             for ((permissionValue, enabled) in permissions) {
               if (existingPermissions.any { it.permission.value == permissionValue }) continue
               val permissionEntity = findOrCreatePermission(actor, audit, permissionValue)
-              audit.created(createRow(entity, permissionEntity, enabled))
+              audit.created(createRow(entity, permissionEntity, enabled, null))
               created += permissionValue
             }
             created
@@ -246,6 +281,8 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
       actor = actor,
       onException = UnsetPermissionError::Unexpected,
     ) { audit ->
+      removeExpired(actor, entity)
+
       transaction(gradeway.database) {
         val entityPermission =
           entity.permissions.loaded().firstOrNull { it.permission.value == permission }
@@ -303,6 +340,8 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
       actor = actor,
       onException = BulkUnsetPermissionError::Unexpected,
     ) { audit ->
+      removeExpired(actor, entity)
+
       val subject = eventSubjectOf(entity)
       fireCancellable(
         gradeway,
@@ -358,6 +397,8 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
       actor = actor,
       onException = ClearPermissionsError::Unexpected,
     ) { audit ->
+      removeExpired(actor, entity)
+
       val subject = eventSubjectOf(entity)
       fireCancellable(
         gradeway,
@@ -482,7 +523,9 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
   }
 
   private fun ownPermissions(entity: TEntity): EffectivePermissions.Level {
-    val (allowed, denied) = entity.permissions.loaded().partition { it.isEnabled }
+    val now = gradeway.now()
+    val (allowed, denied) =
+      entity.permissions.loaded().filter { it.isActive(now) }.partition { it.isEnabled }
     return EffectivePermissions.Level(
       allowed = allowed.map { it.permission }.toSet(),
       denied = denied.map { it.permission }.toSet(),

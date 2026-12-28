@@ -10,8 +10,12 @@ import dev.gradienttim.gradeway.command.*
 import dev.gradienttim.gradeway.command.context.CommandContext
 import dev.gradienttim.gradeway.commands.extensions.suggestKnownPermissions
 import dev.gradienttim.gradeway.commands.extensions.suggestPlayers
+import dev.gradienttim.gradeway.extensions.formatShort
+import dev.gradienttim.gradeway.extensions.formatUTC
 import dev.gradienttim.gradeway.extensions.toIdArgument
 import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.*
+import java.time.Duration
+import java.time.Instant
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.event.ClickEvent
@@ -81,8 +85,8 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.whyCommand(
           )
 
           val paths =
-            grants.map { grantPath(it, "gradeway.command.why.node.permission") } +
-              denials.map { grantPath(it, "gradeway.command.why.node.deniedPermission") }
+            grants.map { grantPath(it, gradeway.now(), denied = false) } +
+              denials.map { grantPath(it, gradeway.now(), denied = true) }
           paths.forEach { path ->
             commandContext.sendTranslatedMessage(
               source,
@@ -243,7 +247,7 @@ private fun joinHolders(entries: List<Component>): Component =
     )
   }
 
-private fun grantPath(grant: PermissionGrant, permissionKey: String): Component {
+private fun grantPath(grant: PermissionGrant, now: Instant, denied: Boolean): Component {
   val nodes =
     grant.path.map { node ->
       val key =
@@ -255,13 +259,30 @@ private fun grantPath(grant: PermissionGrant, permissionKey: String): Component 
         }
       Component.translatable(key, node.id.toIdArgument(), Argument.string("name", node.name))
     }
+  val id = grant.permission.id.toIdArgument()
+  val permission = Argument.string("permission", grant.permission.value)
+  val type = Argument.string("type", grant.permission.type.name)
+  val until = grant.untilAt
   val permissionNode =
-    Component.translatable(
-      permissionKey,
-      grant.permission.id.toIdArgument(),
-      Argument.string("permission", grant.permission.value),
-      Argument.string("type", grant.permission.type.name),
-    )
+    if (until == null) {
+      Component.translatable(
+        if (denied) "gradeway.command.why.node.deniedPermission"
+        else "gradeway.command.why.node.permission",
+        id,
+        permission,
+        type,
+      )
+    } else {
+      Component.translatable(
+        if (denied) "gradeway.command.why.node.deniedTemporaryPermission"
+        else "gradeway.command.why.node.temporaryPermission",
+        id,
+        permission,
+        type,
+        Argument.string("until", until.formatUTC()),
+        Argument.string("remaining", Duration.between(now, until).formatShort()),
+      )
+    }
 
   return Component.join(
     JoinConfiguration.separator(Component.translatable("gradeway.command.why.separator")),

@@ -10,6 +10,7 @@ import dev.gradienttim.gradeway.database.models.player.PlayerPermissionRow
 import dev.gradienttim.gradeway.entity.CommonEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.entity.permission.toApi
+import java.time.Instant
 import java.util.*
 import kotlinx.serialization.json.JsonObject
 
@@ -27,6 +28,9 @@ class CommonPlayerPermissionEntity(
     get() = row.permissionId.value
 
   override var isEnabled: Boolean by row::isEnabled
+
+  override val untilAt: Instant?
+    get() = row.untilAt
 
   override val player: PlayerEntity
     get() = load { player.toApi(gradeway) }

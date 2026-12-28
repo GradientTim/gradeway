@@ -65,3 +65,7 @@ class MariaDbLogCommandTest : LogCommandContract(MariaDbDatabase::createDatabase
 class MariaDbRoleCloneTest : RoleCloneContract(MariaDbDatabase::createDatabaseDriver)
 
 @RequiresDocker class MariaDbRoleDiffTest : RoleDiffContract(MariaDbDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class MariaDbTemporaryPermissionTest :
+  TemporaryPermissionContract(MariaDbDatabase::createDatabaseDriver)

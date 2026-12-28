@@ -542,6 +542,9 @@ interface SharedPermissionService<TEntity, TPermissionEntity : SharedPermissionE
 
     object PermissionAlreadyDisabled : SetPermissionError
 
+    /** The expiry is not in the future. Only players can have temporary permissions. */
+    object UntilInPast : SetPermissionError
+
     object InvalidValue : SetPermissionError
 
     data class Unexpected(val throwable: Throwable) : SetPermissionError

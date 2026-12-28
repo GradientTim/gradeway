@@ -62,3 +62,7 @@ class MySqlWeightLimitTest : WeightLimitContract(MySqlDatabase::createDatabaseDr
 @RequiresDocker class MySqlRoleCloneTest : RoleCloneContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker class MySqlRoleDiffTest : RoleDiffContract(MySqlDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class MySqlTemporaryPermissionTest :
+  TemporaryPermissionContract(MySqlDatabase::createDatabaseDriver)

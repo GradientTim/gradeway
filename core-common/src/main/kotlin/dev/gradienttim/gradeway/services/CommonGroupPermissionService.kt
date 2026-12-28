@@ -20,6 +20,7 @@ import dev.gradienttim.gradeway.permission.EffectivePermissions
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.groupPermissionQuery
 import dev.gradienttim.gradeway.services.permission.GroupPermissionService
+import java.time.Instant
 import java.util.*
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 
@@ -43,6 +44,7 @@ class CommonGroupPermissionService(
     entity: GroupEntity,
     permission: PermissionEntity,
     enabled: Boolean,
+    untilAt: Instant?,
   ): GroupPermissionEntity =
     GroupPermissionRow.new {
         this.groupId = EntityID(entity.id, GroupsTable)

@@ -5,6 +5,7 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.permission
 
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
+import java.time.Instant
 import java.util.*
 
 /**
@@ -12,8 +13,12 @@ import java.util.*
  *
  * @property levels The entries grouped by how close they are to the entity, closest first. The
  *   first level with an entry matching a permission decides about it.
+ * @property validUntil When the first temporary permission in [levels] expires, null if there is
+ *   none. The permissions have to be resolved again after that.
  */
-class EffectivePermissions(val levels: List<Level>) {
+class EffectivePermissions
+@JvmOverloads
+constructor(val levels: List<Level>, val validUntil: Instant? = null) {
   /**
    * The allowed permission nodes that aren't overridden by a denied one.
    *

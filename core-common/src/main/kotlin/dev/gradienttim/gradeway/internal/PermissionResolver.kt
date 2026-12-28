@@ -16,6 +16,7 @@ import dev.gradienttim.gradeway.permission.PermissionState
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.reference.PermissionReference
 import dev.gradienttim.gradeway.reference.PermissionTemplateReference
+import java.time.Instant
 import java.util.*
 
 /** Collects what allows or denies permissions, ordered by who wins. */
@@ -25,12 +26,18 @@ internal class PermissionResolver(private val gradeway: CommonGradeway<*>) {
    * using them.
    *
    * @property ownerIds The player or the roles sharing this level.
+   * @property validUntil When the first temporary permission of this level expires.
    */
-  class Source(val ownerIds: Set<UUID>, val level: EffectivePermissions.Level)
+  class Source(
+    val ownerIds: Set<UUID>,
+    val level: EffectivePermissions.Level,
+    val validUntil: Instant? = null,
+  )
 
   fun sourcesOf(player: PlayerEntity): List<Source> {
     val own = Entries().apply { addAllOf(player) }
-    return listOf(Source(setOf(player.id), own.toLevel())) + sourcesOf(player.activeRoles(gradeway))
+    return listOf(Source(setOf(player.id), own.toLevel(), own.validUntil)) +
+      sourcesOf(player.activeRoles(gradeway))
   }
 
   fun sourcesOf(role: RoleEntity): List<Source> = sourcesOf(listOf(role))
@@ -54,20 +61,27 @@ internal class PermissionResolver(private val gradeway: CommonGradeway<*>) {
 
   private fun effectiveOf(sources: List<Source>) =
     EffectivePermissions(
-      sources.map { it.level }.filter { it.allowed.isNotEmpty() || it.denied.isNotEmpty() },
+      levels =
+        sources.map { it.level }.filter { it.allowed.isNotEmpty() || it.denied.isNotEmpty() },
+      validUntil = sources.mapNotNull { it.validUntil }.minOrNull(),
     )
 
-  private class Entries {
+  private inner class Entries {
+    private val now = gradeway.now()
     private val allowed = mutableSetOf<PermissionEntity>()
     private val denied = mutableSetOf<PermissionEntity>()
+
+    var validUntil: Instant? = null
+      private set
 
     fun <TEntity> addAllOf(entity: TEntity)
       where
         TEntity : PermissionReference<out SharedPermissionEntity>,
         TEntity : PermissionTemplateReference<out SharedPermissionTemplateEntity> {
-      entity.permissions.loaded().forEach {
-        (if (it.isEnabled) allowed else denied) += it.permission
-      }
+      val active = entity.permissions.loaded().filter { it.isActive(now) }
+      active.forEach { (if (it.isEnabled) allowed else denied) += it.permission }
+      validUntil = (active.mapNotNull { it.expiresAt } + listOfNotNull(validUntil)).minOrNull()
+
       entity.permissionTemplates.loaded().forEach { link ->
         allowed += link.permissionTemplate.permissions.loaded().map { it.permission }
       }

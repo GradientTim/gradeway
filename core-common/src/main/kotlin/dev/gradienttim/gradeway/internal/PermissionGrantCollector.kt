@@ -16,6 +16,7 @@ import dev.gradienttim.gradeway.reference.PermissionReference
 import dev.gradienttim.gradeway.reference.PermissionTemplateReference
 import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.GrantSource
 import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.PermissionGrant
+import java.time.Instant
 import java.util.*
 
 /**
@@ -30,6 +31,7 @@ internal class PermissionGrantCollector(
   private val gradeway: CommonGradeway<*>,
 ) {
   private val grants = mutableListOf<PermissionGrant>()
+  private val now = gradeway.now()
 
   fun result(): List<PermissionGrant> =
     grants
@@ -74,8 +76,8 @@ internal class PermissionGrantCollector(
     val isAllowed = state == PermissionState.ALLOWED
     entity.permissions
       .loaded()
-      .filter { it.isEnabled == isAllowed }
-      .forEach { add(path, it.permission) }
+      .filter { it.isEnabled == isAllowed && it.isActive(now) }
+      .forEach { add(path, it.permission, it.expiresAt) }
 
     // Templates can only allow permissions.
     if (!isAllowed) return
@@ -86,9 +88,13 @@ internal class PermissionGrantCollector(
     }
   }
 
-  private fun add(path: List<GrantSource>, permissionEntity: PermissionEntity) {
+  private fun add(
+    path: List<GrantSource>,
+    permissionEntity: PermissionEntity,
+    untilAt: Instant? = null,
+  ) {
     if (grants.size < MAX_GRANTS && permissionEntity.validatePermission(permission)) {
-      grants += PermissionGrant(path, permissionEntity)
+      grants += PermissionGrant(path, permissionEntity, untilAt)
     }
   }
 
