@@ -115,7 +115,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
             return@execute
           }
 
-          requestConfirmation(source, commandContext, gradeway, rootLiteral) {
+          requestConfirmation(
+            source,
+            commandContext,
+            gradeway,
+            rootLiteral,
+            { changeRole(role.id.toString()) },
+          ) {
             gradeway.roles
               .delete(actor, role.id)
               .onFailure { error ->
@@ -280,6 +286,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
             val idOrName = stringParam("idOrName")
             val actor = commandContext.sourceToActor(source)
 
+            if (
+              !commandContext.passesWeightLimit(source, gradeway) {
+                assignRole(idOrName) ?: changeDefaultRoles()
+              }
+            )
+              return@execute
+
             gradeway.roles
               .setDefault(actor, idOrName)
               .onFailure { error ->
@@ -335,6 +348,9 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
         execute {
           val actor = commandContext.sourceToActor(source)
 
+          if (!commandContext.passesWeightLimit(source, gradeway) { changeDefaultRoles() })
+            return@execute
+
           gradeway.roles
             .clearDefault(actor)
             .onFailure { error ->
@@ -375,6 +391,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
           rootLiteral = rootLiteral,
           gradeway = gradeway,
           entityType = "role",
+          checkWeight = { idOrName -> changeRole(idOrName) },
           context = commandContext,
           handleAddAttribute = { actor, idOrName, attribute ->
             gradeway.roleAttributes.addAttribute(
@@ -458,6 +475,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
           rootLiteral = rootLiteral,
           gradeway = gradeway,
           entityType = "role",
+          checkWeight = { idOrName -> changeRole(idOrName) },
           context = commandContext,
           handleSetPermission = { actor, idOrName, permission, status ->
             gradeway.rolePermissions.setPermission(actor, idOrName, permission, status)
@@ -545,6 +563,9 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
               val idOrName = stringParam("idOrName")
               val name = stringParam("name")
 
+              if (!commandContext.passesWeightLimit(source, gradeway) { changeRole(idOrName) })
+                return@execute
+
               gradeway.roles
                 .setName(actor, idOrName, name)
                 .onFailure { error ->
@@ -628,6 +649,9 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
               val idOrName = stringParam("idOrName")
               val isDefault = booleanParam("isDefault")
 
+              if (!commandContext.passesWeightLimit(source, gradeway) { assignRole(idOrName) })
+                return@execute
+
               gradeway.roles
                 .setDefaultFlag(actor, idOrName, isDefault)
                 .onFailure { error ->
@@ -700,6 +724,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
               val actor = commandContext.sourceToActor(source)
               val idOrName = stringParam("idOrName")
               val weight = intParam("value")
+
+              if (
+                !commandContext.passesWeightLimit(source, gradeway) {
+                  changeRoleWeight(idOrName, weight)
+                }
+              )
+                return@execute
 
               gradeway.roles
                 .setWeight(actor, idOrName, weight)
@@ -824,6 +855,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerRoleRel
     literalName = "parents",
     relationKey = "Parent",
     targetKey = "parent",
+    checkWeight = { idOrName, parentId -> changeRole(idOrName) ?: assignRole(parentId) },
     context = context,
     handleAdd = { actor, idOrName, parentId ->
       gradeway.roles.addParent(actor, idOrName, parentId)
@@ -885,6 +917,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerRoleRel
     literalName = "children",
     relationKey = "Child",
     targetKey = "child",
+    checkWeight = { idOrName, childId -> changeRole(childId) ?: assignRole(idOrName) },
     context = context,
     handleAdd = { actor, idOrName, childId -> gradeway.roles.addChild(actor, idOrName, childId) },
     handleRemove = { actor, idOrName, childId ->

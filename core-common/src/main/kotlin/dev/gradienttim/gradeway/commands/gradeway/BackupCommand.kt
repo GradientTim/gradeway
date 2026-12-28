@@ -22,7 +22,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.backupCommand(
   commandContext: CommandContext<TCommandSource>,
 ) {
   fun handleImport(source: TCommandSource, fileName: String, wipe: Boolean = true) {
-    requestConfirmation(source, commandContext, gradeway, rootLiteral) {
+    requestConfirmation(source, commandContext, gradeway, rootLiteral, { requireBypass() }) {
       gradeway.backups
         .importBackup(fileName, wipe)
         .onFailure { error ->

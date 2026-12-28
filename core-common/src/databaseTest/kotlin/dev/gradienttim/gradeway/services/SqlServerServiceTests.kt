@@ -53,3 +53,6 @@ class SqlServerExposedQueryTest : ExposedQueryContract(SqlServerDatabase::create
 
 @RequiresDocker
 class SqlServerEntityTest : CommonEntityContract(SqlServerDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class SqlServerWeightLimitTest : WeightLimitContract(SqlServerDatabase::createDatabaseDriver)

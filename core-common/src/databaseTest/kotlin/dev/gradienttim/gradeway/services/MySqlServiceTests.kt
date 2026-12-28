@@ -49,3 +49,6 @@ class MySqlIdOrNameLookupTest : IdOrNameLookupContract(MySqlDatabase::createData
 class MySqlExposedQueryTest : ExposedQueryContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker class MySqlEntityTest : CommonEntityContract(MySqlDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class MySqlWeightLimitTest : WeightLimitContract(MySqlDatabase::createDatabaseDriver)

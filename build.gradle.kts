@@ -54,7 +54,7 @@ fun BaseKotlinExtension.gradewayKtfmt() {
   ktfmt().configure {
     it.setBlockIndent(2)
     it.setContinuationIndent(2)
-    it.setRemoveUnusedImports(false)
+    it.setRemoveUnusedImports(true)
     it.setTrailingCommaManagementStrategy(KtfmtStep.TrailingCommaManagementStrategy.COMPLETE)
   }
 }

@@ -39,6 +39,8 @@ Coming from LuckPerms? Import your existing data with one command.
 - **Promotion tracks** – define a ladder like `trial → mod → admin` and promote or demote players along it.
 - **Permission templates** – build a reusable set of permissions once and apply it to any role or player.
 - **Safe by default** – destructive commands ask for confirmation, and full backups export and import with one command.
+- **Staff can't promote themselves** – players can only manage roles and players with a lower weight than their own,
+  so a moderator who hands out `vip` can't make themselves admin.
 - **Works with what you already have** – plug in the database you already run, from SQLite on a single server to
   MySQL or Postgres for a whole network.
 
@@ -100,6 +102,12 @@ detail.
    [Hangar](https://hangar.papermc.io/GradientTim/gradeway).
 2. Download the driver for your database and place it in the `drivers/` folder.
 3. Start your server and fill in your database credentials in the generated config.
+4. Join once, then give yourself full access from the console:
+   `/gradeway player modify <name> permissions set "*"`
+
+Other staff need command permissions and a weight higher than the roles and players they manage. With
+`gradeway.bypass.weight`, they skip the weight check. In-game, importing backups or LuckPerms data also needs a bypass
+permission; the console can always do it.
 
 The full [installation guide](https://docs.gradienttim.dev/gradeway/admin/install) covers every platform and option.
 

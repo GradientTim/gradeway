@@ -38,3 +38,7 @@ class SqliteExposedQueryTest : ExposedQueryContract(::TestSqliteDatabaseDriver)
 class H2EntityTest : CommonEntityContract(::TestDatabaseDriver)
 
 class SqliteEntityTest : CommonEntityContract(::TestSqliteDatabaseDriver)
+
+class H2WeightLimitTest : WeightLimitContract(::TestDatabaseDriver)
+
+class SqliteWeightLimitTest : WeightLimitContract(::TestSqliteDatabaseDriver)

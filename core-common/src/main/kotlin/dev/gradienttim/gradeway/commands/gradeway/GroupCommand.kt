@@ -36,6 +36,8 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
 ) {
   fun handleCreateGroup(source: TCommandContext, name: String, defaultWeight: Int = -1) {
     val actor = commandContext.sourceToActor(source)
+    if (!commandContext.passesWeightLimit(source, gradeway) { useWeight(defaultWeight) }) return
+
     gradeway.groups
       .create(actor, name) {
         this.defaultWeight = defaultWeight
@@ -110,7 +112,13 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
           val actor = commandContext.sourceToActor(source)
           val idOrName = stringParam("idOrName")
 
-          requestConfirmation(source, commandContext, gradeway, rootLiteral) {
+          requestConfirmation(
+            source,
+            commandContext,
+            gradeway,
+            rootLiteral,
+            { changeGroup(idOrName) },
+          ) {
             gradeway.groups
               .delete(actor, idOrName)
               .onFailure { error ->
@@ -225,6 +233,9 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
               val idOrName = stringParam("idOrName")
               val name = stringParam("name")
 
+              if (!commandContext.passesWeightLimit(source, gradeway) { changeGroup(idOrName) })
+                return@execute
+
               gradeway.groups
                 .setName(actor, idOrName, name)
                 .onFailure { error ->
@@ -296,6 +307,13 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
               val idOrName = stringParam("idOrName")
               val defaultWeight = intParam("defaultWeight")
 
+              if (
+                !commandContext.passesWeightLimit(source, gradeway) {
+                  changeGroup(idOrName) ?: useWeight(defaultWeight)
+                }
+              )
+                return@execute
+
               gradeway.groups
                 .setDefaultWeight(actor, idOrName, defaultWeight)
                 .onFailure { error ->
@@ -353,6 +371,7 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.groupCommand(
           rootLiteral = rootLiteral,
           gradeway = gradeway,
           entityType = "group",
+          checkWeight = { idOrName -> changeGroup(idOrName) },
           context = commandContext,
           handleSetPermission = { actor, idOrName, permission, status ->
             gradeway.groupPermissions.setPermission(actor, idOrName, permission, status)
@@ -516,6 +535,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerGroupRo
             return@execute
           }
 
+          if (
+            !context.passesWeightLimit(source, gradeway) {
+              changeGroup(idOrName) ?: changeRole(roleId)
+            }
+          )
+            return@execute
+
           gradeway.groups
             .addRoleToGroup(actor, idOrName, roleUniqueId)
             .onFailure { error ->
@@ -604,6 +630,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerGroupRo
             )
             return@execute
           }
+
+          if (
+            !context.passesWeightLimit(source, gradeway) {
+              changeGroup(idOrName) ?: changeRole(roleId)
+            }
+          )
+            return@execute
 
           gradeway.groups
             .removeRoleFromGroup(actor, idOrName, roleUniqueId)
