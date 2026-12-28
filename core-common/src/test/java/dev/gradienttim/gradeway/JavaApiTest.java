@@ -6,6 +6,7 @@ package dev.gradienttim.gradeway;
 
 import dev.gradienttim.gradeway.attribute.Attribute;
 import dev.gradienttim.gradeway.audit.Actor;
+import dev.gradienttim.gradeway.audit.AuditFieldChange;
 import dev.gradienttim.gradeway.audit.Target;
 import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity;
 import dev.gradienttim.gradeway.event.Event;
@@ -27,6 +28,8 @@ import dev.gradienttim.gradeway.spec.RoleCreateSpec;
 import dev.gradienttim.gradeway.spec.TemplateCreateSpec;
 import dev.gradienttim.gradeway.utilities.SemVer;
 import dev.gradienttim.gradeway.utilities.TimeParser;
+import kotlinx.serialization.json.JsonElementKt;
+import kotlinx.serialization.json.JsonObject;
 import net.kyori.adventure.key.Key;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -260,5 +264,16 @@ class JavaApiTest {
 
         assertEquals(1L, activeRoles);
         assertTrue(found);
+    }
+
+    @Test
+    void cleansUpAuditLogs() {
+        assertTrue(gradeway.getRoles().create(ACTOR, "role").isSuccess());
+
+        var before = new JsonObject(Map.of("weight", JsonElementKt.JsonPrimitive(1)));
+        var after = new JsonObject(Map.of("weight", JsonElementKt.JsonPrimitive(2)));
+
+        assertEquals(1, gradeway.getLogs().deleteAuditLogsBefore(Instant.now().plusSeconds(60)).getOrNull());
+        assertEquals(List.of(new AuditFieldChange("weight", "1", "2")), AuditFieldChange.between(before, after));
     }
 }

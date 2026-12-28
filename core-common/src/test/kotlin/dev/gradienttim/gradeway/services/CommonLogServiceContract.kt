@@ -9,14 +9,17 @@ import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Snapshot
 import dev.gradienttim.gradeway.audit.Target
+import dev.gradienttim.gradeway.configs.GradewayConfig
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.database.models.log.AuditLogsTable
 import dev.gradienttim.gradeway.disposeTestGradeway
 import dev.gradienttim.gradeway.driver.Driver
 import dev.gradienttim.gradeway.entity.log.AuditLogEntity
+import dev.gradienttim.gradeway.managers.CommonConfigManager
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.fields.AuditLogFields
 import dev.gradienttim.gradeway.utilities.result.getOrElse
+import java.time.Duration
 import java.time.Instant
 import java.util.*
 import kotlin.test.*
@@ -111,5 +114,38 @@ abstract class CommonLogServiceContract(databaseDriver: () -> Driver) {
     assertTrue(gradeway.logs.deleteAuditLog(entry.id).isSuccess)
     assertNull(gradeway.logs.findById(entry.id))
     assertEquals(2, gradeway.logs.query().count().join())
+  }
+
+  @Test
+  fun `entries recorded before a time can be deleted`() {
+    val deleted = gradeway.logs.deleteAuditLogsBefore(start.plusSeconds(3600))
+
+    assertEquals(1, deleted.getOrElse { error(it.toString()) })
+    assertEquals(listOf("test.delete", "test.update"), gradeway.logs.query().actions())
+  }
+
+  @Test
+  fun `expired entries are only deleted with a retention`() {
+    gradeway.logs
+      .createAuditLog(Actor.System, "test.recent", Snapshot(Target.role(roleId), null, null))
+      .getOrElse { error(it.toString()) }
+    setRetentionDays(0)
+    gradeway.deleteExpiredAuditLogs()
+    assertEquals(4, gradeway.logs.query().count().join())
+
+    val age = Duration.between(start, Instant.now()).toDays().toInt()
+    setRetentionDays(age + 1)
+    gradeway.deleteExpiredAuditLogs()
+    assertEquals(4, gradeway.logs.query().count().join())
+
+    setRetentionDays(1)
+    gradeway.deleteExpiredAuditLogs()
+    assertEquals(listOf("test.recent"), gradeway.logs.query().actions())
+  }
+
+  private fun setRetentionDays(days: Int) {
+    val entry =
+      gradeway.configs.gradewayEntry as CommonConfigManager.CommonConfigEntry<GradewayConfig>
+    entry.config = entry.config.copy(auditLog = entry.config.auditLog.copy(retentionDays = days))
   }
 }

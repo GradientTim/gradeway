@@ -58,3 +58,6 @@ class PostgresEntityTest : CommonEntityContract(PostgresDatabase::createDatabase
 
 @RequiresDocker
 class PostgresWeightLimitTest : WeightLimitContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresLogCommandTest : LogCommandContract(PostgresDatabase::createDatabaseDriver)

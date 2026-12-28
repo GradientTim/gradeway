@@ -37,6 +37,7 @@ fun <TCommandSource> createGradewayCommand(
     permissionCommand(literal, gradeway, commandContext)
     whyCommand(gradeway, commandContext)
     whoCanCommand(literal, gradeway, commandContext)
+    logCommand(literal, gradeway, commandContext)
     confirmationCommand(gradeway, commandContext)
     notificationCommand(gradeway, commandContext)
 

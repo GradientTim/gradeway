@@ -121,8 +121,8 @@ use it in their constructor or property initializers.
 Lifecycle is explicit and ordered: `load()` registers the instance and loads configs → drivers → languages → messaging,
 then registers the built-in notification drivers and loads migrations (the migrate command reads
 `MigrationStrategyRegistry` directly, so the built-in strategies must be registered by then); `enable()`/`disable()`
-toggle databases, messaging, notifications and updates (plus the expired-role sweep task); `reload()` re-reads configs
-and reloads messaging, languages, notifications and updates; `unload()` clears stores and caches, reverses `load()` and
+toggle databases, messaging, notifications and updates (plus the expired-role sweep and audit log cleanup tasks);
+`reload()` re-reads configs and reloads messaging, languages, notifications and updates; `unload()` clears stores and caches, reverses `load()` and
 unregisters the instance. `GradewayState` gates re-entrant calls (`allowLoad`/`allowUnload`).
 
 ### Error handling
@@ -160,7 +160,7 @@ which each platform implements (`BukkitCommandContext`, `PaperCommandContext`, `
 `VelocityCommandContext`) for permission checks, actor/UUID mapping and message sending. The single shared entry point
 in `core-common/.../commands/GradewayCommand.kt` builds the root `LiteralArgumentBuilder` (plus `reload` and the about
 output) and registers subcommands from `commands/gradeway/*Command.kt` (role, group, track, player, permission, cache,
-backup, migration, confirmation, notification, and the `why`/`whoCan` inspect commands). Generic, reusable subcommand
+backup, migration, confirmation, notification, log, and the `why`/`whoCan` inspect commands). Generic, reusable subcommand
 builders (role relations, entity permissions and attributes, shared across role/group/player) live in
 `commands/extensions/BrigadierCommandHelpers.kt` (`registerEntityPermissionCommands`,
 `registerEntityAttributeCommands`, `registerRoleRelationCommands`, `requestConfirmation`); argument suggestions, served

@@ -24,6 +24,8 @@ import java.util.*
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 class CommonLogService(
@@ -89,6 +91,17 @@ class CommonLogService(
       }
       transaction(gradeway.database) {
         entity.row.delete()
+      }
+    }
+
+  override fun deleteAuditLogsBefore(
+    time: Instant,
+  ): GradewayResult<Int, AuditLogService.DeleteAuditLogsError> =
+    resulted<_, AuditLogService.DeleteAuditLogsError>(
+      AuditLogService.DeleteAuditLogsError::Unexpected,
+    ) {
+      transaction(gradeway.database) {
+        AuditLogsTable.deleteWhere { timestamp less time }
       }
     }
 

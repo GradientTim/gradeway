@@ -60,3 +60,6 @@ class SqlServerEntityTest : CommonEntityContract(SqlServerDatabase::createDataba
 
 @RequiresDocker
 class SqlServerWeightLimitTest : WeightLimitContract(SqlServerDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class SqlServerLogCommandTest : LogCommandContract(SqlServerDatabase::createDatabaseDriver)
