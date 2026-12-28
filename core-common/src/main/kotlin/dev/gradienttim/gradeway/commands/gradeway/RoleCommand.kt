@@ -93,6 +93,8 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
       }
     }
 
+    roleCloneCommand(gradeway, commandContext)
+
     literal("delete") {
       requires { commandContext.hasPermission(it, "gradeway.role.delete") }
 
@@ -252,6 +254,8 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.roleCommand(
         }
       }
     }
+
+    roleDiffCommand(rootLiteral, gradeway, commandContext)
 
     literal("default") {
       requires { commandContext.hasPermission(it, "gradeway.role.default") }

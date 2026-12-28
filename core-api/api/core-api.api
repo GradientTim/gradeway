@@ -4426,6 +4426,7 @@ public abstract interface class dev/gradienttim/gradeway/notification/Notificati
 public final class dev/gradienttim/gradeway/permission/EffectivePermissions {
 	public fun <init> (Ljava/util/List;)V
 	public final fun getAllowed ()Ljava/util/Set;
+	public final fun getDenied ()Ljava/util/Set;
 	public final fun getLevels ()Ljava/util/List;
 	public final fun getState (Ljava/lang/String;)Ldev/gradienttim/gradeway/permission/PermissionState;
 }
@@ -6220,10 +6221,15 @@ public abstract interface class dev/gradienttim/gradeway/services/RoleService : 
 	public abstract fun addParent (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun addParent (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun clearDefault (Ldev/gradienttim/gradeway/audit/Actor;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public abstract fun clone (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public abstract fun clone (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public abstract fun clone (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public fun create (Ldev/gradienttim/gradeway/audit/Actor;Ldev/gradienttim/gradeway/spec/RoleCreateSpec;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public fun create (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun create (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun delete (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public abstract fun diff (Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/services/RoleService$RoleDiff;
+	public abstract fun diff (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/services/RoleService$RoleDiff;
 	public abstract fun existsById (Ljava/util/UUID;)Z
 	public abstract fun existsByIdOrName (Ljava/lang/String;)Z
 	public abstract fun existsByName (Ljava/lang/String;)Z
@@ -6312,6 +6318,36 @@ public final class dev/gradienttim/gradeway/services/RoleService$ClearDefaultErr
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class dev/gradienttim/gradeway/services/RoleService$CloneRoleError {
+}
+
+public final class dev/gradienttim/gradeway/services/RoleService$CloneRoleError$Cancelled : dev/gradienttim/gradeway/event/EventCancelledError, dev/gradienttim/gradeway/services/RoleService$CloneRoleError {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/services/RoleService$CloneRoleError$Cancelled;
+}
+
+public final class dev/gradienttim/gradeway/services/RoleService$CloneRoleError$EntityAlreadyExists : dev/gradienttim/gradeway/services/RoleService$CloneRoleError {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/services/RoleService$CloneRoleError$EntityAlreadyExists;
+}
+
+public final class dev/gradienttim/gradeway/services/RoleService$CloneRoleError$EntityNotFound : dev/gradienttim/gradeway/services/RoleService$CloneRoleError {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/services/RoleService$CloneRoleError$EntityNotFound;
+}
+
+public final class dev/gradienttim/gradeway/services/RoleService$CloneRoleError$InvalidName : dev/gradienttim/gradeway/services/RoleService$CloneRoleError {
+	public static final field INSTANCE Ldev/gradienttim/gradeway/services/RoleService$CloneRoleError$InvalidName;
+}
+
+public final class dev/gradienttim/gradeway/services/RoleService$CloneRoleError$Unexpected : dev/gradienttim/gradeway/services/RoleService$CloneRoleError {
+	public fun <init> (Ljava/lang/Throwable;)V
+	public final fun component1 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/Throwable;)Ldev/gradienttim/gradeway/services/RoleService$CloneRoleError$Unexpected;
+	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/services/RoleService$CloneRoleError$Unexpected;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/gradienttim/gradeway/services/RoleService$CloneRoleError$Unexpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getThrowable ()Ljava/lang/Throwable;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class dev/gradienttim/gradeway/services/RoleService$CreateRoleError {
 }
 
@@ -6391,6 +6427,42 @@ public final class dev/gradienttim/gradeway/services/RoleService$RemoveParentErr
 	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/services/RoleService$RemoveParentError$Unexpected;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/gradienttim/gradeway/services/RoleService$RemoveParentError$Unexpected;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getThrowable ()Ljava/lang/Throwable;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/gradienttim/gradeway/services/RoleService$RoleDiff {
+	public fun <init> (Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;)V
+	public final fun component1 ()Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;
+	public final fun component2 ()Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;
+	public final fun copy (Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;)Ldev/gradienttim/gradeway/services/RoleService$RoleDiff;
+	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/services/RoleService$RoleDiff;Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;ILjava/lang/Object;)Ldev/gradienttim/gradeway/services/RoleService$RoleDiff;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFirst ()Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;
+	public final fun getSecond ()Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/gradienttim/gradeway/services/RoleService$RoleDiffSide {
+	public fun <init> (ILdev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (ILdev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;
+	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;ILdev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/gradienttim/gradeway/services/RoleService$RoleDiffSide;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/List;
+	public final fun getGroups ()Ljava/util/List;
+	public final fun getHasNoEntries ()Z
+	public final fun getParents ()Ljava/util/List;
+	public final fun getPermissions ()Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;
+	public final fun getTemplates ()Ljava/util/List;
+	public final fun getWeight ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -6779,6 +6851,8 @@ public final class dev/gradienttim/gradeway/services/permission/GroupPermissionS
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/permission/PermissionInspectionService {
+	public abstract fun diffRolePermissions (Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ldev/gradienttim/gradeway/entity/role/RoleEntity;)Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionDiff;
+	public abstract fun diffRolePermissions (Ljava/util/UUID;Ljava/util/UUID;)Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionDiff;
 	public abstract fun explainPlayerDenial (Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;)Ljava/util/List;
 	public abstract fun explainPlayerDenial (Ljava/util/UUID;Ljava/lang/String;)Ljava/util/List;
 	public abstract fun explainPlayerPermission (Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;)Ljava/util/List;
@@ -6844,6 +6918,34 @@ public final class dev/gradienttim/gradeway/services/permission/PermissionInspec
 	public fun getId ()Ljava/util/UUID;
 	public fun getName ()Ljava/lang/String;
 	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionDiff {
+	public fun <init> (Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;)V
+	public final fun component1 ()Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;
+	public final fun component2 ()Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;
+	public final fun copy (Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;)Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionDiff;
+	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionDiff;Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;ILjava/lang/Object;)Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionDiff;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOnlyInFirst ()Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;
+	public final fun getOnlyInSecond ()Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;
+	public static synthetic fun copy$default (Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionEntries;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowed ()Ljava/util/List;
+	public final fun getDenied ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
 	public fun toString ()Ljava/lang/String;
 }
 

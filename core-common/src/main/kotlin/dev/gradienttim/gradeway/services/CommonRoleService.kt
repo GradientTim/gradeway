@@ -20,10 +20,12 @@ import dev.gradienttim.gradeway.events.role.*
 import dev.gradienttim.gradeway.extensions.eqUuidStr
 import dev.gradienttim.gradeway.extensions.isIntegrityConstraintViolation
 import dev.gradienttim.gradeway.extensions.isNameValid
+import dev.gradienttim.gradeway.internal.RoleCopier
 import dev.gradienttim.gradeway.messaging.payloads.*
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.query.roleQuery
+import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.PermissionEntries
 import dev.gradienttim.gradeway.spec.RoleCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import dev.gradienttim.gradeway.utilities.result.onSuccess
@@ -82,6 +84,113 @@ class CommonRoleService(
           }
       }
     }
+
+  override fun clone(
+    actor: Actor,
+    source: RoleEntity,
+    name: String,
+  ): GradewayResult<CommonRoleEntity, RoleService.CloneRoleError> {
+    var isRoleInserted = false
+    return gradeway.audited<_, RoleService.CloneRoleError>(
+      actor = actor,
+      onException = { throwable ->
+        if (!isRoleInserted && throwable.isIntegrityConstraintViolation()) {
+          RoleService.CloneRoleError.EntityAlreadyExists
+        } else {
+          RoleService.CloneRoleError.Unexpected(throwable)
+        }
+      },
+    ) { audit ->
+      val current = findById(source.id) ?: fail(RoleService.CloneRoleError.EntityNotFound)
+      val spec = RoleCreateSpec(name).apply { weight = current.weight }
+      fireCancellable(gradeway, RoleCreateEvent(actor, spec), RoleService.CloneRoleError.Cancelled)
+      if (!spec.name.isNameValid(TableConstants.ROLES_TABLE_MAX_NAME_LENGTH)) {
+        fail(RoleService.CloneRoleError.InvalidName)
+      }
+      transaction(gradeway.database) {
+        // Another attempt would fire the events and record the audit entries again.
+        maxAttempts = 1
+
+        val row = RoleRow.new {
+          this.name = spec.name
+          this.weight = spec.weight
+          this.isDefault = spec.isDefault
+        }
+        row.flush()
+        isRoleInserted = true
+
+        row.toApi(gradeway).also { role ->
+          audit.created(role)
+          audit.emit(RoleCreatedEvent(actor, role.id, role.name, role.weight, role.isDefault))
+          RoleCopier(gradeway, actor, audit, current, role).copy(this@audited)
+        }
+      }
+    }
+  }
+
+  override fun clone(
+    actor: Actor,
+    sourceId: UUID,
+    name: String,
+  ): GradewayResult<CommonRoleEntity, RoleService.CloneRoleError> =
+    resulted<_, RoleService.CloneRoleError>(RoleService.CloneRoleError::Unexpected) {
+      val source = findById(sourceId) ?: fail(RoleService.CloneRoleError.EntityNotFound)
+      clone(actor, source, name).bind()
+    }
+
+  override fun clone(
+    actor: Actor,
+    sourceIdOrName: String,
+    name: String,
+  ): GradewayResult<CommonRoleEntity, RoleService.CloneRoleError> =
+    resulted<_, RoleService.CloneRoleError>(RoleService.CloneRoleError::Unexpected) {
+      val source = findByIdOrName(sourceIdOrName) ?: fail(RoleService.CloneRoleError.EntityNotFound)
+      clone(actor, source, name).bind()
+    }
+
+  override fun diff(firstId: UUID, secondId: UUID): RoleService.RoleDiff? {
+    val first = findById(firstId) ?: return null
+    val second = findById(secondId) ?: return null
+    return diff(first, second)
+  }
+
+  override fun diff(first: RoleEntity, second: RoleEntity): RoleService.RoleDiff =
+    transaction(gradeway.database) {
+      val permissions = gradeway.permissions.diffRolePermissions(first, second)
+      RoleService.RoleDiff(
+        first = diffSide(first, second, permissions.onlyInFirst),
+        second = diffSide(second, first, permissions.onlyInSecond),
+      )
+    }
+
+  private fun diffSide(role: RoleEntity, other: RoleEntity, permissions: PermissionEntries) =
+    RoleService.RoleDiffSide(
+      weight = getEffectiveWeight(role),
+      permissions = permissions,
+      attributes = attributesMissingIn(role, other),
+      parents = (parentsOf(role) - parentsOf(other)).sortedBy { it.name },
+      groups = (groupsOf(role) - groupsOf(other)).sortedBy { it.name },
+      templates = (templatesOf(role) - templatesOf(other)).sortedBy { it.name },
+    )
+
+  private fun attributesMissingIn(role: RoleEntity, other: RoleEntity): List<RoleAttributeEntity> {
+    val otherAttributes = gradeway.caches.roleEffectiveAttributes.get(other.id)
+    return gradeway.caches.roleEffectiveAttributes
+      .get(role.id)
+      .values
+      .filter { attribute ->
+        val otherAttribute = otherAttributes[attribute.key]
+        attribute.type != otherAttribute?.type || attribute.value != otherAttribute.value
+      }
+      .sortedBy { it.key.asString() }
+  }
+
+  private fun parentsOf(role: RoleEntity) = role.parents.loaded().map { it.parent }.toSet()
+
+  private fun groupsOf(role: RoleEntity) = role.groups.loaded().map { it.group }.toSet()
+
+  private fun templatesOf(role: RoleEntity) =
+    role.permissionTemplates.loaded().map { it.permissionTemplate }.toSet()
 
   override fun delete(
     actor: Actor,

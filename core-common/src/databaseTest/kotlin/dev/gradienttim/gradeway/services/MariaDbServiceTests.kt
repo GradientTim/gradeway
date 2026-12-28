@@ -60,3 +60,8 @@ class MariaDbWeightLimitTest : WeightLimitContract(MariaDbDatabase::createDataba
 
 @RequiresDocker
 class MariaDbLogCommandTest : LogCommandContract(MariaDbDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class MariaDbRoleCloneTest : RoleCloneContract(MariaDbDatabase::createDatabaseDriver)
+
+@RequiresDocker class MariaDbRoleDiffTest : RoleDiffContract(MariaDbDatabase::createDatabaseDriver)

@@ -9,7 +9,6 @@ import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
 import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
-import dev.gradienttim.gradeway.command.context.CommandContext
 import dev.gradienttim.gradeway.commands.createGradewayCommand
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.disposeTestGradeway
@@ -20,60 +19,8 @@ import java.util.*
 import kotlin.test.*
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.event.HoverEvent
-import net.kyori.adventure.text.flattener.ComponentFlattener
-import net.kyori.adventure.text.minimessage.MiniMessage
-import net.kyori.adventure.text.minimessage.tag.Tag
-import net.kyori.adventure.text.minimessage.translation.MiniMessageTranslationStore
-import net.kyori.adventure.text.renderer.TranslatableComponentRenderer
-
-private class RenderingContext : CommandContext<Actor> {
-  val messages = mutableListOf<Component>()
-  var allowed = true
-
-  private val renderer =
-    TranslatableComponentRenderer.usingTranslationSource(
-      MiniMessageTranslationStore.create(Key.key("gradeway", "log-test"), MINI_MESSAGE).apply {
-        registerAll(Locale.US, languages())
-      },
-    )
-
-  override fun sourceToActor(source: Actor): Actor = source
-
-  override fun hasPermission(source: Actor, permission: String): Boolean =
-    allowed || permission != "gradeway.log"
-
-  override fun sendMessage(source: Actor, component: Component) {
-    messages += component
-  }
-
-  override fun sendTranslatedMessage(source: Actor, component: TranslatableComponent) {
-    messages += renderer.render(component, Locale.US)
-  }
-
-  private fun languages(): Map<String, String> {
-    val properties = Properties()
-    LogCommandContract::class
-      .java
-      .classLoader
-      .getResourceAsStream("languages/en.properties")!!
-      .use { properties.load(it) }
-    return properties.entries.associate { (key, value) -> key.toString() to value.toString() }
-  }
-
-  private companion object {
-    val MINI_MESSAGE =
-      MiniMessage.builder()
-        .editTags { builder ->
-          builder.tag("prefix", Tag.inserting(Component.empty()))
-          builder.tag("primary", Tag.styling {})
-          builder.tag("secondary", Tag.styling {})
-        }
-        .build()
-  }
-}
 
 abstract class LogCommandContract(databaseDriver: () -> Driver) {
   private val gradeway: CommonGradeway<TestPlatformConfig> = createTestGradeway(databaseDriver())
@@ -96,15 +43,6 @@ abstract class LogCommandContract(databaseDriver: () -> Driver) {
   }
 
   private fun <T> GradewayResult<T, *>.orFail(): T = getOrElse { error(it.toString()) }
-
-  private fun Component.plainText(): String {
-    val text = StringBuilder()
-    ComponentFlattener.basic().flatten(this) { text.append(it) }
-    return text.toString()
-  }
-
-  private fun Component.descendants(): Sequence<Component> =
-    sequenceOf(this) + children().asSequence().flatMap { it.descendants() }
 
   private fun run(command: String): List<String> {
     context.messages.clear()
@@ -226,7 +164,7 @@ abstract class LogCommandContract(databaseDriver: () -> Driver) {
   fun `an empty log and missing permissions are handled`() {
     assertEquals(listOf("No audit log entries found."), run("log actor Admin"))
 
-    context.allowed = false
+    context.deniedPermission = "gradeway.log"
     assertFails { run("log") }
   }
 

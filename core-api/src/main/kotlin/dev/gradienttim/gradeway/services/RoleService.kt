@@ -5,10 +5,14 @@ Copyright (c) 2026 GradientTim
 package dev.gradienttim.gradeway.services
 
 import dev.gradienttim.gradeway.audit.Actor
+import dev.gradienttim.gradeway.entity.group.GroupEntity
+import dev.gradienttim.gradeway.entity.permission.PermissionTemplateEntity
+import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RoleParentEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
 import dev.gradienttim.gradeway.query.Repository
+import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.PermissionEntries
 import dev.gradienttim.gradeway.spec.RoleCreateSpec
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
@@ -56,6 +60,71 @@ interface RoleService : Repository<RoleEntity> {
       weight = spec.weight
       isDefault = spec.isDefault
     }
+
+  /**
+   * Creates a new role with the same permissions, attributes, parents, groups, permission
+   * templates, and weight as an existing one.
+   *
+   * Players, track stages, children, and the default flag are not copied. Either everything is
+   * copied or no role is created. The events for creating a role and for everything added to it are
+   * fired as usual, and canceling any of them cancels the whole operation.
+   *
+   * @param actor The actor performing the operation.
+   * @param source The role to copy.
+   * @param name The name of the new role.
+   * @return An instance of [GradewayResult] containing [CloneRoleError] if the operation fails, or
+   *   the new role if it succeeds.
+   */
+  fun clone(
+    actor: Actor,
+    source: RoleEntity,
+    name: String,
+  ): GradewayResult<RoleEntity, CloneRoleError>
+
+  /**
+   * Creates a copy of the role identified by the given unique identifier.
+   *
+   * @see clone
+   */
+  fun clone(
+    actor: Actor,
+    sourceId: UUID,
+    name: String,
+  ): GradewayResult<RoleEntity, CloneRoleError>
+
+  /**
+   * Creates a copy of the role identified by its unique identifier or name.
+   *
+   * @see clone
+   */
+  fun clone(
+    actor: Actor,
+    sourceIdOrName: String,
+    name: String,
+  ): GradewayResult<RoleEntity, CloneRoleError>
+
+  /**
+   * Compares two roles.
+   *
+   * Permissions, attributes, and weight are compared as they are in effect, so what the roles
+   * inherit is included. Parents, groups, and permission templates are only compared if they are
+   * assigned to the roles directly.
+   *
+   * @param first The first role.
+   * @param second The second role.
+   * @return What differs between the roles.
+   * @see
+   *   dev.gradienttim.gradeway.services.permission.PermissionInspectionService.diffRolePermissions
+   */
+  fun diff(first: RoleEntity, second: RoleEntity): RoleDiff
+
+  /**
+   * Compares the roles identified by the given unique identifiers.
+   *
+   * @return What differs between the roles, or `null` if one of them does not exist.
+   * @see diff
+   */
+  fun diff(firstId: UUID, secondId: UUID): RoleDiff?
 
   /**
    * Deletes a role identified by the given unique identifier.
@@ -484,6 +553,36 @@ interface RoleService : Repository<RoleEntity> {
     childId: UUID,
   ): GradewayResult<Unit, RemoveParentError>
 
+  /** The differences between two roles. */
+  data class RoleDiff(val first: RoleDiffSide, val second: RoleDiffSide) {
+    val isEmpty: Boolean
+      get() = first.weight == second.weight && first.hasNoEntries && second.hasNoEntries
+  }
+
+  /**
+   * What only one of two compared roles has. An attribute that both have with a different value is
+   * part of both sides.
+   *
+   * @property weight The effective weight of the role, even if it is the same for both.
+   */
+  data class RoleDiffSide(
+    val weight: Int,
+    val permissions: PermissionEntries,
+    val attributes: List<RoleAttributeEntity>,
+    val parents: List<RoleEntity>,
+    val groups: List<GroupEntity>,
+    val templates: List<PermissionTemplateEntity>,
+  ) {
+    /** Whether the role has nothing the other one doesn't have, ignoring the [weight]. */
+    val hasNoEntries: Boolean
+      get() =
+        permissions.isEmpty &&
+          attributes.isEmpty() &&
+          parents.isEmpty() &&
+          groups.isEmpty() &&
+          templates.isEmpty()
+  }
+
   sealed interface CreateRoleError {
     object Cancelled : CreateRoleError, EventCancelledError
 
@@ -492,6 +591,18 @@ interface RoleService : Repository<RoleEntity> {
     object InvalidName : CreateRoleError
 
     data class Unexpected(val throwable: Throwable) : CreateRoleError
+  }
+
+  sealed interface CloneRoleError {
+    object Cancelled : CloneRoleError, EventCancelledError
+
+    object EntityNotFound : CloneRoleError
+
+    object EntityAlreadyExists : CloneRoleError
+
+    object InvalidName : CloneRoleError
+
+    data class Unexpected(val throwable: Throwable) : CloneRoleError
   }
 
   sealed interface DeleteRoleError {

@@ -143,6 +143,12 @@ internal class WeightLimit(
       null
     }
 
+  /** Checks a role whose copy could be changed afterward, even if the role itself couldn't be. */
+  fun cloneRole(idOrName: String): TranslatableComponent? =
+    gradeway.roles.findByIdOrName(idOrName)?.let { role ->
+      assignRole(role) ?: role.parents.loaded().firstNotNullOfOrNull { assignRole(it.parent) }
+    }
+
   /** Checks a role whose change also reaches every role and player that inherits from it. */
   fun changeRole(idOrName: String): TranslatableComponent? =
     gradeway.roles.findByIdOrName(idOrName)?.let { role ->

@@ -38,6 +38,8 @@ Coming from LuckPerms? Import your existing data with one command.
   template), and `/gradeway whocan` lists everyone who has it.
 - **See who changed what** – `/gradeway log` shows the latest changes, for everything or just one player, role or
   staff member.
+- **Compare and copy roles** – `/gradeway role diff mod admin` shows how two roles differ, and
+  `/gradeway role clone mod trial-mod` gives you an independent copy to start from.
 - **Promotion tracks** – define a ladder like `trial → mod → admin` and promote or demote players along it.
 - **Permission templates** – build a reusable set of permissions once and apply it to any role or player.
 - **Safe by default** – destructive commands ask for confirmation, and full backups export and import with one command.

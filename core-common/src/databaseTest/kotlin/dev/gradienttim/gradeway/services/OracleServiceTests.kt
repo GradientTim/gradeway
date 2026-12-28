@@ -59,3 +59,7 @@ class OracleWeightLimitTest : WeightLimitContract(OracleDatabase::createDatabase
 
 @RequiresDocker
 class OracleLogCommandTest : LogCommandContract(OracleDatabase::createDatabaseDriver)
+
+@RequiresDocker class OracleRoleCloneTest : RoleCloneContract(OracleDatabase::createDatabaseDriver)
+
+@RequiresDocker class OracleRoleDiffTest : RoleDiffContract(OracleDatabase::createDatabaseDriver)
