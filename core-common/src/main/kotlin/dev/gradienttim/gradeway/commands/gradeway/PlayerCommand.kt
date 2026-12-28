@@ -133,7 +133,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
             return@execute
           }
 
-          requestConfirmation(source, commandContext, gradeway, rootLiteral) {
+          requestConfirmation(
+            source,
+            commandContext,
+            gradeway,
+            rootLiteral,
+            { managePlayer(player.id.toString()) },
+          ) {
             gradeway.players
               .delete(actor, player.id)
               .onFailure { error ->
@@ -291,6 +297,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
           rootLiteral = rootLiteral,
           gradeway = gradeway,
           entityType = "player",
+          checkWeight = { idOrName -> managePlayer(idOrName) },
           context = commandContext,
           handleAddAttribute = { actor, idOrName, attribute ->
             gradeway.playerAttributes.addAttribute(
@@ -374,6 +381,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
           rootLiteral = rootLiteral,
           gradeway = gradeway,
           entityType = "player",
+          checkWeight = { idOrName -> managePlayer(idOrName) },
           context = commandContext,
           handleSetPermission = { actor, idOrName, permission, status ->
             gradeway.playerPermissions.setPermission(actor, idOrName, permission, status)
@@ -462,6 +470,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.playerCommand(
               val actor = commandContext.sourceToActor(source)
               val idOrName = stringParam("idOrName")
               val weight = intParam("value")
+
+              if (
+                !commandContext.passesWeightLimit(source, gradeway) {
+                  changePlayerWeight(idOrName, weight)
+                }
+              )
+                return@execute
 
               gradeway.players
                 .setWeight(actor, idOrName, weight)
@@ -591,6 +606,13 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
       )
       return
     }
+
+    if (
+      !context.passesWeightLimit(source, gradeway) {
+        managePlayer(playerIdOrName) ?: assignRole(roleId)
+      }
+    )
+      return
 
     gradeway.players
       .addRole(actor, playerIdOrName, roleUniqueId, until)
@@ -728,6 +750,13 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
             return@execute
           }
 
+          if (
+            !context.passesWeightLimit(source, gradeway) {
+              managePlayer(idOrName) ?: assignRole(roleId)
+            }
+          )
+            return@execute
+
           gradeway.players
             .removeRole(actor, idOrName, roleUniqueId)
             .onFailure { error ->
@@ -816,6 +845,13 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
             return@execute
           }
 
+          if (
+            !context.passesWeightLimit(source, gradeway) {
+              managePlayer(idOrName) ?: assignRole(roleId)
+            }
+          )
+            return@execute
+
           gradeway.players
             .pauseRole(actor, idOrName, role)
             .onFailure { error ->
@@ -884,6 +920,13 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
             )
             return@execute
           }
+
+          if (
+            !context.passesWeightLimit(source, gradeway) {
+              managePlayer(idOrName) ?: assignRole(roleId)
+            }
+          )
+            return@execute
 
           gradeway.players
             .resumeRole(actor, idOrName, role)
@@ -955,6 +998,13 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
             return@execute
           }
 
+          if (
+            !context.passesWeightLimit(source, gradeway) {
+              managePlayer(idOrName) ?: assignRole(roleId)
+            }
+          )
+            return@execute
+
           gradeway.players
             .setPrimaryRole(actor, idOrName, roleUniqueId)
             .onFailure { error ->
@@ -1024,6 +1074,8 @@ internal fun <TCommandContext> ArgumentBuilder<TCommandContext, *>.registerPlaye
       execute {
         val actor = context.sourceToActor(source)
         val idOrName = stringParam("idOrName")
+
+        if (!context.passesWeightLimit(source, gradeway) { managePlayer(idOrName) }) return@execute
 
         gradeway.players
           .clearPrimaryRole(actor, idOrName)

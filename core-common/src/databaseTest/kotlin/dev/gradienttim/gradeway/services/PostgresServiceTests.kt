@@ -51,3 +51,6 @@ class PostgresExposedQueryTest : ExposedQueryContract(PostgresDatabase::createDa
 
 @RequiresDocker
 class PostgresEntityTest : CommonEntityContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresWeightLimitTest : WeightLimitContract(PostgresDatabase::createDatabaseDriver)

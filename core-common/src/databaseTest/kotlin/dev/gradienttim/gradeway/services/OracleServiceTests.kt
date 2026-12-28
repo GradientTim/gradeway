@@ -49,3 +49,6 @@ class OracleIdOrNameLookupTest : IdOrNameLookupContract(OracleDatabase::createDa
 class OracleExposedQueryTest : ExposedQueryContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker class OracleEntityTest : CommonEntityContract(OracleDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class OracleWeightLimitTest : WeightLimitContract(OracleDatabase::createDatabaseDriver)

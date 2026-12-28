@@ -50,7 +50,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.migrationComman
             return@execute
           }
 
-          requestConfirmation(source, commandContext, gradeway, rootLiteral) {
+          requestConfirmation(source, commandContext, gradeway, rootLiteral, { requireBypass() }) {
             gradeway.migrations
               .migrate(strategy, file)
               .onFailure { error ->

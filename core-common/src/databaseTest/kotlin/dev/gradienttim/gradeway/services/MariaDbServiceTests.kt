@@ -50,3 +50,6 @@ class MariaDbExposedQueryTest : ExposedQueryContract(MariaDbDatabase::createData
 
 @RequiresDocker
 class MariaDbEntityTest : CommonEntityContract(MariaDbDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class MariaDbWeightLimitTest : WeightLimitContract(MariaDbDatabase::createDatabaseDriver)

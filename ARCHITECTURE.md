@@ -83,6 +83,23 @@ each level:
   highest effective weight among their active (non-expired, non-paused) roles, otherwise
   `0`.
 
+### Weight limit
+
+Weight also limits who can manage whom. When a player runs a command, their effective weight is compared with the
+effective weight of what they want to change:
+
+- They can only manage roles, groups and players with a **strictly lower** weight, and only set weights lower than their
+  own.
+- They can't manage themselves, or change anything that also affects them or something they can't manage, such as a
+  parent role, group, template or permission.
+- `*`, `gradeway.*` and `gradeway.bypass.weight` skip the check. Limited players can't grant these permissions, or manage
+  roles, groups and players that have them, whatever their weight.
+- Backup imports and migrations can change everything, so they need one of these permissions.
+
+The limit is part of the commands, not the services: the console and API calls from other plugins aren't limited.
+
+Source: `core-common/.../commands/extensions/WeightLimit.kt`.
+
 ## Effective permission resolution
 
 `RolePermissionService.getEffectivePermissions` and `PlayerPermissionService.getEffectivePermissions` compute the full,

@@ -137,7 +137,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
           val actor = commandContext.sourceToActor(source)
           val idOrValue = stringParam("idOrValue")
 
-          requestConfirmation(source, commandContext, gradeway, rootLiteral) {
+          requestConfirmation(
+            source,
+            commandContext,
+            gradeway,
+            rootLiteral,
+            { changePermission(idOrValue) },
+          ) {
             gradeway.permissions
               .deletePermission(actor, idOrValue)
               .onFailure { error ->
@@ -190,6 +196,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
               val actor = commandContext.sourceToActor(source)
               val idOrValue = stringParam("idOrValue")
               val value = stringParam("value")
+
+              if (
+                !commandContext.passesWeightLimit(source, gradeway) {
+                  changePermissionValue(idOrValue, value)
+                }
+              )
+                return@execute
 
               gradeway.permissions
                 .updatePermissionValue(actor, idOrValue, value)
@@ -280,6 +293,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.permissionComma
                 )
                 return@execute
               }
+
+              if (
+                !commandContext.passesWeightLimit(source, gradeway) {
+                  changePermissionType(idOrValue, type)
+                }
+              )
+                return@execute
 
               gradeway.permissions
                 .updatePermissionType(actor, idOrValue, type)
@@ -464,7 +484,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
             return@execute
           }
 
-          requestConfirmation(source, context, gradeway, rootLiteral) {
+          requestConfirmation(
+            source,
+            context,
+            gradeway,
+            rootLiteral,
+            { changeTemplate(template.id.toString()) },
+          ) {
             gradeway.templates
               .deleteTemplate(actor, template.id)
               .onFailure { error ->
@@ -517,6 +543,9 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
               val actor = context.sourceToActor(source)
               val idOrName = stringParam("idOrName")
               val value = stringParam("value")
+
+              if (!context.passesWeightLimit(source, gradeway) { changeTemplate(idOrName) })
+                return@execute
 
               gradeway.templates
                 .setTemplateName(actor, idOrName, value)
@@ -607,6 +636,9 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.registerPermiss
                 )
                 return@execute
               }
+
+              if (!context.passesWeightLimit(source, gradeway) { changeTemplate(idOrName) })
+                return@execute
 
               gradeway.templates
                 .setTemplateAssignedTo(actor, idOrName, assignedTo)
@@ -730,6 +762,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>
           val idOrName = stringParam("idOrName")
           val permissionIdOrValue = stringParam("permissionIdOrValue")
 
+          if (
+            !context.passesWeightLimit(source, gradeway) {
+              changeTemplate(idOrName) ?: grantPermission(permissionIdOrValue)
+            }
+          )
+            return@execute
+
           gradeway.templates
             .addPermissionToTemplate(actor, idOrName, permissionIdOrValue)
             .onFailure { error ->
@@ -805,6 +844,9 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>
           val idOrName = stringParam("idOrName")
           val permissionIdOrValue = stringParam("permissionIdOrValue")
 
+          if (!context.passesWeightLimit(source, gradeway) { changeTemplate(idOrName) })
+            return@execute
+
           gradeway.templates
             .removePermissionFromTemplate(actor, idOrName, permissionIdOrValue)
             .onFailure { error ->
@@ -876,7 +918,7 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>
         val actor = context.sourceToActor(source)
         val idOrName = stringParam("idOrName")
 
-        requestConfirmation(source, context, gradeway, rootLiteral) {
+        requestConfirmation(source, context, gradeway, rootLiteral, { changeTemplate(idOrName) }) {
           gradeway.templates
             .clearPermissionsFromTemplate(actor, idOrName)
             .onFailure { error ->

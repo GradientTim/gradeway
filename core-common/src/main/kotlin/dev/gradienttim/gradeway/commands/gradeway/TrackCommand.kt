@@ -106,7 +106,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
           val actor = commandContext.sourceToActor(source)
           val idOrSlug = stringParam("idOrSlug")
 
-          requestConfirmation(source, commandContext, gradeway, rootLiteral) {
+          requestConfirmation(
+            source,
+            commandContext,
+            gradeway,
+            rootLiteral,
+            { changeTrack(idOrSlug) },
+          ) {
             gradeway.tracks
               .deleteTrack(actor, idOrSlug)
               .onFailure { error ->
@@ -227,6 +233,9 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
               val idOrSlug = stringParam("idOrSlug")
               val slug = stringParam("slug")
 
+              if (!commandContext.passesWeightLimit(source, gradeway) { changeTrack(idOrSlug) })
+                return@execute
+
               gradeway.tracks
                 .setSlug(actor, idOrSlug, slug)
                 .onFailure { error ->
@@ -324,6 +333,13 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                   )
                   return@execute
                 }
+
+                if (
+                  !commandContext.passesWeightLimit(source, gradeway) {
+                    changeTrack(idOrSlug) ?: assignRole(roleId)
+                  }
+                )
+                  return@execute
 
                 gradeway.tracks
                   .addStage(actor, idOrSlug, roleUuid)
@@ -429,6 +445,9 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                   return@execute
                 }
 
+                if (!commandContext.passesWeightLimit(source, gradeway) { changeTrack(idOrSlug) })
+                  return@execute
+
                 gradeway.tracks
                   .removeStage(actor, stage)
                   .onFailure { error ->
@@ -509,6 +528,9 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
                   }
 
                   val roleName = transaction(gradeway.database) { stage.role.name }
+
+                  if (!commandContext.passesWeightLimit(source, gradeway) { changeTrack(idOrSlug) })
+                    return@execute
 
                   gradeway.tracks
                     .moveStage(actor, stage, position - 1)
@@ -697,6 +719,11 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
               return@execute
             }
 
+            if (
+              !commandContext.passesWeightLimit(source, gradeway) { promotePlayer(player, track) }
+            )
+              return@execute
+
             gradeway.tracks
               .promotePlayer(actor, player, track)
               .onFailure { error ->
@@ -807,6 +834,9 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.trackCommand(
               )
               return@execute
             }
+
+            if (!commandContext.passesWeightLimit(source, gradeway) { demotePlayer(player, track) })
+              return@execute
 
             gradeway.tracks
               .demotePlayer(actor, player, track)

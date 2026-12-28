@@ -29,6 +29,7 @@ import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ComponentLike
 import net.kyori.adventure.text.JoinConfiguration
+import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.minimessage.translation.Argument
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -38,12 +39,17 @@ internal fun <TCommandSource> requestConfirmation(
   context: CommandContext<TCommandSource>,
   gradeway: CommonGradeway<*>,
   rootLiteral: String,
+  checkWeight: WeightLimit.() -> TranslatableComponent?,
   handler: () -> Unit,
 ) {
+  if (!context.passesWeightLimit(source, gradeway, checkWeight)) return
+
   gradeway.confirmations
     .request(
       sender = context.sourceToUUID(source),
-      handler = handler,
+      handler = {
+        if (context.passesWeightLimit(source, gradeway, checkWeight)) handler()
+      },
       onTimeout = { jobId ->
         context.sendTranslatedMessage(
           source,
@@ -243,6 +249,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
   literalName: String,
   relationKey: String,
   targetKey: String,
+  checkWeight: WeightLimit.(idOrName: String, targetId: String) -> TranslatableComponent?,
   handleAdd:
     (actor: Actor, idOrName: String, targetId: UUID) -> GradewayResult<
         RoleParentEntity,
@@ -277,6 +284,9 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
             )
             return@execute
           }
+
+          if (!context.passesWeightLimit(source, gradeway) { checkWeight(idOrName, targetId) })
+            return@execute
 
           handleAdd(context.sourceToActor(source), idOrName, targetUniqueId)
             .onFailure { error ->
@@ -386,6 +396,9 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
             return@execute
           }
 
+          if (!context.passesWeightLimit(source, gradeway) { checkWeight(idOrName, targetId) })
+            return@execute
+
           handleRemove(context.sourceToActor(source), idOrName, targetUniqueId)
             .onFailure { error ->
               if (context.sendIfCancelled(source, error)) return@execute
@@ -466,6 +479,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
   rootLiteral: String,
   gradeway: CommonGradeway<*>,
   entityType: String,
+  checkWeight: WeightLimit.(idOrName: String) -> TranslatableComponent?,
   handleSetPermission:
     (actor: Actor, idOrName: String, permission: String, status: Boolean) -> GradewayResult<
         Unit,
@@ -512,6 +526,13 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
           val idOrName = stringParam("idOrName")
           val permission = stringParam("permission")
 
+          if (
+            !context.passesWeightLimit(source, gradeway) {
+              checkWeight(idOrName) ?: grantPermission(permission)
+            }
+          )
+            return@execute
+
           handleSetPermission(context.sourceToActor(source), idOrName, permission, true)
             .onFailure { error ->
               if (context.sendIfCancelled(source, error)) return@onFailure
@@ -542,6 +563,13 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
             val permission = stringParam("permission")
             val status = param("status", Boolean::class)
 
+            if (
+              !context.passesWeightLimit(source, gradeway) {
+                checkWeight(idOrName) ?: if (status) grantPermission(permission) else null
+              }
+            )
+              return@execute
+
             handleSetPermission(context.sourceToActor(source), idOrName, permission, status)
               .onFailure { error ->
                 if (context.sendIfCancelled(source, error)) return@onFailure
@@ -569,6 +597,8 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
         execute {
           val idOrName = stringParam("idOrName")
           val permission = stringParam("permission")
+
+          if (!context.passesWeightLimit(source, gradeway) { checkWeight(idOrName) }) return@execute
 
           handleUnsetPermission(context.sourceToActor(source), idOrName, permission)
             .onFailure { error ->
@@ -628,7 +658,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
       execute {
         val idOrName = stringParam("idOrName")
 
-        requestConfirmation(source, context, gradeway, rootLiteral) {
+        requestConfirmation(source, context, gradeway, rootLiteral, { checkWeight(idOrName) }) {
           handleClearPermissions(context.sourceToActor(source), idOrName)
             .onFailure { error ->
               if (context.sendIfCancelled(source, error)) return@requestConfirmation
@@ -686,6 +716,13 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
           execute {
             val idOrName = stringParam("idOrName")
             val templateIdOrName = stringParam("templateIdOrName")
+
+            if (
+              !context.passesWeightLimit(source, gradeway) {
+                checkWeight(idOrName) ?: grantTemplate(templateIdOrName)
+              }
+            )
+              return@execute
 
             handleLinkTemplate(context.sourceToActor(source), idOrName, templateIdOrName)
               .onFailure { error ->
@@ -771,6 +808,9 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
             val idOrName = stringParam("idOrName")
             val templateIdOrName = stringParam("templateIdOrName")
 
+            if (!context.passesWeightLimit(source, gradeway) { checkWeight(idOrName) })
+              return@execute
+
             handleUnlinkTemplate(context.sourceToActor(source), idOrName, templateIdOrName)
               .onFailure { error ->
                 if (context.sendIfCancelled(source, error)) return@execute
@@ -844,6 +884,13 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
             val idOrName = stringParam("idOrName")
             val templateIdOrName = stringParam("templateIdOrName")
 
+            if (
+              !context.passesWeightLimit(source, gradeway) {
+                checkWeight(idOrName) ?: grantTemplate(templateIdOrName)
+              }
+            )
+              return@execute
+
             handleApplyTemplate(context.sourceToActor(source), idOrName, templateIdOrName)
               .onFailure { error ->
                 if (context.sendIfCancelled(source, error)) return@execute
@@ -916,6 +963,9 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
           execute {
             val idOrName = stringParam("idOrName")
             val templateIdOrName = stringParam("templateIdOrName")
+
+            if (!context.passesWeightLimit(source, gradeway) { checkWeight(idOrName) })
+              return@execute
 
             handleRevokeTemplate(context.sourceToActor(source), idOrName, templateIdOrName)
               .onFailure { error ->
@@ -1044,6 +1094,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
   gradeway: CommonGradeway<*>,
   entityType: String,
   context: CommandContext<TCommandSource>,
+  checkWeight: WeightLimit.(idOrName: String) -> TranslatableComponent?,
   handleAddAttribute:
     (actor: Actor, idOrName: String, attribute: Attribute<Any>) -> GradewayResult<
         SharedAttributeEntity,
@@ -1092,6 +1143,9 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
 
               val attributeValue = attributeType.deserialize(value) ?: attributeType.fallback(key)
               val attribute = Attribute(attributeType, key, attributeValue)
+
+              if (!context.passesWeightLimit(source, gradeway) { checkWeight(idOrName) })
+                return@execute
 
               handleAddAttribute(context.sourceToActor(source), idOrName, attribute)
                 .onFailure { error ->
@@ -1172,6 +1226,9 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
             val key = Key.key(stringParam("key"))
             val value = stringParam("value")
 
+            if (!context.passesWeightLimit(source, gradeway) { checkWeight(idOrName) })
+              return@execute
+
             handleUpdateAttribute(context.sourceToActor(source), idOrName, key, value)
               .onFailure { error ->
                 if (context.sendIfCancelled(source, error)) return@execute
@@ -1245,6 +1302,8 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
           val idOrName = stringParam("idOrName")
           val key = Key.key(stringParam("key"))
 
+          if (!context.passesWeightLimit(source, gradeway) { checkWeight(idOrName) }) return@execute
+
           handleRemoveAttribute(context.sourceToActor(source), idOrName, key)
             .onFailure { error ->
               if (context.sendIfCancelled(source, error)) return@execute
@@ -1303,7 +1362,7 @@ internal fun <TCommandSource, TListResult> ArgumentBuilder<TCommandSource, *>
       execute {
         val idOrName = stringParam("idOrName")
 
-        requestConfirmation(source, context, gradeway, rootLiteral) {
+        requestConfirmation(source, context, gradeway, rootLiteral, { checkWeight(idOrName) }) {
           handleClearAttributes(context.sourceToActor(source), idOrName)
             .onFailure { error ->
               if (context.sendIfCancelled(source, error)) return@requestConfirmation
