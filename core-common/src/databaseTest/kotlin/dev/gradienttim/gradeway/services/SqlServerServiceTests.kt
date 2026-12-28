@@ -63,3 +63,9 @@ class SqlServerWeightLimitTest : WeightLimitContract(SqlServerDatabase::createDa
 
 @RequiresDocker
 class SqlServerLogCommandTest : LogCommandContract(SqlServerDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class SqlServerRoleCloneTest : RoleCloneContract(SqlServerDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class SqlServerRoleDiffTest : RoleDiffContract(SqlServerDatabase::createDatabaseDriver)

@@ -48,3 +48,11 @@ class SqliteWeightLimitTest : WeightLimitContract(::TestSqliteDatabaseDriver)
 class H2LogCommandTest : LogCommandContract(::TestDatabaseDriver)
 
 class SqliteLogCommandTest : LogCommandContract(::TestSqliteDatabaseDriver)
+
+class H2RoleCloneTest : RoleCloneContract(::TestDatabaseDriver)
+
+class SqliteRoleCloneTest : RoleCloneContract(::TestSqliteDatabaseDriver)
+
+class H2RoleDiffTest : RoleDiffContract(::TestDatabaseDriver)
+
+class SqliteRoleDiffTest : RoleDiffContract(::TestSqliteDatabaseDriver)

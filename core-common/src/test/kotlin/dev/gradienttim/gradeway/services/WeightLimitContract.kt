@@ -128,6 +128,21 @@ abstract class WeightLimitContract(databaseDriver: () -> Driver) {
   }
 
   @Test
+  fun `only lower roles without higher parents can be cloned`() {
+    createRole("trainee", 5)
+    gradeway.roles
+      .addParent(Actor.System, "trainee", gradeway.roles.findByName("admin") ?: error("no admin"))
+      .orFail()
+
+    assertEquals("role.clone.success", run("role clone vip vip2"))
+    assertEquals("weight.role", run("role clone mod mod2"))
+    assertEquals("weight.role", run("role clone admin admin2"))
+    assertEquals("weight.role", run("role clone trainee trainee2"))
+    assertNull(gradeway.roles.findByName("trainee2"))
+    assertEquals("role.clone.success", run("role clone admin admin2", Sender(Actor.Console)))
+  }
+
+  @Test
   fun `players cannot manage themselves`() {
     assertEquals("weight.self", run("player modify moderator roles add vip"))
     assertEquals("weight.self", run("player modify $moderatorId permissions set some.node"))

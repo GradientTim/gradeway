@@ -94,6 +94,8 @@ effective weight of what they want to change:
   parent role, group, template or permission.
 - `*`, `gradeway.*` and `gradeway.bypass.weight` skip the check. Limited players can't grant these permissions, or manage
   roles, groups and players that have them, whatever their weight and even if they are currently denied by another entry.
+- They can only clone roles they can manage and whose parents they can manage too, since the copy inherits from the same
+  parents.
 - Denying `gradeway.bypass.weight` puts a player back under the limit, even if they have `*`.
 - Backup imports and migrations can change everything, so they need one of these permissions.
 
@@ -118,6 +120,10 @@ For a role, the role itself comes first, followed by its parents in the same ord
 `getEffectivePermissionState` returns one of the three states and `hasEffectivePermission` is `true` for allowed
 permissions only. `getEffectivePermissions` returns the allowed nodes, but a prefix like `essentials.` stays in there even
 if `essentials.god` is denied, so it shouldn't be used for checks.
+
+`PermissionInspectionService.diffRolePermissions` compares the allowed and denied nodes of two roles. It compares them as
+they are stored, so it can't tell that a regex in one role covers a normal permission in the other.
+`RoleService.diff` also compares effective weight and attributes, and the directly assigned parents, groups and templates.
 
 Source: `core-common/.../internal/PermissionResolver.kt`, `RolePrecedence.kt`.
 

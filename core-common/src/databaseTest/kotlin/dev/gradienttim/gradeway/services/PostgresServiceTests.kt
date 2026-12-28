@@ -61,3 +61,9 @@ class PostgresWeightLimitTest : WeightLimitContract(PostgresDatabase::createData
 
 @RequiresDocker
 class PostgresLogCommandTest : LogCommandContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresRoleCloneTest : RoleCloneContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class PostgresRoleDiffTest : RoleDiffContract(PostgresDatabase::createDatabaseDriver)

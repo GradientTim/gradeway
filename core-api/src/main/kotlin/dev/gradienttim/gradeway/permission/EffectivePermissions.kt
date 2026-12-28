@@ -33,6 +33,26 @@ class EffectivePermissions(val levels: List<Level>) {
       .toSet()
   }
 
+  /**
+   * The denied permission nodes that aren't overridden by an allowed one.
+   *
+   * Like with [allowed], a node matching several permissions stays in here even if some of them are
+   * allowed.
+   */
+  val denied: Set<PermissionEntity> by lazy {
+    val allowedIds = mutableSetOf<UUID>()
+    levels
+      .flatMap { level ->
+        val remaining = level.denied.filter { it.id !in allowedIds }
+        allowedIds += level.allowed.map { it.id }
+        remaining
+      }
+      .filter {
+        it.type != PermissionEntity.Type.EQUALS || getState(it.value) == PermissionState.DENIED
+      }
+      .toSet()
+  }
+
   fun getState(permission: String): PermissionState =
     levels.firstNotNullOfOrNull { level ->
       level.getState(permission).takeIf { it != PermissionState.NOT_SET }

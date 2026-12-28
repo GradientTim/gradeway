@@ -166,6 +166,23 @@ class JavaApiTest {
     }
 
     @Test
+    void clonesAndComparesRoles() {
+        var role = gradeway.getRoles().create(ACTOR, "role").getOrNull();
+        assertNotNull(role);
+        assertTrue(gradeway.getRolePermissions().setPermission(ACTOR, role, "java.permission").isSuccess());
+
+        var copy = gradeway.getRoles().clone(ACTOR, role, "copy").getOrNull();
+        assertNotNull(copy);
+        assertTrue(gradeway.getPermissions().diffRolePermissions(role, copy).isEmpty());
+        assertTrue(gradeway.getRoles().diff(role, copy).isEmpty());
+
+        assertTrue(gradeway.getRolePermissions().clearPermissions(ACTOR, copy).isSuccess());
+        var diff = gradeway.getPermissions().diffRolePermissions(role, copy);
+        assertEquals("java.permission", diff.getOnlyInFirst().getAllowed().getFirst().getValue());
+        assertTrue(diff.getOnlyInSecond().isEmpty());
+    }
+
+    @Test
     void importsBackups() {
         var result = gradeway.getBackups().importBackup("missing.tar.gz");
 

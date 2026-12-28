@@ -102,6 +102,28 @@ interface PermissionInspectionService {
    */
   fun explainRoleDenial(entity: RoleEntity, permission: String): List<PermissionGrant>
 
+  /**
+   * Compares the effective permissions of two roles.
+   *
+   * @param firstId The UUID of the first role.
+   * @param secondId The UUID of the second role.
+   * @return What only one of the roles has, or `null` if one of them does not exist.
+   * @see diffRolePermissions
+   */
+  fun diffRolePermissions(firstId: UUID, secondId: UUID): PermissionDiff?
+
+  /**
+   * Compares the effective permissions of two roles, including what they inherit.
+   *
+   * Only the stored permission nodes are compared, so a wildcard, prefix, suffix, or regex node of
+   * one role is not recognized as covering a node of the other.
+   *
+   * @param first The first role.
+   * @param second The second role.
+   * @return What only one of the roles has.
+   */
+  fun diffRolePermissions(first: RoleEntity, second: RoleEntity): PermissionDiff
+
   /** A single node on a [PermissionGrant] path. */
   sealed interface GrantSource {
     val id: UUID
@@ -145,4 +167,26 @@ interface PermissionInspectionService {
     val roles: List<PermissionHolder>,
     val players: List<PermissionHolder>,
   )
+
+  /**
+   * The effective permissions that only one of two roles has.
+   *
+   * A permission allowed for one role and denied for the other is part of both sides.
+   */
+  data class PermissionDiff(
+    val onlyInFirst: PermissionEntries,
+    val onlyInSecond: PermissionEntries,
+  ) {
+    val isEmpty: Boolean
+      get() = onlyInFirst.isEmpty && onlyInSecond.isEmpty
+  }
+
+  /** Stored permission nodes by their effect, each sorted by value. */
+  data class PermissionEntries(
+    val allowed: List<PermissionEntity>,
+    val denied: List<PermissionEntity>,
+  ) {
+    val isEmpty: Boolean
+      get() = allowed.isEmpty() && denied.isEmpty()
+  }
 }

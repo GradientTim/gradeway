@@ -24,6 +24,7 @@ import dev.gradienttim.gradeway.extensions.*
 import dev.gradienttim.gradeway.internal.PermissionGrantCollector
 import dev.gradienttim.gradeway.internal.PermissionResolver
 import dev.gradienttim.gradeway.internal.decidingOwnerIds
+import dev.gradienttim.gradeway.permission.EffectivePermissions
 import dev.gradienttim.gradeway.permission.PermissionState
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.loaded
@@ -336,6 +337,27 @@ class CommonPermissionService(
     entity: RoleEntity,
     permission: String,
   ): List<PermissionGrant> = explainRole(entity, permission, PermissionState.DENIED)
+
+  override fun diffRolePermissions(firstId: UUID, secondId: UUID): PermissionDiff? {
+    val first = gradeway.roles.findById(firstId) ?: return null
+    val second = gradeway.roles.findById(secondId) ?: return null
+    return diffRolePermissions(first, second)
+  }
+
+  override fun diffRolePermissions(first: RoleEntity, second: RoleEntity): PermissionDiff {
+    val firstPermissions = gradeway.caches.roleEffectivePermissions.get(first.id)
+    val secondPermissions = gradeway.caches.roleEffectivePermissions.get(second.id)
+    return PermissionDiff(
+      onlyInFirst = firstPermissions - secondPermissions,
+      onlyInSecond = secondPermissions - firstPermissions,
+    )
+  }
+
+  private operator fun EffectivePermissions.minus(other: EffectivePermissions) =
+    PermissionEntries(
+      allowed = (allowed - other.allowed).sortedBy { it.value },
+      denied = (denied - other.denied).sortedBy { it.value },
+    )
 
   private fun explainPlayer(
     player: PlayerEntity,
