@@ -329,4 +329,38 @@ abstract class WeightLimitContract(databaseDriver: () -> Driver) {
     assertContains(context.keys, "gradeway.command.weight.player")
     assertNotNull(gradeway.players.findById(memberId))
   }
+
+  @Test
+  fun `a denied bypass permission does not skip the check`() {
+    gradeway.playerPermissions.setPermission(Actor.System, "moderator", "*", true).orFail()
+    gradeway.playerPermissions
+      .setPermission(Actor.System, "moderator", "gradeway.bypass.weight", false)
+      .orFail()
+
+    assertEquals("weight.role", run("player modify member roles add admin"))
+  }
+
+  @Test
+  fun `players stay protected while their bypass permission is denied`() {
+    createRole("owner")
+    gradeway.rolePermissions.setPermission(Actor.System, "owner", "*", true).orFail()
+    giveRole("member", "owner")
+    gradeway.playerPermissions.setPermission(Actor.System, "member", "*", false).orFail()
+
+    assertEquals("weight.player", run("player modify member permissions unset \"*\""))
+  }
+
+  @Test
+  fun `why tells denied and unset permissions apart`() {
+    val console = Sender(Actor.Console)
+    assertEquals("why.notGranted", run("why member some.node", console))
+
+    gradeway.playerPermissions.setPermission(Actor.System, "member", "some.node", false).orFail()
+    run("why member some.node", console)
+    assertContains(context.keys, "gradeway.command.why.deniedHeader")
+
+    gradeway.playerPermissions.setPermission(Actor.System, "member", "some.node", true).orFail()
+    run("why member some.node", console)
+    assertContains(context.keys, "gradeway.command.why.header")
+  }
 }

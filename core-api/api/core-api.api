@@ -4415,6 +4415,29 @@ public abstract interface class dev/gradienttim/gradeway/notification/Notificati
 	public abstract fun notify (Ldev/gradienttim/gradeway/notification/Notification;)V
 }
 
+public final class dev/gradienttim/gradeway/permission/EffectivePermissions {
+	public fun <init> (Ljava/util/List;)V
+	public final fun getAllowed ()Ljava/util/Set;
+	public final fun getLevels ()Ljava/util/List;
+	public final fun getState (Ljava/lang/String;)Ldev/gradienttim/gradeway/permission/PermissionState;
+}
+
+public final class dev/gradienttim/gradeway/permission/EffectivePermissions$Level {
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;)V
+	public final fun getAllowed ()Ljava/util/Set;
+	public final fun getDenied ()Ljava/util/Set;
+	public final fun getState (Ljava/lang/String;)Ldev/gradienttim/gradeway/permission/PermissionState;
+}
+
+public final class dev/gradienttim/gradeway/permission/PermissionState : java/lang/Enum {
+	public static final field ALLOWED Ldev/gradienttim/gradeway/permission/PermissionState;
+	public static final field DENIED Ldev/gradienttim/gradeway/permission/PermissionState;
+	public static final field NOT_SET Ldev/gradienttim/gradeway/permission/PermissionState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/gradienttim/gradeway/permission/PermissionState;
+	public static fun values ()[Ldev/gradienttim/gradeway/permission/PermissionState;
+}
+
 public abstract interface class dev/gradienttim/gradeway/platform/Caches {
 	public abstract fun getGroupEffectivePermissions ()Lcom/github/benmanes/caffeine/cache/LoadingCache;
 	public abstract fun getGroupPermissions ()Lcom/github/benmanes/caffeine/cache/LoadingCache;
@@ -6733,8 +6756,12 @@ public final class dev/gradienttim/gradeway/services/permission/GroupPermissionS
 }
 
 public abstract interface class dev/gradienttim/gradeway/services/permission/PermissionInspectionService {
+	public abstract fun explainPlayerDenial (Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;)Ljava/util/List;
+	public abstract fun explainPlayerDenial (Ljava/util/UUID;Ljava/lang/String;)Ljava/util/List;
 	public abstract fun explainPlayerPermission (Ldev/gradienttim/gradeway/entity/player/PlayerEntity;Ljava/lang/String;)Ljava/util/List;
 	public abstract fun explainPlayerPermission (Ljava/util/UUID;Ljava/lang/String;)Ljava/util/List;
+	public abstract fun explainRoleDenial (Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;)Ljava/util/List;
+	public abstract fun explainRoleDenial (Ljava/util/UUID;Ljava/lang/String;)Ljava/util/List;
 	public abstract fun explainRolePermission (Ldev/gradienttim/gradeway/entity/role/RoleEntity;Ljava/lang/String;)Ljava/util/List;
 	public abstract fun explainRolePermission (Ljava/util/UUID;Ljava/lang/String;)Ljava/util/List;
 	public abstract fun findPermissionHolders (Ljava/lang/String;)Ldev/gradienttim/gradeway/services/permission/PermissionInspectionService$PermissionHolders;
@@ -7127,6 +7154,9 @@ public abstract interface class dev/gradienttim/gradeway/services/shared/SharedP
 	public abstract fun clearPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/Object;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun clearPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/lang/String;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
 	public abstract fun clearPermissions (Ldev/gradienttim/gradeway/audit/Actor;Ljava/util/UUID;)Ldev/gradienttim/gradeway/utilities/result/GradewayResult;
+	public abstract fun getEffectivePermissionState (Ljava/lang/Object;Ljava/lang/String;)Ldev/gradienttim/gradeway/permission/PermissionState;
+	public abstract fun getEffectivePermissionState (Ljava/lang/String;Ljava/lang/String;)Ldev/gradienttim/gradeway/permission/PermissionState;
+	public abstract fun getEffectivePermissionState (Ljava/util/UUID;Ljava/lang/String;)Ldev/gradienttim/gradeway/permission/PermissionState;
 	public abstract fun getEffectivePermissions (Ljava/lang/Object;)Ljava/util/Set;
 	public abstract fun getEffectivePermissions (Ljava/lang/String;)Ljava/util/Set;
 	public abstract fun getEffectivePermissions (Ljava/util/UUID;)Ljava/util/Set;

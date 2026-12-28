@@ -17,6 +17,8 @@ class CommonLogServiceTest : CommonLogServiceContract(::TestDatabaseDriver)
 
 class CommonPermissionInspectorTest : CommonPermissionInspectorContract(::TestDatabaseDriver)
 
+class CommonDeniedPermissionTest : CommonDeniedPermissionContract(::TestDatabaseDriver)
+
 class CommonPermissionServiceCacheTest : CommonPermissionServiceCacheContract(::TestDatabaseDriver)
 
 class CommonPermissionServiceTest : CommonPermissionServiceContract(::TestDatabaseDriver)

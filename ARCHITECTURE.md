@@ -93,7 +93,8 @@ effective weight of what they want to change:
 - They can't manage themselves, or change anything that also affects them or something they can't manage, such as a
   parent role, group, template or permission.
 - `*`, `gradeway.*` and `gradeway.bypass.weight` skip the check. Limited players can't grant these permissions, or manage
-  roles, groups and players that have them, whatever their weight.
+  roles, groups and players that have them, whatever their weight and even if they are currently denied by another entry.
+- Denying `gradeway.bypass.weight` puts a player back under the limit, even if they have `*`.
 - Backup imports and migrations can change everything, so they need one of these permissions.
 
 The limit is part of the commands, not the services: the console and API calls from other plugins aren't limited.
@@ -102,15 +103,23 @@ Source: `core-common/.../commands/extensions/WeightLimit.kt`.
 
 ## Effective permission resolution
 
-`RolePermissionService.getEffectivePermissions` and `PlayerPermissionService.getEffectivePermissions` compute the full,
-flattened permission set:
+A permission is **allowed** (`true`), **denied** (`false`) or **not set**. The closest entry that matches it wins:
 
-- **Effective role permissions**: the role's own enabled permissions, plus permissions from its assigned permission
-  templates, plus permissions from every group it belongs to, plus permissions inherited from its parent roles –
-  recursively.
-- **Effective player permissions**: the player's own enabled permissions, plus permissions from their assigned
-  templates, plus the effective permissions of every *active* role assigned to them (active meaning not paused and not
-  expired). Each role's effective permissions already fold in its groups and parent chain as described above.
+1. The player
+2. Their *active* roles (not paused and not expired), by effective weight, highest first
+3. The parents of those roles, again by effective weight, then their parents, and so on
+
+Permissions from templates and groups count for the player or role they belong to, so they are on the same level. Roles
+with the same weight share a level too. If a level has both a matching allow and a matching deny, the deny wins, no matter
+how specific the entries are. Templates can only allow permissions.
+
+For a role, the role itself comes first, followed by its parents in the same order.
+
+`getEffectivePermissionState` returns one of the three states and `hasEffectivePermission` is `true` for allowed
+permissions only. `getEffectivePermissions` returns the allowed nodes, but a prefix like `essentials.` stays in there even
+if `essentials.god` is denied, so it shouldn't be used for checks.
+
+Source: `core-common/.../internal/PermissionResolver.kt`, `RolePrecedence.kt`.
 
 Results are cached per entity (`gradeway.caches.*EffectivePermissions`) and invalidated on any change to a player, role,
 group, permission, or template - see `CommonCaches.invalidatePermissionsFor`.

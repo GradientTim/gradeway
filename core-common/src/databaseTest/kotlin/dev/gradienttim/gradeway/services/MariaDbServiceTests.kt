@@ -26,6 +26,10 @@ class MariaDbPermissionInspectorTest :
   CommonPermissionInspectorContract(MariaDbDatabase::createDatabaseDriver)
 
 @RequiresDocker
+class MariaDbDeniedPermissionTest :
+  CommonDeniedPermissionContract(MariaDbDatabase::createDatabaseDriver)
+
+@RequiresDocker
 class MariaDbPermissionServiceCacheTest :
   CommonPermissionServiceCacheContract(MariaDbDatabase::createDatabaseDriver)
 

@@ -16,6 +16,7 @@ import dev.gradienttim.gradeway.entity.player.toApi
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.messaging.payloads.PlayerPermissionChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.PlayerPermissionsClearedPayload
+import dev.gradienttim.gradeway.permission.EffectivePermissions
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.playerPermissionQuery
 import dev.gradienttim.gradeway.services.permission.PlayerPermissionService
@@ -27,7 +28,7 @@ class CommonPlayerPermissionService(
 ) :
   CommonEntityPermissionService<PlayerEntity, PlayerPermissionEntity>(gradeway),
   PlayerPermissionService {
-  override val effectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
+  override val effectivePermissions: LoadingCache<UUID, EffectivePermissions>
     get() = gradeway.caches.playerEffectivePermissions
 
   override fun query(): Query<PlayerPermissionEntity> = gradeway.playerPermissionQuery()

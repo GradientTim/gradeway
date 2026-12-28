@@ -11,9 +11,10 @@ import java.util.*
 
 /**
  * Read-only service answering questions about *effective* permissions: why an entity has a
- * permission ("why") and which entities have it ("who can"). Both follow exactly the same rules as
- * effective permission resolution: own enabled permissions, linked permission templates, active
- * (not paused, not expired) player roles, role groups, and role parents.
+ * permission or not ("why") and which entities have it ("who can"). Both follow exactly the same
+ * rules as effective permission resolution: own permissions, linked permission templates, active
+ * (not paused, not expired) player roles, role groups, and role parents. Entries that are
+ * overridden by a closer one are left out.
  */
 interface PermissionInspectionService {
   /**
@@ -63,6 +64,44 @@ interface PermissionInspectionService {
    */
   fun findPermissionHolders(permission: String): PermissionHolders
 
+  /**
+   * Explains why a permission is denied for a player.
+   *
+   * @param id The UUID of the player.
+   * @param permission The permission being checked, e.g. `essentials.god`.
+   * @return Every path to an entry denying the permission, shortest first. Empty if the player does
+   *   not exist, has the permission, or it is just not set.
+   */
+  fun explainPlayerDenial(id: UUID, permission: String): List<PermissionGrant>
+
+  /**
+   * Explains why a permission is denied for a player.
+   *
+   * @param entity The player entity.
+   * @param permission The permission being checked.
+   * @return Every path to an entry denying the permission, shortest first.
+   */
+  fun explainPlayerDenial(entity: PlayerEntity, permission: String): List<PermissionGrant>
+
+  /**
+   * Explains why a permission is denied for a role.
+   *
+   * @param id The UUID of the role.
+   * @param permission The permission being checked.
+   * @return Every path to an entry denying the permission, shortest first. Empty if the role does
+   *   not exist, has the permission, or it is just not set.
+   */
+  fun explainRoleDenial(id: UUID, permission: String): List<PermissionGrant>
+
+  /**
+   * Explains why a permission is denied for a role.
+   *
+   * @param entity The role entity.
+   * @param permission The permission being checked.
+   * @return Every path to an entry denying the permission, shortest first.
+   */
+  fun explainRoleDenial(entity: RoleEntity, permission: String): List<PermissionGrant>
+
   /** A single node on a [PermissionGrant] path. */
   sealed interface GrantSource {
     val id: UUID
@@ -78,7 +117,7 @@ interface PermissionInspectionService {
   }
 
   /**
-   * One way an entity obtains a permission.
+   * One way an entity obtains a permission, or is denied it.
    *
    * @property path The chain from the inspected entity (first) to the entity or template that holds
    *   the matching permission node (last), e.g. `Steve -> VIP -> Member -> basic-cmds`.

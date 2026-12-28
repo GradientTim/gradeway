@@ -15,10 +15,13 @@ import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload
 import dev.gradienttim.gradeway.messaging.payloads.EventPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
+import dev.gradienttim.gradeway.messaging.payloads.PlayerPermissionChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.RolePermissionsClearedPayload
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.utilities.result.getOrElse
 import java.util.*
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.*
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
@@ -192,11 +195,44 @@ abstract class CommonPermissionServiceCacheContract(databaseDriver: () -> Driver
     val player = createPlayerWithRole(role)
 
     assertTrue(
-      gradeway.caches.playerEffectivePermissions.get(player.id).any { it.value == permission },
+      gradeway.caches.playerEffectivePermissions.get(player.id).allowed.any {
+        it.value == permission
+      },
     )
 
     gradeway.rolePermissions.clearPermissions(Actor.System, role).getOrElse { error(it.toString()) }
 
-    assertTrue(gradeway.caches.playerEffectivePermissions.get(player.id).isEmpty())
+    assertTrue(gradeway.caches.playerEffectivePermissions.get(player.id).allowed.isEmpty())
+  }
+
+  @Test
+  fun `a permission check on another thread during a change does not cache the old state`() {
+    val permission = "gradeway.test.concurrent"
+    val player = createPlayerWithRole(createRoleWithPermission("*"))
+    val otherThread = Executors.newSingleThreadExecutor()
+    // Like Paper, which checks permissions on another thread to send the command list again.
+    gradeway.messaging.subscribe { payload ->
+      if (payload is PlayerPermissionChangedPayload) {
+        otherThread
+          .submit { gradeway.playerPermissions.hasEffectivePermission(player, permission) }
+          .get(10, TimeUnit.SECONDS)
+      }
+    }
+
+    try {
+      assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
+
+      gradeway.playerPermissions.setPermission(Actor.System, player, permission, false).getOrElse {
+        error(it.toString())
+      }
+      assertFalse(gradeway.playerPermissions.hasEffectivePermission(player, permission))
+
+      gradeway.playerPermissions.unsetPermission(Actor.System, player, permission).getOrElse {
+        error(it.toString())
+      }
+      assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
+    } finally {
+      otherThread.shutdownNow()
+    }
   }
 }

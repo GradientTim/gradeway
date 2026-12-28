@@ -25,7 +25,11 @@ import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
 import dev.gradienttim.gradeway.entity.role.toApi
+import dev.gradienttim.gradeway.internal.PermissionResolver
+import dev.gradienttim.gradeway.internal.activeRoles
+import dev.gradienttim.gradeway.internal.roleLevels
 import dev.gradienttim.gradeway.messaging.payloads.*
+import dev.gradienttim.gradeway.permission.EffectivePermissions
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.reference.AttributeReference
 import dev.gradienttim.gradeway.utilities.result.onFailure
@@ -35,6 +39,8 @@ import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
+  private val permissionResolver = PermissionResolver(gradeway)
+
   override val suggestions = CommonSuggestionIndex(gradeway)
 
   override val roles =
@@ -128,9 +134,9 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         CacheConstants.ENTITY_EFFECTIVE_PERMISSIONS_WRITE_DURATION,
         TimeUnit.MINUTES,
       )
-      .build<UUID, Set<PermissionEntity>> { id ->
+      .build<UUID, EffectivePermissions> { id ->
         transaction(gradeway.database) {
-          resolveEffectiveRolePermissions(roles.get(id))
+          permissionResolver.resolve(roles.get(id))
         }
       }
 
@@ -141,9 +147,9 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         CacheConstants.ENTITY_EFFECTIVE_PERMISSIONS_WRITE_DURATION,
         TimeUnit.MINUTES,
       )
-      .build<UUID, Set<PermissionEntity>> { id ->
+      .build<UUID, EffectivePermissions> { id ->
         transaction(gradeway.database) {
-          resolveEffectiveGroupPermissions(groups.get(id))
+          permissionResolver.resolve(groups.get(id))
         }
       }
 
@@ -154,7 +160,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
         CacheConstants.ENTITY_EFFECTIVE_PERMISSIONS_WRITE_DURATION,
         TimeUnit.MINUTES,
       )
-      .build<UUID, Set<PermissionEntity>> { id ->
+      .build<UUID, EffectivePermissions> { id ->
         transaction(gradeway.database) {
           resolveEffectivePlayerPermissions(players.get(id))
         }
@@ -166,7 +172,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
       .expireAfterWrite(CacheConstants.ENTITY_EFFECTIVE_ATTRIBUTES_WRITE_DURATION, TimeUnit.MINUTES)
       .build<UUID, Map<Key, RoleAttributeEntity>> { id ->
         transaction(gradeway.database) {
-          resolveEffectiveAttributes(rolesInPrecedenceOrder(listOf(roles.get(id))))
+          resolveEffectiveAttributes(gradeway.roleLevels(listOf(roles.get(id))).flatten())
         }
       }
 
@@ -177,14 +183,9 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
       .build<UUID, Map<Key, SharedAttributeEntity>> { id ->
         transaction(gradeway.database) {
           val player = players.get(id)
-          val activeRoles =
-            player.roles
-              .loaded()
-              .filter {
-                it.pausedAt == null && (it.untilAt == null || it.untilAt!! > gradeway.now())
-              }
-              .map { it.role }
-          resolveEffectiveAttributes(listOf(player) + rolesInPrecedenceOrder(activeRoles))
+          resolveEffectiveAttributes(
+            listOf(player) + gradeway.roleLevels(player.activeRoles(gradeway)).flatten(),
+          )
         }
       }
 
@@ -192,8 +193,27 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
   // invalidates it.
   init {
     gradeway.messaging.subscribe { payload ->
+      invalidateRoleWeightsFor(payload)
       invalidatePermissionsFor(payload)
       invalidateAttributesFor(payload)
+    }
+  }
+
+  /**
+   * Weights decide which role wins, so they have to be gone before the caches built from them.
+   * Otherwise a permission check in between would cache the old order again.
+   */
+  private fun invalidateRoleWeightsFor(payload: MessagingPayload) {
+    when (payload) {
+      is RoleChangedPayload,
+      is GroupChangedPayload,
+      is GroupRoleChangedPayload,
+      is CacheFlushPayload -> {
+        roles.invalidateAll()
+        roleEffectiveWeights.invalidateAll()
+      }
+
+      else -> Unit
     }
   }
 
@@ -320,61 +340,12 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
     }
 
     val activeRoleWeight =
-      player.roles
-        .loaded()
-        .filter { it.pausedAt == null && (it.untilAt == null || it.untilAt!! > gradeway.now()) }
-        .maxOfOrNull { playerRoleEntity -> resolveEffectiveRoleWeight(playerRoleEntity.role) }
+      player.activeRoles(gradeway).maxOfOrNull { role -> resolveEffectiveRoleWeight(role) }
 
     return activeRoleWeight ?: DEFAULT_WEIGHT
   }
 
-  private fun resolveEffectiveGroupPermissions(group: GroupEntity): Set<PermissionEntity> {
-    val ownPermissions = group.permissions.loaded().filter { it.isEnabled }.map { it.permission }
-    val templatePermissions =
-      group.permissionTemplates.loaded().flatMap { groupPermissionTemplate ->
-        groupPermissionTemplate.permissionTemplate.permissions.loaded().map { templatePermission ->
-          templatePermission.permission
-        }
-      }
-    return (ownPermissions + templatePermissions).toSet()
-  }
-
-  private fun resolveEffectiveRolePermissions(
-    role: RoleEntity,
-    visitedRoleIds: MutableSet<UUID> = mutableSetOf(),
-  ): Set<PermissionEntity> {
-    if (!visitedRoleIds.add(role.id)) {
-      return emptySet()
-    }
-
-    val ownPermissions = role.permissions.loaded().filter { it.isEnabled }.map { it.permission }
-    val templatePermissions =
-      role.permissionTemplates.loaded().flatMap { rolePermissionTemplate ->
-        rolePermissionTemplate.permissionTemplate.permissions.loaded().map { templatePermission ->
-          templatePermission.permission
-        }
-      }
-    val groupPermissions =
-      role.groups.loaded().flatMap { roleGroupEntity ->
-        resolveEffectiveGroupPermissions(roleGroupEntity.group)
-      }
-    val parentPermissions =
-      role.parents.loaded().flatMap { roleParentEntity ->
-        resolveEffectiveRolePermissions(roleParentEntity.parent, visitedRoleIds)
-      }
-
-    return (ownPermissions + templatePermissions + groupPermissions + parentPermissions).toSet()
-  }
-
-  private fun resolveEffectivePlayerPermissions(player: PlayerEntity): Set<PermissionEntity> {
-    val ownPermissions = player.permissions.loaded().filter { it.isEnabled }.map { it.permission }
-    val templatePermissions =
-      player.permissionTemplates.loaded().flatMap { playerPermissionTemplate ->
-        playerPermissionTemplate.permissionTemplate.permissions.loaded().map { templatePermission ->
-          templatePermission.permission
-        }
-      }
-
+  private fun resolveEffectivePlayerPermissions(player: PlayerEntity): EffectivePermissions {
     val hasExpiredRoles =
       player.roles.loaded().any {
         it.pausedAt == null && it.untilAt != null && it.untilAt!! <= gradeway.now()
@@ -382,14 +353,7 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
     if (hasExpiredRoles) {
       scheduleExpiredRoleCleanup(player)
     }
-
-    val activeRolePermissions =
-      player.roles
-        .loaded()
-        .filter { it.pausedAt == null && (it.untilAt == null || it.untilAt!! > gradeway.now()) }
-        .flatMap { playerRoleEntity -> resolveEffectiveRolePermissions(playerRoleEntity.role) }
-
-    return (ownPermissions + templatePermissions + activeRolePermissions).toSet()
+    return permissionResolver.resolve(player)
   }
 
   /**
@@ -399,29 +363,6 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
     sources: List<AttributeReference<out TAttributeEntity>>,
   ): Map<Key, TAttributeEntity> = buildMap {
     sources.forEach { source -> source.attributes.loaded().forEach { putIfAbsent(it.key, it) } }
-  }
-
-  /**
-   * Orders [roots] and their ancestors breadth-first: every role of one level comes before any of
-   * its parents, and each level is sorted by effective weight (highest first, ties by name). A role
-   * reachable through several paths keeps only its earliest position, which also stops parent
-   * cycles.
-   */
-  private fun rolesInPrecedenceOrder(roots: List<RoleEntity>): List<RoleEntity> {
-    val visited = mutableSetOf<UUID>()
-    val ordered = mutableListOf<RoleEntity>()
-    var level = roots
-    while (level.isNotEmpty()) {
-      val current =
-        level
-          .filter { visited.add(it.id) }
-          .sortedWith(
-            compareByDescending<RoleEntity> { roleEffectiveWeights.get(it.id) }.thenBy { it.name },
-          )
-      ordered += current
-      level = current.flatMap { role -> role.parents.loaded().map { it.parent } }
-    }
-    return ordered
   }
 
   /**

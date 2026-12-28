@@ -16,6 +16,7 @@ import dev.gradienttim.gradeway.managers.BackupManager;
 import dev.gradienttim.gradeway.messaging.MessagingBroker;
 import dev.gradienttim.gradeway.messaging.payloads.CacheFlushPayload;
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload;
+import dev.gradienttim.gradeway.permission.PermissionState;
 import dev.gradienttim.gradeway.query.fields.PlayerFields;
 import dev.gradienttim.gradeway.query.fields.PlayerRoleFields;
 import dev.gradienttim.gradeway.query.option.WhereOperator;
@@ -146,6 +147,18 @@ class JavaApiTest {
         assertTrue(gradeway.getPlayers().addRole(ACTOR, player, role).isSuccess());
         assertTrue(gradeway.getGroups().query().limit(5).items().join().isEmpty());
         assertTrue(player.getRoles().where(PlayerRoleFields.roleId, role.getId()).exists().join());
+    }
+
+    @Test
+    void checksDeniedPermissions() {
+        var role = gradeway.getRoles().create(ACTOR, "role").getOrNull();
+        assertNotNull(role);
+        assertTrue(gradeway.getRolePermissions().setPermission(ACTOR, role, "java.permission", false).isSuccess());
+
+        assertSame(
+            PermissionState.DENIED,
+            gradeway.getRolePermissions().getEffectivePermissionState(role, "java.permission"));
+        assertEquals(1, gradeway.getPermissions().explainRoleDenial(role, "java.permission").size());
     }
 
     @Test

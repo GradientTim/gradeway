@@ -24,8 +24,12 @@ interface MessagingManager : Loadable, Unloadable, Reloadable, Enableable, Disab
    * If messaging is disabled or the broker is not currently connected, this method has no effect
    * and returns `false` rather than throwing, consistent with messaging being an optional feature.
    *
+   * Inside a database transaction, the payload is held back until the transaction is committed and
+   * dropped if it is rolled back.
+   *
    * @param payload The payload describing the change to synchronize.
-   * @return `true` if the payload was successfully handed off to the broker, `false` otherwise.
+   * @return `true` if the payload was successfully handed off to the broker or is held back for it,
+   *   `false` otherwise.
    */
   fun publish(payload: MessagingPayload): Boolean
 

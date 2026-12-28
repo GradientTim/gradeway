@@ -53,7 +53,7 @@ class GroupRow(id: EntityID<UUID>) : UUIDEntity(id) {
   var updatedAt by GroupsTable.updatedAt
 
   override fun flush(batch: EntityBatchUpdate?): Boolean {
-    updatedAt = Instant.now()
+    if (writeValues.isNotEmpty()) updatedAt = Instant.now()
     return super.flush(batch)
   }
 }

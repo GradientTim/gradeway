@@ -11,6 +11,6 @@ import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 /**
  * Manages the permissions of groups.
  *
- * The effective permissions of a group are its own enabled permissions plus those of its templates.
+ * The effective permissions of a group are its own permissions plus those of its templates.
  */
 interface GroupPermissionService : SharedPermissionService<GroupEntity, GroupPermissionEntity>

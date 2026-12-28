@@ -26,6 +26,10 @@ class PostgresPermissionInspectorTest :
   CommonPermissionInspectorContract(PostgresDatabase::createDatabaseDriver)
 
 @RequiresDocker
+class PostgresDeniedPermissionTest :
+  CommonDeniedPermissionContract(PostgresDatabase::createDatabaseDriver)
+
+@RequiresDocker
 class PostgresPermissionServiceCacheTest :
   CommonPermissionServiceCacheContract(PostgresDatabase::createDatabaseDriver)
 

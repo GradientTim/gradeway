@@ -4,12 +4,13 @@ Copyright (c) 2026 GradientTim
 */
 package dev.gradienttim.gradeway.internal
 
-import dev.gradienttim.gradeway.Gradeway
+import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.entity.SharedPermissionEntity
 import dev.gradienttim.gradeway.entity.SharedPermissionTemplateEntity
-import dev.gradienttim.gradeway.entity.group.GroupEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
+import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
+import dev.gradienttim.gradeway.permission.PermissionState
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.reference.PermissionReference
 import dev.gradienttim.gradeway.reference.PermissionTemplateReference
@@ -17,9 +18,16 @@ import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.
 import dev.gradienttim.gradeway.services.permission.PermissionInspectionService.PermissionGrant
 import java.util.*
 
+/**
+ * Collects the paths to every entry that allows or denies a permission, depending on [state].
+ *
+ * @property ownerIds The player and roles whose entries count, see [decidingOwnerIds].
+ */
 internal class PermissionGrantCollector(
   private val permission: String,
-  private val gradeway: Gradeway<*>,
+  private val state: PermissionState,
+  private val ownerIds: Set<UUID>,
+  private val gradeway: CommonGradeway<*>,
 ) {
   private val grants = mutableListOf<PermissionGrant>()
 
@@ -28,54 +36,58 @@ internal class PermissionGrantCollector(
       .distinctBy { grant -> grant.path.map { it.id } to grant.permission.id }
       .sortedBy { it.path.size }
 
-  fun collectOwn(path: List<GrantSource>, entity: PermissionReference<out SharedPermissionEntity>) {
-    entity.permissions
-      .loaded()
-      .filter { it.isEnabled }
-      .map { it.permission }
-      .filter { it.validatePermission(permission) }
-      .forEach { add(path, it) }
-  }
-
-  fun collectTemplates(
-    path: List<GrantSource>,
-    entity: PermissionTemplateReference<out SharedPermissionTemplateEntity>,
-  ) {
-    entity.permissionTemplates.loaded().forEach { link ->
-      val template = link.permissionTemplate
-      val templatePath = path + GrantSource.Template(template.id, template.name)
-      template.permissions
-        .loaded()
-        .map { it.permission }
-        .filter { it.validatePermission(permission) }
-        .forEach { add(templatePath, it) }
+  fun collectPlayer(player: PlayerEntity) {
+    val path = listOf(GrantSource.Player(player.id, player.name))
+    if (player.id in ownerIds) {
+      collectEntries(path, player)
     }
-  }
-
-  fun collectGroup(path: List<GrantSource>, group: GroupEntity) {
-    val groupPath = path + GrantSource.Group(group.id, group.name)
-    collectOwn(groupPath, group)
-    collectTemplates(groupPath, group)
+    player.activeRoles(gradeway).forEach { collectRole(path, it, emptySet()) }
   }
 
   fun collectRole(path: List<GrantSource>, role: RoleEntity, ancestors: Set<UUID>) {
     val roleId = role.id
-    if (roleId in ancestors || grants.size >= MAX_GRANTS) {
-      return
-    }
-    if (!gradeway.rolePermissions.hasEffectivePermission(roleId, permission)) {
+    if (roleId in ancestors || grants.size >= MAX_GRANTS || !leadsToEntry(roleId)) {
       return
     }
 
     val rolePath = path + GrantSource.Role(roleId, role.name)
-    collectOwn(rolePath, role)
-    collectTemplates(rolePath, role)
-    role.groups.loaded().forEach { collectGroup(rolePath, it.group) }
+    if (roleId in ownerIds) {
+      collectEntries(rolePath, role)
+      role.groups.loaded().forEach {
+        val group = it.group
+        collectEntries(rolePath + GrantSource.Group(group.id, group.name), group)
+      }
+    }
     role.parents.loaded().forEach { collectRole(rolePath, it.parent, ancestors + roleId) }
   }
 
+  private fun leadsToEntry(roleId: UUID): Boolean =
+    gradeway.caches.roleEffectivePermissions.get(roleId).levels.any { level ->
+      val entries = if (state == PermissionState.DENIED) level.denied else level.allowed
+      entries.any { it.validatePermission(permission) }
+    }
+
+  private fun <TEntity> collectEntries(path: List<GrantSource>, entity: TEntity)
+    where
+      TEntity : PermissionReference<out SharedPermissionEntity>,
+      TEntity : PermissionTemplateReference<out SharedPermissionTemplateEntity> {
+    val isAllowed = state == PermissionState.ALLOWED
+    entity.permissions
+      .loaded()
+      .filter { it.isEnabled == isAllowed }
+      .forEach { add(path, it.permission) }
+
+    // Templates can only allow permissions.
+    if (!isAllowed) return
+    entity.permissionTemplates.loaded().forEach { link ->
+      val template = link.permissionTemplate
+      val templatePath = path + GrantSource.Template(template.id, template.name)
+      template.permissions.loaded().forEach { add(templatePath, it.permission) }
+    }
+  }
+
   private fun add(path: List<GrantSource>, permissionEntity: PermissionEntity) {
-    if (grants.size < MAX_GRANTS) {
+    if (grants.size < MAX_GRANTS && permissionEntity.validatePermission(permission)) {
       grants += PermissionGrant(path, permissionEntity)
     }
   }

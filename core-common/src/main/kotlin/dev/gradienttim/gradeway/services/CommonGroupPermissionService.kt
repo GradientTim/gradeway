@@ -16,6 +16,7 @@ import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.messaging.payloads.GroupPermissionChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.GroupPermissionsClearedPayload
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
+import dev.gradienttim.gradeway.permission.EffectivePermissions
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.groupPermissionQuery
 import dev.gradienttim.gradeway.services.permission.GroupPermissionService
@@ -27,7 +28,7 @@ class CommonGroupPermissionService(
 ) :
   CommonEntityPermissionService<GroupEntity, GroupPermissionEntity>(gradeway),
   GroupPermissionService {
-  override val effectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
+  override val effectivePermissions: LoadingCache<UUID, EffectivePermissions>
     get() = gradeway.caches.groupEffectivePermissions
 
   override fun query(): Query<GroupPermissionEntity> = gradeway.groupPermissionQuery()
