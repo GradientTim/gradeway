@@ -27,7 +27,7 @@ dependencies {
   implementation(libs.hikaricp)
 
   testImplementation(kotlin("test"))
-  testImplementation("com.h2database:h2:2.5.252")
+  testImplementation("com.h2database:h2:2.6.260")
   testImplementation("org.xerial:sqlite-jdbc:3.55.0.0")
 }
 
