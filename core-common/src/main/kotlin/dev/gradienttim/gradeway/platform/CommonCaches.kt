@@ -35,6 +35,7 @@ import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.reference.AttributeReference
 import dev.gradienttim.gradeway.utilities.result.onFailure
 import java.time.Duration
+import java.time.Instant
 import java.util.*
 import java.util.concurrent.TimeUnit
 import net.kyori.adventure.key.Key
@@ -122,7 +123,14 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
   override val playerEffectiveWeights =
     Caffeine.newBuilder()
       .maximumSize(CacheConstants.ENTITY_EFFECTIVE_WEIGHT_MAX_SIZE)
-      .expireAfterWrite(CacheConstants.ENTITY_EFFECTIVE_WEIGHT_WRITE_DURATION, TimeUnit.MINUTES)
+      .expireAfter(
+        Expiry.writing<UUID, Int> { playerId, _ ->
+          cacheDuration(
+            CacheConstants.ENTITY_EFFECTIVE_WEIGHT_WRITE_DURATION,
+            nextRoleExpiry(playerId),
+          )
+        },
+      )
       .build<UUID, Int> { id ->
         transaction(gradeway.database) {
           resolveEffectivePlayerWeight(players.get(id))
@@ -159,7 +167,13 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
     Caffeine.newBuilder()
       .maximumSize(CacheConstants.ENTITY_EFFECTIVE_PERMISSIONS_MAX_SIZE)
       .expireAfter(
-        Expiry.writing<UUID, EffectivePermissions> { _, permissions -> cacheDuration(permissions) },
+        Expiry.writing<UUID, EffectivePermissions> { playerId, permissions ->
+          cacheDuration(
+            CacheConstants.ENTITY_EFFECTIVE_PERMISSIONS_WRITE_DURATION,
+            permissions.validUntil,
+            nextRoleExpiry(playerId),
+          )
+        },
       )
       .build<UUID, EffectivePermissions> { id ->
         transaction(gradeway.database) {
@@ -180,7 +194,14 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
   override val playerEffectiveAttributes =
     Caffeine.newBuilder()
       .maximumSize(CacheConstants.ENTITY_EFFECTIVE_ATTRIBUTES_MAX_SIZE)
-      .expireAfterWrite(CacheConstants.ENTITY_EFFECTIVE_ATTRIBUTES_WRITE_DURATION, TimeUnit.MINUTES)
+      .expireAfter(
+        Expiry.writing<UUID, Map<Key, SharedAttributeEntity>> { playerId, _ ->
+          cacheDuration(
+            CacheConstants.ENTITY_EFFECTIVE_ATTRIBUTES_WRITE_DURATION,
+            nextRoleExpiry(playerId),
+          )
+        },
+      )
       .build<UUID, Map<Key, SharedAttributeEntity>> { id ->
         transaction(gradeway.database) {
           val player = players.get(id)
@@ -346,11 +367,27 @@ class CommonCaches(val gradeway: CommonGradeway<*>) : Caches {
     return activeRoleWeight ?: DEFAULT_WEIGHT
   }
 
-  /** Drops the entry once a temporary permission expires, so it stops working right away. */
-  private fun cacheDuration(permissions: EffectivePermissions): Duration {
-    val maximum = Duration.ofMinutes(CacheConstants.ENTITY_EFFECTIVE_PERMISSIONS_WRITE_DURATION)
-    val validUntil = permissions.validUntil ?: return maximum
-    return Duration.between(gradeway.now(), validUntil).coerceIn(Duration.ZERO, maximum)
+  /** Drops the entry at the first of [expiries], so nothing in it is used after it expired. */
+  private fun cacheDuration(maximumMinutes: Long, vararg expiries: Instant?): Duration {
+    val maximum = Duration.ofMinutes(maximumMinutes)
+    val nextExpiry = expiries.filterNotNull().minOrNull() ?: return maximum
+    return Duration.between(gradeway.now(), nextExpiry).coerceIn(Duration.ZERO, maximum)
+  }
+
+  /**
+   * Roles that already expired are left out, as they would keep the player from being cached until
+   * they are removed.
+   */
+  private fun nextRoleExpiry(playerId: UUID): Instant? {
+    val now = gradeway.now()
+    return players
+      .get(playerId)
+      .roles
+      .loaded()
+      .filter { it.pausedAt == null }
+      .mapNotNull { it.untilAt }
+      .filter { it > now }
+      .minOrNull()
   }
 
   private fun resolveEffectivePlayerPermissions(player: PlayerEntity): EffectivePermissions {

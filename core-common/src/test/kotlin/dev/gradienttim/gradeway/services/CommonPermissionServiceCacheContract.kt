@@ -6,6 +6,7 @@ package dev.gradienttim.gradeway.services
 
 import dev.gradienttim.gradeway.CommonGradeway
 import dev.gradienttim.gradeway.TestPlatformConfig
+import dev.gradienttim.gradeway.attribute.Attribute
 import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.createTestGradeway
 import dev.gradienttim.gradeway.disposeTestGradeway
@@ -19,10 +20,12 @@ import dev.gradienttim.gradeway.messaging.payloads.PlayerPermissionChangedPayloa
 import dev.gradienttim.gradeway.messaging.payloads.RolePermissionsClearedPayload
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.utilities.result.getOrElse
+import java.time.Duration
 import java.util.*
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.*
+import net.kyori.adventure.key.Key
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 abstract class CommonPermissionServiceCacheContract(databaseDriver: () -> Driver) {
@@ -203,6 +206,35 @@ abstract class CommonPermissionServiceCacheContract(databaseDriver: () -> Driver
     gradeway.rolePermissions.clearPermissions(Actor.System, role).getOrElse { error(it.toString()) }
 
     assertTrue(gradeway.caches.playerEffectivePermissions.get(player.id).allowed.isEmpty())
+  }
+
+  @Test
+  fun `cached permissions, weight and attributes of a role stop applying once it expires`() {
+    val permission = "gradeway.test.expiry"
+    val key = Key.key("chat", "prefix")
+    val role = createRoleWithPermission(permission)
+    gradeway.roles.setWeight(Actor.System, role, 50).getOrElse { error(it.toString()) }
+    gradeway.roleAttributes
+      .addAttribute(Actor.System, role, Attribute.ofString(key, "VIP"))
+      .getOrElse { error(it.toString()) }
+    val player = createPlayerWithRole(role)
+    val until = gradeway.now().plusSeconds(3)
+    gradeway.players.setRoleUntilAt(Actor.System, player, role, until).getOrElse {
+      error(it.toString())
+    }
+
+    assertContains(gradeway.caches.playerEffectiveAttributes.get(player.id), key)
+    assertEquals(50, gradeway.players.getEffectiveWeight(player))
+    assertTrue(gradeway.playerPermissions.hasEffectivePermission(player, permission))
+    assertNotNull(gradeway.caches.playerEffectivePermissions.getIfPresent(player.id))
+
+    val remaining = Duration.between(gradeway.now(), until).plusMillis(100)
+    Thread.sleep(remaining.coerceAtLeast(Duration.ZERO))
+
+    // The permissions come last, since resolving them also removes the expired role.
+    assertFalse(key in gradeway.caches.playerEffectiveAttributes.get(player.id))
+    assertEquals(0, gradeway.players.getEffectiveWeight(player))
+    assertFalse(gradeway.playerPermissions.hasEffectivePermission(player, permission))
   }
 
   @Test

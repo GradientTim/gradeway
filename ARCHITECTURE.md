@@ -130,5 +130,5 @@ Source: `core-common/.../internal/PermissionResolver.kt`, `RolePrecedence.kt`.
 
 Results are cached per entity (`gradeway.caches.*EffectivePermissions`) and invalidated on any change to a player, role,
 group, permission, or template - see `CommonCaches.invalidatePermissionsFor`. A player's entry is also dropped as soon as
-their next temporary permission expires, so it stops working right away. The expired permission itself is deleted by the
-same task that removes expired roles, which runs every minute.
+their next temporary permission or role expires, so it stops working right away. The same goes for their cached weight and
+attributes. The expired permission or role itself is deleted by a task that runs every minute.
