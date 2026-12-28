@@ -41,30 +41,9 @@ data class AuditNotification(
   val summary: String
     get() = "$actorLabel $action ${target.type} ($targetLabel)"
 
-  /**
-   * The fields that differ between [before] and [after], in snapshot order, without the
-   * `createdAt`/`updatedAt` timestamps.
-   *
-   * On create every field of the new entity is listed with a null [AuditFieldChange.before], on
-   * delete every field of the removed entity with a null [AuditFieldChange.after].
-   */
+  /** The fields that differ between [before] and [after], see [AuditFieldChange.between]. */
   val changes: List<AuditFieldChange>
-    get() {
-      val beforeFields = before.orEmpty()
-      val afterFields = after.orEmpty()
-
-      return (beforeFields.keys + afterFields.keys)
-        .filter { field -> field !in IGNORED_CHANGE_FIELDS }
-        .mapNotNull { field ->
-          val beforeValue = beforeFields[field]
-          val afterValue = afterFields[field]
-          if (beforeValue == afterValue) {
-            null
-          } else {
-            AuditFieldChange(field, beforeValue?.toDisplayString(), afterValue?.toDisplayString())
-          }
-        }
-    }
+    get() = AuditFieldChange.between(before, after)
 
   override fun toJson(): JsonObject = buildJsonObject {
     put("type", type)
@@ -83,15 +62,3 @@ data class AuditNotification(
     put("after", after ?: JsonNull)
   }
 }
-
-/**
- * Timestamp fields every snapshot carries; `updatedAt` changes on every update, so both are noise.
- */
-private val IGNORED_CHANGE_FIELDS = setOf("createdAt", "updatedAt")
-
-private fun JsonElement.toDisplayString(): String =
-  when (this) {
-    is JsonNull -> "null"
-    is JsonPrimitive -> content
-    else -> toString()
-  }

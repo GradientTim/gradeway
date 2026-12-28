@@ -56,3 +56,5 @@ class MySqlExposedQueryTest : ExposedQueryContract(MySqlDatabase::createDatabase
 
 @RequiresDocker
 class MySqlWeightLimitTest : WeightLimitContract(MySqlDatabase::createDatabaseDriver)
+
+@RequiresDocker class MySqlLogCommandTest : LogCommandContract(MySqlDatabase::createDatabaseDriver)

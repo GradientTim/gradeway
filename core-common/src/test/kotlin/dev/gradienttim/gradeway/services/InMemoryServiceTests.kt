@@ -44,3 +44,7 @@ class SqliteEntityTest : CommonEntityContract(::TestSqliteDatabaseDriver)
 class H2WeightLimitTest : WeightLimitContract(::TestDatabaseDriver)
 
 class SqliteWeightLimitTest : WeightLimitContract(::TestSqliteDatabaseDriver)
+
+class H2LogCommandTest : LogCommandContract(::TestDatabaseDriver)
+
+class SqliteLogCommandTest : LogCommandContract(::TestSqliteDatabaseDriver)

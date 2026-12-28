@@ -99,10 +99,16 @@ data class GradewayConfig(
       "Requires notifications to be enabled in drivers.toml.",
     )
     val notify: Boolean = true,
+    @TomlComments(
+      "Defines after how many days audit log entries are deleted.",
+      "Set to 0 to keep them forever.",
+      "If several servers share a database, the shortest retention wins.",
+    )
+    val retentionDays: Int = 0,
   )
 
   companion object {
-    const val LATEST_VERSION: Int = 6
+    const val LATEST_VERSION: Int = 7
     val DEFAULT_LOCALE: Locale = Locale.ENGLISH
   }
 }

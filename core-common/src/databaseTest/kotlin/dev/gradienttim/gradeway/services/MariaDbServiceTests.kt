@@ -57,3 +57,6 @@ class MariaDbEntityTest : CommonEntityContract(MariaDbDatabase::createDatabaseDr
 
 @RequiresDocker
 class MariaDbWeightLimitTest : WeightLimitContract(MariaDbDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class MariaDbLogCommandTest : LogCommandContract(MariaDbDatabase::createDatabaseDriver)

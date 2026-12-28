@@ -8,6 +8,7 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.audit.Snapshot
 import dev.gradienttim.gradeway.entity.log.AuditLogEntity
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
+import java.time.Instant
 import java.util.*
 
 interface AuditLogService {
@@ -46,6 +47,15 @@ interface AuditLogService {
   fun deleteAuditLog(entity: AuditLogEntity): GradewayResult<Unit, DeleteAuditLogError>
 
   /**
+   * Deletes all audit log entries recorded before the given time.
+   *
+   * @param time The time before which entries are deleted. Entries recorded exactly at it are kept.
+   * @return Either an instance of [DeleteAuditLogsError] if the deletion fails, or the number of
+   *   deleted entries.
+   */
+  fun deleteAuditLogsBefore(time: Instant): GradewayResult<Int, DeleteAuditLogsError>
+
+  /**
    * Retrieves an audit log entry by its unique identifier.
    *
    * @param id The unique identifier of the audit log entry.
@@ -73,5 +83,9 @@ interface AuditLogService {
     data object EntityNotFound : DeleteAuditLogError
 
     data class Unexpected(val throwable: Throwable) : DeleteAuditLogError
+  }
+
+  sealed interface DeleteAuditLogsError {
+    data class Unexpected(val throwable: Throwable) : DeleteAuditLogsError
   }
 }

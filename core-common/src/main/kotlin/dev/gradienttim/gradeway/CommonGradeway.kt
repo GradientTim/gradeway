@@ -33,6 +33,7 @@ import dev.gradienttim.gradeway.utilities.lifecycle.error.lifecycle
 import dev.gradienttim.gradeway.utilities.result.onFailure
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.KSerializer
@@ -93,6 +94,7 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
   internal lateinit var database: Database
 
   private var expiredRoleSweepTask: Scheduler.Task? = null
+  private var auditLogCleanupTask: Scheduler.Task? = null
 
   @OptIn(InternalGradewayApi::class)
   override fun load(): LifecycleResult = lifecycle {
@@ -198,6 +200,17 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
         }
       }
 
+    auditLogCleanupTask =
+      scheduler.runTaskTimer(
+        interval = ScheduleConstants.AUDIT_LOG_CLEANUP_INTERVAL_HOURS,
+        intervalUnit = TimeUnit.HOURS,
+      ) {
+        // The first cleanup can delete a lot of entries, which must not block the server thread.
+        if (configs.gradewayEntry.config.auditLog.retentionDays > 0) {
+          Thread.ofVirtual().name("gradeway-audit-log-cleanup").start(::deleteExpiredAuditLogs)
+        }
+      }
+
     events.fire(GradewayEnabledEvent())
   }
     .onFailure { error ->
@@ -209,6 +222,8 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
 
     expiredRoleSweepTask?.cancel()
     expiredRoleSweepTask = null
+    auditLogCleanupTask?.cancel()
+    auditLogCleanupTask = null
 
     databases.disable().bind()
     messaging.disable().bind()
@@ -221,6 +236,15 @@ class CommonGradeway<TPlatformConfig : PlatformConfig>(
     .onFailure { error ->
       logger.panic(error.cause())
     }
+
+  internal fun deleteExpiredAuditLogs() {
+    val retentionDays = configs.gradewayEntry.config.auditLog.retentionDays
+    if (retentionDays <= 0) return
+
+    logs.deleteAuditLogsBefore(now().minus(Duration.ofDays(retentionDays.toLong()))).onFailure {
+      logger.warn("Failed to delete expired audit log entries: $it")
+    }
+  }
 
   private fun LifecycleResultScope.checkIsLoaded() {
     if (state != GradewayState.LOADED) {

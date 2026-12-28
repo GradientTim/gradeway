@@ -56,3 +56,6 @@ class OracleExposedQueryTest : ExposedQueryContract(OracleDatabase::createDataba
 
 @RequiresDocker
 class OracleWeightLimitTest : WeightLimitContract(OracleDatabase::createDatabaseDriver)
+
+@RequiresDocker
+class OracleLogCommandTest : LogCommandContract(OracleDatabase::createDatabaseDriver)
