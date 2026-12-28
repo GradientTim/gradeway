@@ -98,7 +98,7 @@ class PlayerRoleRow(id: EntityID<CompositeID>) : CompositeEntity(id) {
   val role by RoleRow referencedOn PlayerRolesTable.roleId
 
   override fun flush(batch: EntityBatchUpdate?): Boolean {
-    updatedAt = Instant.now()
+    if (writeValues.isNotEmpty()) updatedAt = Instant.now()
     return super.flush(batch)
   }
 }

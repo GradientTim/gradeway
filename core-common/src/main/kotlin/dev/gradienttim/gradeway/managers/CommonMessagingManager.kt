@@ -13,6 +13,7 @@ import dev.gradienttim.gradeway.database.models.player.PlayerRow
 import dev.gradienttim.gradeway.database.models.role.RoleRow
 import dev.gradienttim.gradeway.driver.adapters.MessagingAdapter
 import dev.gradienttim.gradeway.driver.meta.DriverType
+import dev.gradienttim.gradeway.internal.afterCommit
 import dev.gradienttim.gradeway.messaging.CommonMessagingBroker
 import dev.gradienttim.gradeway.messaging.MessagingBroker
 import dev.gradienttim.gradeway.messaging.NetworkPayload
@@ -32,6 +33,7 @@ import kotlinx.serialization.protobuf.ProtoBuf
 import org.jetbrains.exposed.v1.dao.EntityChange
 import org.jetbrains.exposed.v1.dao.EntityChangeType
 import org.jetbrains.exposed.v1.dao.EntityHook
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 
 class CommonMessagingManager(val gradeway: CommonGradeway<*>) : MessagingManager {
   override val serverId: String = UUID.randomUUID().toString()
@@ -99,8 +101,19 @@ class CommonMessagingManager(val gradeway: CommonGradeway<*>) : MessagingManager
     enable().bind()
   }
 
-  @OptIn(ExperimentalSerializationApi::class)
   override fun publish(payload: MessagingPayload): Boolean {
+    // Other threads and servers can't see the change before it is committed. If they were told
+    // earlier, they could read the old state and cache it again.
+    val transaction = TransactionManager.currentOrNull()
+    if (transaction == null || transaction.db != gradeway.database) {
+      return dispatch(payload)
+    }
+    transaction.afterCommit { dispatch(payload) }
+    return broker != null
+  }
+
+  @OptIn(ExperimentalSerializationApi::class)
+  private fun dispatch(payload: MessagingPayload): Boolean {
     // Dispatched locally and synchronously regardless of whether a broker is connected, so
     // this server's own listeners (e.g., cache invalidation) react immediately, and messaging
     // being disabled/unavailable never leaves this server's own state stale. Messages that

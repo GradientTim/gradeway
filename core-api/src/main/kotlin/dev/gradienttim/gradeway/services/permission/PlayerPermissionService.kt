@@ -11,8 +11,9 @@ import dev.gradienttim.gradeway.services.shared.SharedPermissionService
 /**
  * Manages the permissions of players.
  *
- * The effective permissions of a player are their own enabled permissions plus those of their
- * templates and every active (not paused, not expired) role, including the groups and parents of
- * each role.
+ * The effective permissions of a player are their own permissions plus those of their templates and
+ * every active (not paused, not expired) role, including the groups and parents of each role. The
+ * player wins over their roles, roles with a higher effective weight win over lower ones, and all
+ * roles win over their parents.
  */
 interface PlayerPermissionService : SharedPermissionService<PlayerEntity, PlayerPermissionEntity>

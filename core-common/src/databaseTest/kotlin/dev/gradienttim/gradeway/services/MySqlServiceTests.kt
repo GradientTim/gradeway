@@ -26,6 +26,10 @@ class MySqlPermissionInspectorTest :
   CommonPermissionInspectorContract(MySqlDatabase::createDatabaseDriver)
 
 @RequiresDocker
+class MySqlDeniedPermissionTest :
+  CommonDeniedPermissionContract(MySqlDatabase::createDatabaseDriver)
+
+@RequiresDocker
 class MySqlPermissionServiceCacheTest :
   CommonPermissionServiceCacheContract(MySqlDatabase::createDatabaseDriver)
 

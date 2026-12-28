@@ -9,7 +9,7 @@ import java.util.*
 
 /**
  * Represents a shared permission entity that associates a specific permission with its state of
- * being enabled or disabled. This interface defines the structure for entities that manage
+ * being allowed or denied. This interface defines the structure for entities that manage
  * permissions in a shared or distributed system context.
  */
 interface SharedPermissionEntity {
@@ -24,14 +24,10 @@ interface SharedPermissionEntity {
   val permissionId: UUID
 
   /**
-   * Indicates whether the associated permission is currently enabled or disabled.
+   * Whether the permission is allowed (`true`) or denied (`false`).
    *
-   * When set to `true`, this property signifies that the permission is active and available for use
-   * within the system. Conversely, a value of `false` implies that the permission is disabled and
-   * not functional.
-   *
-   * This property is typically used to manage access control and dynamically alter the enabled
-   * state of permissions in shared or distributed system contexts.
+   * A denied permission also blocks what is inherited from further away. Remove the entry to leave
+   * the permission unset instead.
    */
   var isEnabled: Boolean
 

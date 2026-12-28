@@ -20,6 +20,8 @@ import dev.gradienttim.gradeway.event.fireCancellable
 import dev.gradienttim.gradeway.events.permission.*
 import dev.gradienttim.gradeway.extensions.isPermissionValueValid
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
+import dev.gradienttim.gradeway.permission.EffectivePermissions
+import dev.gradienttim.gradeway.permission.PermissionState
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.reference.PermissionReference
 import dev.gradienttim.gradeway.services.shared.SharedPermissionService
@@ -42,7 +44,7 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
     TEntity : PermissionReference<TPermissionEntity>,
     TPermissionEntity : SharedPermissionEntity,
     TPermissionEntity : Auditable {
-  protected abstract val effectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
+  protected abstract val effectivePermissions: LoadingCache<UUID, EffectivePermissions>
 
   protected abstract fun findEntity(id: UUID): TEntity?
 
@@ -391,7 +393,7 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
   }
 
   override fun hasPermission(entity: TEntity, permission: String): Boolean =
-    transaction(gradeway.database) { holds(enabledPermissions(entity), permission) }
+    transaction(gradeway.database) { ownPermissions(entity).allows(permission) }
 
   override fun hasPermission(idOrName: String, permission: String): Boolean {
     val entity = findEntity(idOrName) ?: return false
@@ -405,8 +407,8 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
 
   override fun hasAnyPermissions(entity: TEntity, permissions: Collection<String>): Boolean {
     return transaction(gradeway.database) {
-      val enabledPermissions = enabledPermissions(entity)
-      permissions.any { holds(enabledPermissions, it) }
+      val ownPermissions = ownPermissions(entity)
+      permissions.any { ownPermissions.allows(it) }
     }
   }
 
@@ -422,8 +424,8 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
 
   override fun hasAllPermissions(entity: TEntity, permissions: Collection<String>): Boolean {
     return transaction(gradeway.database) {
-      val enabledPermissions = enabledPermissions(entity)
-      permissions.all { holds(enabledPermissions, it) }
+      val ownPermissions = ownPermissions(entity)
+      permissions.all { ownPermissions.allows(it) }
     }
   }
 
@@ -447,7 +449,7 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
   }
 
   override fun getEffectivePermissions(id: UUID): Set<PermissionEntity> =
-    effectivePermissions.get(id)
+    effectivePermissions.get(id).allowed
 
   override fun getEffectivePermissions(entity: TEntity): Set<PermissionEntity> =
     getEffectivePermissions(idOf(entity))
@@ -458,7 +460,7 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
   }
 
   override fun hasEffectivePermission(id: UUID, permission: String): Boolean =
-    getEffectivePermissions(id).any { it.validatePermission(permission) }
+    getEffectivePermissionState(id, permission) == PermissionState.ALLOWED
 
   override fun hasEffectivePermission(entity: TEntity, permission: String): Boolean =
     hasEffectivePermission(idOf(entity), permission)
@@ -468,13 +470,27 @@ abstract class CommonEntityPermissionService<TEntity, TPermissionEntity>(
     return hasEffectivePermission(entity, permission)
   }
 
-  private fun enabledPermissions(entity: TEntity): List<TPermissionEntity> =
-    entity.permissions.loaded().filter { it.isEnabled }
+  override fun getEffectivePermissionState(id: UUID, permission: String): PermissionState =
+    effectivePermissions.get(id).getState(permission)
 
-  private fun holds(enabledPermissions: List<TPermissionEntity>, permission: String): Boolean =
-    enabledPermissions.any {
-      it.permission.validatePermission(permission)
-    }
+  override fun getEffectivePermissionState(entity: TEntity, permission: String): PermissionState =
+    getEffectivePermissionState(idOf(entity), permission)
+
+  override fun getEffectivePermissionState(idOrName: String, permission: String): PermissionState {
+    val entity = findEntity(idOrName) ?: return PermissionState.NOT_SET
+    return getEffectivePermissionState(entity, permission)
+  }
+
+  private fun ownPermissions(entity: TEntity): EffectivePermissions.Level {
+    val (allowed, denied) = entity.permissions.loaded().partition { it.isEnabled }
+    return EffectivePermissions.Level(
+      allowed = allowed.map { it.permission }.toSet(),
+      denied = denied.map { it.permission }.toSet(),
+    )
+  }
+
+  private fun EffectivePermissions.Level.allows(permission: String): Boolean =
+    getState(permission) == PermissionState.ALLOWED
 
   private fun findOrCreatePermission(
     actor: Actor,

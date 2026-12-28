@@ -22,6 +22,8 @@ import dev.gradienttim.gradeway.entity.player.PlayerEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.track.TrackEntity
 import dev.gradienttim.gradeway.extensions.eqId
+import dev.gradienttim.gradeway.permission.EffectivePermissions
+import dev.gradienttim.gradeway.permission.PermissionState
 import dev.gradienttim.gradeway.platform.CommonCaches
 import dev.gradienttim.gradeway.query.groupPermissionQuery
 import dev.gradienttim.gradeway.query.groupPermissionTemplateQuery
@@ -353,18 +355,28 @@ internal class WeightLimit(
   }
 
   private fun isAbove(player: PlayerEntity): Boolean =
-    gradeway.players.getEffectiveWeight(player) >= actorWeight || isBypassedBy(gradeway, player.id)
+    gradeway.players.getEffectiveWeight(player) >= actorWeight ||
+      containsBypass(gradeway.caches.playerEffectivePermissions.get(player.id))
 
   private fun isAbove(role: RoleEntity): Boolean =
     gradeway.roles.getEffectiveWeight(role) >= actorWeight ||
-      BYPASS_PERMISSIONS.any { gradeway.rolePermissions.hasEffectivePermission(role.id, it) }
+      containsBypass(gradeway.caches.roleEffectivePermissions.get(role.id))
 
   private fun isAbove(group: GroupEntity): Boolean {
     val weight =
       group.defaultWeight.takeIf { it != CommonCaches.UNSET_WEIGHT } ?: CommonCaches.DEFAULT_WEIGHT
     return weight >= actorWeight ||
-      BYPASS_PERMISSIONS.any { gradeway.groupPermissions.hasEffectivePermission(group.id, it) }
+      containsBypass(gradeway.caches.groupEffectivePermissions.get(group.id))
   }
+
+  /**
+   * Also `true` if the bypass is currently denied. Otherwise a limited player could remove what
+   * denies it, and with that give the bypass to a second account.
+   */
+  private fun containsBypass(permissions: EffectivePermissions): Boolean =
+    permissions.levels.any { level ->
+      level.allowed.any { entry -> BYPASS_PERMISSIONS.any { entry.validatePermission(it) } }
+    }
 
   companion object {
     const val PERMISSION = "gradeway.bypass.weight"
@@ -374,6 +386,9 @@ internal class WeightLimit(
 
     fun isBypassedBy(gradeway: CommonGradeway<*>, playerId: UUID): Boolean =
       gradeway.players.findById(playerId) != null &&
-        BYPASS_PERMISSIONS.any { gradeway.playerPermissions.hasEffectivePermission(playerId, it) }
+        gradeway.caches.playerEffectivePermissions.get(playerId).let { permissions ->
+          permissions.getState(PERMISSION) != PermissionState.DENIED &&
+            BYPASS_PERMISSIONS.any { permissions.getState(it) == PermissionState.ALLOWED }
+        }
   }
 }

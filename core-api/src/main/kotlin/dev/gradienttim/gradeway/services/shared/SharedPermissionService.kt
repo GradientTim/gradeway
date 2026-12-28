@@ -8,6 +8,7 @@ import dev.gradienttim.gradeway.audit.Actor
 import dev.gradienttim.gradeway.entity.SharedPermissionEntity
 import dev.gradienttim.gradeway.entity.permission.PermissionEntity
 import dev.gradienttim.gradeway.event.EventCancelledError
+import dev.gradienttim.gradeway.permission.PermissionState
 import dev.gradienttim.gradeway.query.Repository
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import java.util.*
@@ -443,8 +444,11 @@ interface SharedPermissionService<TEntity, TPermissionEntity : SharedPermissionE
 
   /**
    * Resolves every permission effectively granted to the entity identified by the given ID: its own
-   * enabled permissions plus everything it inherits. The implementing service describes what its
-   * entities inherit from.
+   * allowed permissions plus everything it inherits, without those that are denied. The
+   * implementing service describes what its entities inherit from.
+   *
+   * A node matching several permissions, like a prefix, is included even if some of them are
+   * denied. Use [hasEffectivePermission] to check a permission.
    *
    * @param id The unique identifier of the entity.
    * @return The permissions effectively granted to the entity.
@@ -497,6 +501,37 @@ interface SharedPermissionService<TEntity, TPermissionEntity : SharedPermissionE
    * @return `true` if the entity effectively has the permission, otherwise `false`.
    */
   fun hasEffectivePermission(idOrName: String, permission: String): Boolean
+
+  /**
+   * Checks if a permission is effectively allowed, denied or not set for the entity identified by
+   * the given ID. The closest entry wins, and a denied entry wins over an allowed one that is
+   * equally close.
+   *
+   * @param id The unique identifier of the entity.
+   * @param permission The name of the permission to check.
+   * @return The effective state of the permission.
+   */
+  fun getEffectivePermissionState(id: UUID, permission: String): PermissionState
+
+  /**
+   * Checks if a permission is effectively allowed, denied or not set for the given entity.
+   *
+   * @param entity The entity.
+   * @param permission The name of the permission to check.
+   * @return The effective state of the permission.
+   */
+  fun getEffectivePermissionState(entity: TEntity, permission: String): PermissionState
+
+  /**
+   * Checks if a permission is effectively allowed, denied or not set for the entity identified by
+   * the given unique identifier or name.
+   *
+   * @param idOrName The unique identifier or name of the entity.
+   * @param permission The name of the permission to check.
+   * @return The effective state of the permission, or [PermissionState.NOT_SET] if the entity does
+   *   not exist.
+   */
+  fun getEffectivePermissionState(idOrName: String, permission: String): PermissionState
 
   sealed interface SetPermissionError {
     object Cancelled : SetPermissionError, EventCancelledError

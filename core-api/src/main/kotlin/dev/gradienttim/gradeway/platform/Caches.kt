@@ -14,6 +14,7 @@ import dev.gradienttim.gradeway.entity.player.PlayerPermissionEntity
 import dev.gradienttim.gradeway.entity.role.RoleAttributeEntity
 import dev.gradienttim.gradeway.entity.role.RoleEntity
 import dev.gradienttim.gradeway.entity.role.RolePermissionEntity
+import dev.gradienttim.gradeway.permission.EffectivePermissions
 import dev.gradienttim.gradeway.utilities.result.GradewayResult
 import dev.gradienttim.gradeway.utilities.result.resulted
 import java.util.*
@@ -37,9 +38,9 @@ interface Caches {
   val roleEffectiveWeights: LoadingCache<UUID, Int>
   val playerEffectiveWeights: LoadingCache<UUID, Int>
 
-  val roleEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
-  val groupEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
-  val playerEffectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
+  val roleEffectivePermissions: LoadingCache<UUID, EffectivePermissions>
+  val groupEffectivePermissions: LoadingCache<UUID, EffectivePermissions>
+  val playerEffectivePermissions: LoadingCache<UUID, EffectivePermissions>
 
   val roleEffectiveAttributes: LoadingCache<UUID, Map<Key, RoleAttributeEntity>>
   val playerEffectiveAttributes: LoadingCache<UUID, Map<Key, SharedAttributeEntity>>

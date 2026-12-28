@@ -26,6 +26,10 @@ class OraclePermissionInspectorTest :
   CommonPermissionInspectorContract(OracleDatabase::createDatabaseDriver)
 
 @RequiresDocker
+class OracleDeniedPermissionTest :
+  CommonDeniedPermissionContract(OracleDatabase::createDatabaseDriver)
+
+@RequiresDocker
 class OraclePermissionServiceCacheTest :
   CommonPermissionServiceCacheContract(OracleDatabase::createDatabaseDriver)
 

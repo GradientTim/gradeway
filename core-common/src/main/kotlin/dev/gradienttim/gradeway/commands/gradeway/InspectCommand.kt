@@ -21,7 +21,8 @@ private const val WHO_CAN_PAGE_SIZE = 50
 
 /**
  * `/<root> why <player> <permission>` - shows every path through which a player effectively has a
- * permission, e.g. `Steve -> VIP -> Member -> basic-cmds -> essentials.home`.
+ * permission, e.g. `Steve -> VIP -> Member -> basic-cmds -> essentials.home`, or the entries
+ * denying it.
  */
 internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.whyCommand(
   gradeway: CommonGradeway<*>,
@@ -53,7 +54,10 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.whyCommand(
           }
 
           val grants = gradeway.permissions.explainPlayerPermission(player, permission)
-          if (grants.isEmpty()) {
+          val denials =
+            if (grants.isEmpty()) gradeway.permissions.explainPlayerDenial(player, permission)
+            else emptyList()
+          if (grants.isEmpty() && denials.isEmpty()) {
             commandContext.sendTranslatedMessage(
               source,
               Component.translatable(
@@ -68,19 +72,23 @@ internal fun <TCommandSource> ArgumentBuilder<TCommandSource, *>.whyCommand(
           commandContext.sendTranslatedMessage(
             source,
             Component.translatable(
-              "gradeway.command.why.header",
+              if (denials.isEmpty()) "gradeway.command.why.header"
+              else "gradeway.command.why.deniedHeader",
               Argument.string("player", player.name),
               Argument.string("permission", permission),
-              Argument.numeric("count", grants.size),
+              Argument.numeric("count", grants.size + denials.size),
             ),
           )
 
-          grants.forEach { grant ->
+          val paths =
+            grants.map { grantPath(it, "gradeway.command.why.node.permission") } +
+              denials.map { grantPath(it, "gradeway.command.why.node.deniedPermission") }
+          paths.forEach { path ->
             commandContext.sendTranslatedMessage(
               source,
               Component.translatable(
                 "gradeway.command.why.entry",
-                Argument.component("path", grantPath(grant)),
+                Argument.component("path", path),
               ),
             )
           }
@@ -235,7 +243,7 @@ private fun joinHolders(entries: List<Component>): Component =
     )
   }
 
-private fun grantPath(grant: PermissionGrant): Component {
+private fun grantPath(grant: PermissionGrant, permissionKey: String): Component {
   val nodes =
     grant.path.map { node ->
       val key =
@@ -249,7 +257,7 @@ private fun grantPath(grant: PermissionGrant): Component {
     }
   val permissionNode =
     Component.translatable(
-      "gradeway.command.why.node.permission",
+      permissionKey,
       grant.permission.id.toIdArgument(),
       Argument.string("permission", grant.permission.value),
       Argument.string("type", grant.permission.type.name),

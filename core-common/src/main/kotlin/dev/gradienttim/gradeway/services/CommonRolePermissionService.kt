@@ -16,6 +16,7 @@ import dev.gradienttim.gradeway.entity.role.toApi
 import dev.gradienttim.gradeway.messaging.payloads.MessagingPayload
 import dev.gradienttim.gradeway.messaging.payloads.RolePermissionChangedPayload
 import dev.gradienttim.gradeway.messaging.payloads.RolePermissionsClearedPayload
+import dev.gradienttim.gradeway.permission.EffectivePermissions
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.rolePermissionQuery
 import dev.gradienttim.gradeway.services.permission.RolePermissionService
@@ -26,7 +27,7 @@ class CommonRolePermissionService(
   gradeway: CommonGradeway<*>,
 ) :
   CommonEntityPermissionService<RoleEntity, RolePermissionEntity>(gradeway), RolePermissionService {
-  override val effectivePermissions: LoadingCache<UUID, Set<PermissionEntity>>
+  override val effectivePermissions: LoadingCache<UUID, EffectivePermissions>
     get() = gradeway.caches.roleEffectivePermissions
 
   override fun query(): Query<RolePermissionEntity> = gradeway.rolePermissionQuery()

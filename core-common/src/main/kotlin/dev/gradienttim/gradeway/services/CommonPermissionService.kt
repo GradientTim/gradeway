@@ -22,6 +22,9 @@ import dev.gradienttim.gradeway.event.fireCancellable
 import dev.gradienttim.gradeway.events.permission.*
 import dev.gradienttim.gradeway.extensions.*
 import dev.gradienttim.gradeway.internal.PermissionGrantCollector
+import dev.gradienttim.gradeway.internal.PermissionResolver
+import dev.gradienttim.gradeway.internal.decidingOwnerIds
+import dev.gradienttim.gradeway.permission.PermissionState
 import dev.gradienttim.gradeway.query.Query
 import dev.gradienttim.gradeway.query.loaded
 import dev.gradienttim.gradeway.query.permissionQuery
@@ -302,26 +305,17 @@ class CommonPermissionService(
   override fun explainPlayerPermission(
     entity: PlayerEntity,
     permission: String,
-  ): List<PermissionGrant> {
-    if (!gradeway.playerPermissions.hasEffectivePermission(entity.id, permission)) {
-      return emptyList()
-    }
+  ): List<PermissionGrant> = explainPlayer(entity, permission, PermissionState.ALLOWED)
 
-    return transaction(gradeway.database) {
-      val collector = PermissionGrantCollector(permission, gradeway)
-      val path = listOf(GrantSource.Player(entity.id, entity.name))
-
-      collector.collectOwn(path, entity)
-      collector.collectTemplates(path, entity)
-
-      entity.roles
-        .loaded()
-        .filter { it.pausedAt == null && (it.untilAt == null || it.untilAt!! > gradeway.now()) }
-        .forEach { playerRole -> collector.collectRole(path, playerRole.role, emptySet()) }
-
-      collector.result()
-    }
+  override fun explainPlayerDenial(id: UUID, permission: String): List<PermissionGrant> {
+    val entity = gradeway.players.findById(id) ?: return emptyList()
+    return explainPlayerDenial(entity, permission)
   }
+
+  override fun explainPlayerDenial(
+    entity: PlayerEntity,
+    permission: String,
+  ): List<PermissionGrant> = explainPlayer(entity, permission, PermissionState.DENIED)
 
   override fun explainRolePermission(id: UUID, permission: String): List<PermissionGrant> {
     val entity = gradeway.roles.findById(id) ?: return emptyList()
@@ -331,11 +325,49 @@ class CommonPermissionService(
   override fun explainRolePermission(
     entity: RoleEntity,
     permission: String,
+  ): List<PermissionGrant> = explainRole(entity, permission, PermissionState.ALLOWED)
+
+  override fun explainRoleDenial(id: UUID, permission: String): List<PermissionGrant> {
+    val entity = gradeway.roles.findById(id) ?: return emptyList()
+    return explainRoleDenial(entity, permission)
+  }
+
+  override fun explainRoleDenial(
+    entity: RoleEntity,
+    permission: String,
+  ): List<PermissionGrant> = explainRole(entity, permission, PermissionState.DENIED)
+
+  private fun explainPlayer(
+    player: PlayerEntity,
+    permission: String,
+    state: PermissionState,
   ): List<PermissionGrant> {
+    if (gradeway.playerPermissions.getEffectivePermissionState(player.id, permission) != state) {
+      return emptyList()
+    }
     return transaction(gradeway.database) {
-      val collector = PermissionGrantCollector(permission, gradeway)
-      collector.collectRole(emptyList(), entity, emptySet())
-      collector.result()
+      val sources = PermissionResolver(gradeway).sourcesOf(player)
+      val ownerIds = sources.decidingOwnerIds(permission, state)
+      PermissionGrantCollector(permission, state, ownerIds, gradeway)
+        .apply { collectPlayer(player) }
+        .result()
+    }
+  }
+
+  private fun explainRole(
+    role: RoleEntity,
+    permission: String,
+    state: PermissionState,
+  ): List<PermissionGrant> {
+    if (gradeway.rolePermissions.getEffectivePermissionState(role.id, permission) != state) {
+      return emptyList()
+    }
+    return transaction(gradeway.database) {
+      val sources = PermissionResolver(gradeway).sourcesOf(role)
+      val ownerIds = sources.decidingOwnerIds(permission, state)
+      PermissionGrantCollector(permission, state, ownerIds, gradeway)
+        .apply { collectRole(emptyList(), role, emptySet()) }
+        .result()
     }
   }
 
@@ -346,21 +378,12 @@ class CommonPermissionService(
           .map { it.toApi(gradeway) }
           .filter { it.validatePermission(permission) }
           .map { it.id }
-      val matchingTemplateIds =
-        if (matchingPermissionIds.isEmpty()) {
-          emptyList()
-        } else {
-          PermissionTemplatePermissionsTable.select(PermissionTemplatePermissionsTable.templateId)
-            .where { PermissionTemplatePermissionsTable.permissionId inList matchingPermissionIds }
-            .map { it[PermissionTemplatePermissionsTable.templateId] }
-            .distinct()
-        }
 
       val roles = findRoleHolders(permission)
       val players =
         findPlayerHolders(
+          permission = permission,
           matchingPermissionIds = matchingPermissionIds,
-          matchingTemplateIds = matchingTemplateIds.map { it.value },
           holderRoleIds = roles.map { it.id },
         )
 
@@ -369,8 +392,7 @@ class CommonPermissionService(
   }
 
   private fun findRoleHolders(permission: String): List<PermissionHolder> {
-    return RolesTable.select(RolesTable.id)
-      .map { it[RolesTable.id].value }
+    return findRoleIds()
       .filter { roleId -> gradeway.rolePermissions.hasEffectivePermission(roleId, permission) }
       .mapNotNull { roleId -> gradeway.roles.findById(roleId) }
       .map { role ->
@@ -384,45 +406,29 @@ class CommonPermissionService(
   }
 
   private fun findPlayerHolders(
+    permission: String,
     matchingPermissionIds: List<UUID>,
-    matchingTemplateIds: List<UUID>,
     holderRoleIds: List<UUID>,
   ): List<PermissionHolder> {
-    val directIds = mutableSetOf<UUID>()
-
-    if (matchingPermissionIds.isNotEmpty()) {
-      directIds +=
-        PlayerPermissionsTable.select(PlayerPermissionsTable.playerId)
-          .where {
-            (PlayerPermissionsTable.permissionId inList matchingPermissionIds) and
-              (PlayerPermissionsTable.isEnabled eq true)
-          }
-          .map { it[PlayerPermissionsTable.playerId].value }
+    if (matchingPermissionIds.isEmpty()) {
+      return emptyList()
     }
 
-    if (matchingTemplateIds.isNotEmpty()) {
-      directIds +=
-        PlayerPermissionTemplatesTable.select(PlayerPermissionTemplatesTable.playerId)
-          .where { PlayerPermissionTemplatesTable.permissionTemplateId inList matchingTemplateIds }
-          .map { it[PlayerPermissionTemplatesTable.playerId].value }
-    }
+    val deniedIds = findPlayersWithEntry(matchingPermissionIds, enabled = false)
+    val directIds =
+      findPlayersWithEntry(matchingPermissionIds, enabled = true) +
+        findPlayersWithTemplate(matchingPermissionIds) - deniedIds
 
-    val roleHolderIds =
-      if (holderRoleIds.isEmpty()) {
-        emptySet()
-      } else {
-        val now = gradeway.now()
-        PlayerRolesTable.select(PlayerRolesTable.playerId)
-          .where {
-            (PlayerRolesTable.roleId inList holderRoleIds) and
-              PlayerRolesTable.pausedAt.isNull() and
-              (PlayerRolesTable.untilAt.isNull() or (PlayerRolesTable.untilAt greater now))
-          }
-          .map { it[PlayerRolesTable.playerId].value }
-          .toSet()
+    // A role only keeps players from having a permission through another role if it denies it, so
+    // everyone else doesn't have to be resolved one by one.
+    val possiblyDeniedIds = findPlayersWithActiveRole(findDenyingRoleIds(permission))
+    val inheritingIds =
+      (findPlayersWithActiveRole(holderRoleIds) - deniedIds - directIds).filter {
+        it !in possiblyDeniedIds ||
+          gradeway.playerPermissions.hasEffectivePermission(it, permission)
       }
 
-    val holderIds = directIds + roleHolderIds
+    val holderIds = directIds + inheritingIds
     if (holderIds.isEmpty()) {
       return emptyList()
     }
@@ -434,6 +440,55 @@ class CommonPermissionService(
         PermissionHolder(id = id, name = row[PlayersTable.name], direct = id in directIds)
       }
       .sortedBy { it.name.lowercase() }
+  }
+
+  private fun findRoleIds(): List<UUID> =
+    RolesTable.select(RolesTable.id).map { it[RolesTable.id].value }
+
+  private fun findDenyingRoleIds(permission: String): List<UUID> =
+    findRoleIds().filter { roleId ->
+      gradeway.caches.roleEffectivePermissions.get(roleId).levels.any {
+        it.getState(permission) == PermissionState.DENIED
+      }
+    }
+
+  private fun findPlayersWithEntry(permissionIds: List<UUID>, enabled: Boolean): Set<UUID> =
+    PlayerPermissionsTable.select(PlayerPermissionsTable.playerId)
+      .where {
+        (PlayerPermissionsTable.permissionId inList permissionIds) and
+          (PlayerPermissionsTable.isEnabled eq enabled)
+      }
+      .map { it[PlayerPermissionsTable.playerId].value }
+      .toSet()
+
+  private fun findPlayersWithTemplate(permissionIds: List<UUID>): Set<UUID> {
+    val templateIds =
+      PermissionTemplatePermissionsTable.select(PermissionTemplatePermissionsTable.templateId)
+        .where { PermissionTemplatePermissionsTable.permissionId inList permissionIds }
+        .map { it[PermissionTemplatePermissionsTable.templateId].value }
+        .distinct()
+    if (templateIds.isEmpty()) {
+      return emptySet()
+    }
+    return PlayerPermissionTemplatesTable.select(PlayerPermissionTemplatesTable.playerId)
+      .where { PlayerPermissionTemplatesTable.permissionTemplateId inList templateIds }
+      .map { it[PlayerPermissionTemplatesTable.playerId].value }
+      .toSet()
+  }
+
+  private fun findPlayersWithActiveRole(roleIds: List<UUID>): Set<UUID> {
+    if (roleIds.isEmpty()) {
+      return emptySet()
+    }
+    val now = gradeway.now()
+    return PlayerRolesTable.select(PlayerRolesTable.playerId)
+      .where {
+        (PlayerRolesTable.roleId inList roleIds) and
+          PlayerRolesTable.pausedAt.isNull() and
+          (PlayerRolesTable.untilAt.isNull() or (PlayerRolesTable.untilAt greater now))
+      }
+      .map { it[PlayerRolesTable.playerId].value }
+      .toSet()
   }
 
   private fun <TEntity> holdsDirectly(entity: TEntity, permission: String): Boolean

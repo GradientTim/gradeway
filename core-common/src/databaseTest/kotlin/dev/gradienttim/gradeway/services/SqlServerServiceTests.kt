@@ -27,6 +27,10 @@ class SqlServerPermissionInspectorTest :
   CommonPermissionInspectorContract(SqlServerDatabase::createDatabaseDriver)
 
 @RequiresDocker
+class SqlServerDeniedPermissionTest :
+  CommonDeniedPermissionContract(SqlServerDatabase::createDatabaseDriver)
+
+@RequiresDocker
 class SqlServerPermissionServiceCacheTest :
   CommonPermissionServiceCacheContract(SqlServerDatabase::createDatabaseDriver)
 

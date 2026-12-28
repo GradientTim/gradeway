@@ -79,7 +79,7 @@ class PlayerRow(id: EntityID<UUID>) : UUIDEntity(id) {
   val primaryRole by RoleRow optionalReferencedOn PlayersTable.primaryRoleId
 
   override fun flush(batch: EntityBatchUpdate?): Boolean {
-    updatedAt = Instant.now()
+    if (writeValues.isNotEmpty()) updatedAt = Instant.now()
     return super.flush(batch)
   }
 }

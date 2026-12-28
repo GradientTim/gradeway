@@ -142,7 +142,7 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
   }
 
   @Test
-  fun `explainPlayerPermission ignores disabled permissions and paused roles`() {
+  fun `explainPlayerPermission ignores denied permissions and paused roles`() {
     val permission = uniquePermission()
     val player = createPlayer()
     gradeway.playerPermissions
@@ -322,5 +322,114 @@ abstract class CommonPermissionInspectorContract(databaseDriver: () -> Driver) {
 
     assertTrue(holders.roles.isEmpty())
     assertTrue(holders.players.isEmpty())
+  }
+
+  // --- denied permissions ---
+
+  private fun setRolePermission(role: RoleEntity, permission: String, enabled: Boolean) {
+    gradeway.rolePermissions.setPermission(Actor.System, role, permission, enabled).getOrElse {
+      error(it.toString())
+    }
+  }
+
+  private fun setWeight(role: RoleEntity, weight: Int) {
+    gradeway.roles.setWeight(Actor.System, role, weight).getOrElse { error(it.toString()) }
+  }
+
+  @Test
+  fun `explainPlayerDenial shows the entry that denied the permission`() {
+    val permission = uniquePermission()
+    val group = createGroup()
+    gradeway.groupPermissions.setPermission(Actor.System, group, permission, false).getOrElse {
+      error(it.toString())
+    }
+    val role = createRole()
+    gradeway.groups.addRoleToGroup(Actor.System, group.id, role).getOrElse { error(it.toString()) }
+    val parent = createRole()
+    setRolePermission(parent, permission, true)
+    addParent(role, parent)
+    val player = createPlayer()
+    assignRole(player, role)
+
+    val denials = gradeway.permissions.explainPlayerDenial(player, permission)
+
+    assertEquals(listOf(player.name, role.name, group.name), names(denials.single().path))
+    assertTrue(gradeway.permissions.explainPlayerPermission(player, permission).isEmpty())
+    assertEquals(
+      listOf(role.name, group.name),
+      names(gradeway.permissions.explainRoleDenial(role, permission).single().path),
+    )
+  }
+
+  @Test
+  fun `explanations leave out overridden entries`() {
+    val permission = uniquePermission()
+    val high = createRole()
+    val middle = createRole()
+    val low = createRole()
+    setWeight(high, 30)
+    setWeight(middle, 20)
+    setWeight(low, 10)
+    setRolePermission(high, permission, true)
+    setRolePermission(middle, permission, false)
+    setRolePermission(low, permission, true)
+    val player = createPlayer()
+    listOf(high, middle, low).forEach { assignRole(player, it) }
+
+    val grants = gradeway.permissions.explainPlayerPermission(player, permission)
+
+    assertEquals(listOf(listOf(player.name, high.name)), grants.map { names(it.path) })
+    assertTrue(gradeway.permissions.explainPlayerDenial(player, permission).isEmpty())
+  }
+
+  @Test
+  fun `explainPlayerDenial is empty for a permission that is not set`() {
+    assertTrue(
+      gradeway.permissions.explainPlayerDenial(createPlayer(), uniquePermission()).isEmpty(),
+    )
+  }
+
+  @Test
+  fun `findPermissionHolders leaves out denied roles and players`() {
+    val permission = uniquePermission()
+    val allowing = createRole()
+    setWeight(allowing, 10)
+    setRolePermission(allowing, permission, true)
+    val denying = createRole()
+    setWeight(denying, 20)
+    setRolePermission(denying, permission, false)
+    val deniedChild = createRole()
+    setRolePermission(deniedChild, permission, false)
+    addParent(deniedChild, allowing)
+
+    val holder = createPlayer()
+    assignRole(holder, allowing)
+    val deniedByRole = createPlayer()
+    assignRole(deniedByRole, allowing)
+    assignRole(deniedByRole, denying)
+    val deniedDirectly = createPlayer()
+    assignRole(deniedDirectly, allowing)
+    val deniedDespiteTemplate = createPlayer()
+    gradeway.templates
+      .linkTemplateToPlayer(Actor.System, createTemplate(permission), deniedDespiteTemplate)
+      .getOrElse { error(it.toString()) }
+    for (player in listOf(deniedDirectly, deniedDespiteTemplate)) {
+      gradeway.playerPermissions.setPermission(Actor.System, player, permission, false).getOrElse {
+        error(it.toString())
+      }
+    }
+    val allowedDirectly = createPlayer()
+    assignRole(allowedDirectly, denying)
+    gradeway.playerPermissions
+      .setPermission(Actor.System, allowedDirectly, permission, true)
+      .getOrElse { error(it.toString()) }
+
+    val holders = gradeway.permissions.findPermissionHolders(permission)
+
+    assertEquals(listOf(allowing.id), holders.roles.map { it.id })
+    assertEquals(
+      mapOf(holder.id to false, allowedDirectly.id to true),
+      holders.players.associate { it.id to it.direct },
+    )
   }
 }
